@@ -26,6 +26,7 @@ const description =
   "B2B lead generation and cold email outreach, done for you by Outbound BD.";
 
 export const metadata: Metadata = {
+  
   metadataBase: new URL(publicEnv.NEXT_PUBLIC_APP_URL),
   title: {
     default: "Outbound BD",
@@ -52,7 +53,8 @@ export const metadata: Metadata = {
   verification: {
     other: {
       "facebook-domain-verification": "bp4mjgz2iu1n5nef2qgnnwxnmm60uk",
-    },
+       "impact-site-verification": "5cd68d63-1348-41d2-affb-987f22a4657e",
+    },  
   },
 };
 
