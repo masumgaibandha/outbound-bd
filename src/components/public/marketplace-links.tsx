@@ -23,9 +23,8 @@ type LogoFile = { src: string; width: number; height: number };
  * green, and never smaller than 18px tall. upwork-icon.svg is the black
  * version (black circle, white "up"); upwork-icon-white.svg is the same
  * file with the two colours swapped. The Fiverr black/white files are the
- * supplied fiverr-icon.svg with its green swapped for black or white. The
- * green originals (upwork-com-logo.png, fiverr-icon.svg) are kept as
- * sources only and are never rendered.
+ * owner-supplied Fiverr icon with its green swapped for black or white.
+ * The green originals were deleted; never add a green platform logo back.
  */
 export const MARKETPLACE_LOGOS: Record<Marketplace, Record<"black" | "white", LogoFile>> = {
   Upwork: {
