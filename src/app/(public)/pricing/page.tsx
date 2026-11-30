@@ -11,7 +11,7 @@ import {
   MANAGED_OUTREACH_INCLUSIONS,
   MANAGED_PLANS,
   ONE_TIME_CATEGORIES,
-  PLAN_AGENCY_WHITE_LABEL_NOTE,
+  PRICING_PLAN_NOTES,
   PRICING_TERMS,
   getOneTimeOffersByCategory,
 } from "@/lib/pricing-catalog";
@@ -44,8 +44,8 @@ export default function PricingPage() {
       <Section tone="canvas" labelledBy="managed-plans-heading" className="pt-10 md:pt-12">
         <SectionHeading
           eyebrow="Managed Outreach"
-          title="Fully managed cold email programs"
-          description="Every plan includes the same disciplines end to end. The tiers differ in scope, not in what's covered."
+          title="Fully managed outbound programs"
+          description="Every plan is fully managed, with all tools included. Bigger plans add LinkedIn, more volume and more support."
         />
 
         <ul className="mt-10 grid items-stretch gap-6 lg:grid-cols-3">
@@ -56,7 +56,13 @@ export default function PricingPage() {
           ))}
         </ul>
 
-        <p className="text-ink mt-6 text-center text-sm">{PLAN_AGENCY_WHITE_LABEL_NOTE}</p>
+        <div className="mx-auto mt-8 max-w-2xl space-y-2 text-center" data-testid="pricing-plan-notes">
+          {PRICING_PLAN_NOTES.map((note) => (
+            <p key={note} className="text-ink text-sm leading-relaxed">
+              {note}
+            </p>
+          ))}
+        </div>
 
         <div className="border-hairline bg-surface mt-8 border p-5 text-left">
           <h3 className="text-ink text-xs font-semibold tracking-[0.16em] uppercase">

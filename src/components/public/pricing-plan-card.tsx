@@ -1,21 +1,21 @@
 import { ArrowRightIcon, CheckIcon } from "@/components/public/icons";
 import { ButtonLink } from "@/components/public/button";
-import {
-  formatPriceCents,
-  getCatalogContactHref,
-  PLAN_BONUS,
-  PLAN_TOOLS_INCLUDED_NOTE,
-  type ManagedPlan,
-} from "@/lib/pricing-catalog";
+import { STRATEGY_CALL_HREF, STRATEGY_CALL_LINK_PROPS } from "@/components/public/site-config";
+import { formatPriceCents, type ManagedPlan } from "@/lib/pricing-catalog";
 
 const FEATURED_PLAN_ID = "growth";
+
+// Deliberate exception to STRATEGY_CALL_LABEL: the plan cards use the
+// shorter "Book a call" (user's explicit decision, same as /agencies). The
+// destination still comes from STRATEGY_CALL_HREF, never a hardcoded URL.
+const PLAN_CTA_LABEL = "Book a call";
 
 export function PricingPlanCard({ plan }: { plan: ManagedPlan }) {
   const featured = plan.id === FEATURED_PLAN_ID;
 
   return (
     <div
-      className={`flex h-full flex-col border p-8 ${
+      className={`flex h-full w-full flex-col border p-8 ${
         featured ? "border-ink bg-ink text-on-dark" : "border-hairline bg-surface"
       }`}
     >
@@ -82,25 +82,16 @@ export function PricingPlanCard({ plan }: { plan: ManagedPlan }) {
         </ul>
       </div>
 
-      <div
-        className={`mt-6 space-y-2 border-t pt-5 text-sm leading-relaxed ${
-          featured ? "border-on-dark/15 text-on-dark/90" : "border-hairline text-ink-muted"
-        }`}
-      >
-        <p>{PLAN_TOOLS_INCLUDED_NOTE}</p>
-        <p>
-          <span className={`font-semibold ${featured ? "text-on-dark" : "text-ink"}`}>Bonus:</span>{" "}
-          {PLAN_BONUS}
-        </p>
-      </div>
-
+      {/* The feature block above is flex-1, so this button sits at the card
+          bottom and lines up across every card in the row. */}
       <ButtonLink
-        href={getCatalogContactHref(plan)}
+        href={STRATEGY_CALL_HREF}
+        {...STRATEGY_CALL_LINK_PROPS}
         tone={featured ? "onDark" : "outline"}
         fullWidth
         className="mt-8"
       >
-        Request a Proposal
+        {PLAN_CTA_LABEL}
         <ArrowRightIcon width={16} height={16} aria-hidden="true" />
       </ButtonLink>
     </div>

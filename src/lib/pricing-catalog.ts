@@ -60,17 +60,16 @@ export const MANAGED_OUTREACH_INCLUSIONS = [
   "Weekly reporting",
 ] as const;
 
-/** Shown on every managed plan card, and wherever a pricing summary appears. */
+/** Short tools-included line for pricing summaries (home teaser, /agencies). */
 export const PLAN_TOOLS_INCLUDED_NOTE =
   "Domains, inboxes and sending tools included. No extra tool bills.";
 
-/** Pre-launch bonus shown on every managed plan card. */
-export const PLAN_BONUS =
-  "Free audit of your main email domain and an inbox placement test before launch.";
-
-/** Shown once under the plan cards on /pricing: white-label applies to every plan. */
-export const PLAN_AGENCY_WHITE_LABEL_NOTE =
-  "Agencies: white-label reports with your branding on every plan.";
+/** Shown once, centered under the plan cards on /pricing; applies to every plan. */
+export const PRICING_PLAN_NOTES = [
+  "Domains, inboxes and sending tools included on every plan. No extra tool bills.",
+  "Bonus: free audit of your main email domain and an inbox placement test before launch.",
+  "Agencies: white-label reports with your branding on every plan.",
+] as const;
 
 /** Commercial terms shown under the plan cards on /pricing. */
 export const PRICING_TERMS = [
