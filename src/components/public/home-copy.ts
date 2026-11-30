@@ -1,11 +1,29 @@
 import type { ColdEmailTitledItem } from "@/components/cold-email/cold-email-copy";
+import { founderStats } from "@/components/public/founder-stats";
 
 // Homepage-only copy. No em or en dashes anywhere (see
 // tests/lib/agency-copy-no-dashes.test.ts).
 
+function founderStat(label: (typeof founderStats)[number]["label"]): string {
+  const stat = founderStats.find((entry) => entry.label === label);
+  if (!stat) throw new Error(`Missing founder stat: ${label}`);
+  return stat.value;
+}
+
+export const HOME_HERO = {
+  eyebrow: "Cold email and LinkedIn outreach for B2B teams",
+  heading: "Cold email that reaches the inbox and books sales meetings.",
+  subtext:
+    "I build and run your full outbound system: inboxes, verified leads, copy and reply handling. All tools included.",
+  // Numbers come from founder-stats.ts, never restated here.
+  trustLine: `Top Rated on Upwork · ${founderStat("Upwork jobs")} jobs · ${founderStat("Years of outreach experience")} years in cold outreach`,
+  photoCaption: "Abdullah Al Masum, Founder",
+} as const;
+
+/** Smooth-scrolls to the Results section on the same page. */
 export const HOME_HERO_SECONDARY_CTA = {
-  href: "/cold-email",
-  label: "See how it works",
+  targetId: "results",
+  label: "See results",
 } as const;
 
 // A shorter take on the /cold-email "Why most cold email fails" section,
@@ -58,14 +76,15 @@ export const HOME_PRICING = {
 // can't be traced back to one of those sources.
 // ---------------------------------------------------------------------------
 
-/** Floating "result chips" on the hero portrait. */
-export const HOME_HERO_CHIPS = [
+/** The one metrics strip directly under the hero. */
+export const HOME_HERO_METRICS = [
   // inbox-placement-test-result2.png: 3,907 of 3,975 received = 98.29%.
   { value: "98.3%", label: "inbox placement" },
   // public/case-studies/campaign_results_clean.png: 42 leads marked positive, Oct 16 to Nov 27.
   { value: "42", label: "interested leads in 6 weeks" },
-  // campaign-result-smartlead.png: 42 of 42 warm-up emails landed in the inbox.
-  { value: "42 of 42", label: "warm-up emails in inbox" },
+  // founder-stats.ts (verified Upwork profile).
+  { value: founderStat("Upwork jobs"), label: "Upwork jobs" },
+  { value: founderStat("Upwork hours"), label: "Upwork hours" },
 ] as const;
 
 /** Proof bar under the hero. Plain text wordmarks: no logo files are shipped. */

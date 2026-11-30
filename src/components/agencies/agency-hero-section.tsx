@@ -1,6 +1,6 @@
 import Image from "next/image";
 
-import founderPortrait from "@/assets/founder/abdullah-al-masum-portrait.webp";
+import founderHero from "../../../public/images/founder/founder-hero.png";
 import { HERO_ID } from "@/components/agencies/agency-anchors";
 import { AgencyBookACallButton } from "@/components/agencies/agency-book-a-call-button";
 import { AgencyScrollToFormLink } from "@/components/agencies/agency-scroll-to-form-link";
@@ -110,10 +110,10 @@ export function AgencyHeroSection({
           <div className="relative mx-auto w-full max-w-md lg:max-w-none">
             <div className="border-hairline bg-surface relative aspect-[4/5] overflow-hidden rounded-[2rem] border">
               <Image
-                src={founderPortrait}
+                src={founderHero}
                 alt="Abdullah Al Masum, founder of Outbound BD"
-                unoptimized
-                priority
+                // Next 16 replaced the deprecated `priority` with `preload`.
+                preload
                 sizes="(min-width: 1024px) 40vw, (min-width: 640px) 28rem, 100vw"
                 className="size-full object-cover object-[center_20%]"
               />

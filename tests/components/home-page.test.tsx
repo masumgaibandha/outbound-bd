@@ -14,10 +14,10 @@ vi.mock("next/image", () => ({
 }));
 
 import HomePage from "@/app/(public)/page";
-import { founderStats } from "@/components/public/founder-stats";
 import {
   HOME_FINAL_CTA,
-  HOME_HERO_CHIPS,
+  HOME_HERO,
+  HOME_HERO_METRICS,
   HOME_PROOF_BAR,
   HOME_RESULTS,
   HOME_SERVICE_RESULTS,
@@ -72,28 +72,57 @@ describe("homepage", () => {
     expect(screen.queryByRole("region", { name: "Masterclass announcement" })).not.toBeInTheDocument();
   });
 
-  it("hero keeps the booking call primary and links the secondary button to /cold-email", () => {
+  it("hero shows the approved copy in a solid Ink headline with no wash", () => {
+    render(<HomePage />);
+    const hero = document.querySelector("section") as HTMLElement;
+    const scope = within(hero);
+    expect(scope.getByText(HOME_HERO.eyebrow)).toBeInTheDocument();
+    const h1 = scope.getByRole("heading", { level: 1 });
+    expect(h1).toHaveTextContent("Cold email that reaches the inbox and books sales meetings.");
+    expect(h1.children).toHaveLength(0);
+    expect(scope.getByText(HOME_HERO.subtext)).toBeInTheDocument();
+    expect(scope.getByText("Top Rated on Upwork · 276 jobs · 10+ years in cold outreach")).toBeInTheDocument();
+    expect(hero.querySelector(".hero-wash")).toBeNull();
+  });
+
+  it("hero keeps the booking call primary and scrolls the secondary button to Results", async () => {
     render(<HomePage />);
     const hero = document.querySelector("section") as HTMLElement;
     const scope = within(hero);
     expect(scope.getByRole("link", { name: STRATEGY_CALL_LABEL })).toHaveAttribute("href", STRATEGY_CALL_HREF);
-    expect(scope.getByRole("link", { name: "See how it works" })).toHaveAttribute("href", "/cold-email");
+    const seeResults = scope.getByRole("link", { name: "See results" });
+    expect(seeResults).toHaveAttribute("href", "#results");
     expect(scope.queryByRole("link", { name: "Request a Proposal" })).not.toBeInTheDocument();
+
+    const scrollIntoView = vi.fn();
+    section("results").scrollIntoView = scrollIntoView;
+    window.matchMedia = vi.fn().mockReturnValue({ matches: false }) as unknown as typeof window.matchMedia;
+    await userEvent.click(seeResults);
+    expect(scrollIntoView).toHaveBeenCalledWith({ behavior: "smooth", block: "start" });
   });
 
-  it("hero shows the three result chips and the founder stats with an accent plus", () => {
+  it("hero has one photo with a caption and nothing on top of it, then one metrics strip", () => {
     render(<HomePage />);
     const hero = document.querySelector("section") as HTMLElement;
-    const chips = within(within(hero).getByRole("list", { name: "Selected campaign results" })).getAllByRole("listitem");
-    expect(chips.map((chip) => chip.textContent)).toEqual(
-      HOME_HERO_CHIPS.map((chip) => `${chip.value}${chip.label}`),
-    );
+    const scope = within(hero);
+    expect(hero.querySelectorAll("img")).toHaveLength(1);
+    expect(scope.getByRole("img", { name: "Abdullah Al Masum, founder of Outbound BD" })).toBeInTheDocument();
+    expect(hero.querySelector("figcaption")).toHaveTextContent("Abdullah Al Masum, Founder");
+    expect(scope.queryByRole("list", { name: "Selected campaign results" })).not.toBeInTheDocument();
+    expect(scope.queryByText(/Run personally by the founder/)).not.toBeInTheDocument();
 
-    const stats = hero.querySelectorAll("dl dd");
-    expect(Array.from(stats).map((dd) => dd.textContent)).toEqual(founderStats.map((stat) => stat.value));
-    expect(within(hero).getByText("276")).toBeInTheDocument();
-    // The "+" on 10+ and 22,000+ is a separate accent-colored span.
-    expect(hero.querySelectorAll("dl dd span.text-action")).toHaveLength(2);
+    const strips = hero.querySelectorAll("dl");
+    expect(strips).toHaveLength(1);
+    expect(Array.from(hero.querySelectorAll("dl dd")).map((dd) => dd.textContent)).toEqual([
+      "98.3%",
+      "42",
+      "276",
+      "22,000+",
+    ]);
+    expect(Array.from(hero.querySelectorAll("dl dt")).map((dt) => dt.textContent)).toEqual(
+      HOME_HERO_METRICS.map((metric) => metric.label),
+    );
+    expect(scope.getByRole("link", { name: /View verified Upwork profile/ })).toHaveAttribute("href", UPWORK_PROFILE_URL);
   });
 
   it("proof bar lists every tool as a text wordmark plus the Upwork and Fiverr badges", () => {

@@ -1,34 +1,53 @@
 import Image from "next/image";
 
-import founderPortrait from "@/assets/founder/abdullah-al-masum-portrait.webp";
+import founderAbout from "../../../public/images/founder/founder-about.png";
 import { Container } from "@/components/public/container";
 import { founderStats } from "@/components/public/founder-stats";
 import { UpworkProofLink } from "@/components/public/upwork-proof-link";
 
+/**
+ * /about/founder top section: the wide founder-about photo first. From xl up
+ * the page heading sits on the plain wall on the photo's left side; the
+ * founder stands on the right, so nothing covers him. Below xl the heading
+ * is in normal flow above the photo, full width.
+ */
 export function FounderSection() {
   return (
-    <section className="hero-wash relative border-b border-hairline py-8 sm:py-10">
+    <section className="border-hairline relative border-b pt-6 pb-12 sm:pt-8 sm:pb-16">
       <Container>
-        <div className="grid items-center gap-8 lg:grid-cols-[1.05fr_0.95fr] lg:gap-10">
-          <div>
+        <div className="relative">
+          <div className="xl:absolute xl:top-14 xl:left-12 xl:z-10 xl:max-w-[24rem]">
             <p className="text-ink-muted text-xs font-semibold tracking-[0.18em] uppercase">
               Founder
             </p>
-
-            <div className="mt-3 flex flex-wrap items-baseline gap-x-4 gap-y-2">
-              <h1 className="font-heading text-ink text-3xl tracking-tight sm:text-4xl">
-                Abdullah Al Masum
-              </h1>
-              <span className="border-hairline text-ink rounded-full border px-2.5 py-1 text-xs font-semibold tracking-wide uppercase">
-                Upwork Top Rated
-              </span>
-            </div>
-            <p className="text-ink-muted mt-2 text-sm font-medium">
+            <h1 className="font-heading text-ink mt-3 text-4xl tracking-tight sm:text-5xl">
+              Abdullah Al Masum
+            </h1>
+            <p className="text-ink-muted mt-3 text-sm font-medium">
               Founder, Outbound BD, based in Bangladesh, serving B2B clients
               globally
             </p>
+            <span className="border-ink/20 text-ink mt-4 inline-block rounded-full border px-2.5 py-1 text-xs font-semibold tracking-wide uppercase">
+              Upwork Top Rated
+            </span>
+          </div>
 
-            <p className="text-ink-muted mt-3 max-w-xl leading-relaxed text-pretty">
+          <div className="border-hairline bg-surface relative mt-6 aspect-[3/2] overflow-hidden rounded-[1.75rem] border xl:mt-0 xl:aspect-[16/9]">
+            <Image
+              src={founderAbout}
+              alt="Abdullah Al Masum, founder of Outbound BD"
+              // Above the fold on every viewport, so it is the LCP element.
+              preload
+              fill
+              sizes="(min-width: 1280px) 1216px, calc(100vw - 2.5rem)"
+              className="object-cover object-top"
+            />
+          </div>
+        </div>
+
+        <div className="mt-10 grid gap-10 lg:grid-cols-[1.25fr_0.75fr] lg:gap-16">
+          <div>
+            <p className="text-ink-muted max-w-2xl leading-relaxed text-pretty">
               Abdullah has spent over a decade in B2B lead generation and
               cold email outreach, working hands-on across prospect
               research, email infrastructure, deliverability, campaign
@@ -38,7 +57,7 @@ export function FounderSection() {
               pieces of it off to separate freelancers or tools.
             </p>
 
-            <div className="border-hairline bg-surface mt-4 max-w-xl border p-4">
+            <div className="border-hairline bg-surface mt-6 max-w-2xl border p-5">
               <p className="text-ink-muted text-sm leading-relaxed">
                 <span className="text-ink font-semibold">
                   A technical foundation, not just a marketing one.
@@ -49,8 +68,10 @@ export function FounderSection() {
                 to hold up, not duct-taped together.
               </p>
             </div>
+          </div>
 
-            <dl className="border-hairline mt-4 grid grid-cols-3 gap-x-6 gap-y-4 border-t pt-4">
+          <div>
+            <dl className="border-hairline grid grid-cols-3 gap-x-6 gap-y-4 border-t pt-5 lg:grid-cols-1 lg:gap-y-6">
               {founderStats.map((stat) => (
                 <div key={stat.label}>
                   <dt className="font-heading text-ink text-3xl tracking-tight">
@@ -63,20 +84,8 @@ export function FounderSection() {
               ))}
             </dl>
 
-            <div className="mt-3">
+            <div className="mt-5">
               <UpworkProofLink />
-            </div>
-          </div>
-
-          <div className="relative mx-auto w-full max-w-sm lg:mx-0 lg:max-w-none">
-            <div className="border-hairline bg-surface relative aspect-[4/5] overflow-hidden rounded-[2rem] border sm:aspect-square lg:aspect-[4/5]">
-              <Image
-                src={founderPortrait}
-                alt="Abdullah Al Masum, founder of Outbound BD"
-                unoptimized
-                sizes="(min-width: 1024px) 40vw, (min-width: 640px) 60vw, 90vw"
-                className="size-full object-cover object-[center_20%]"
-              />
             </div>
           </div>
         </div>
