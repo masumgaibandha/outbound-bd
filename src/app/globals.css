@@ -189,6 +189,42 @@ h4 {
   letter-spacing: -0.02em;
 }
 
+/* Homepage hero headline: one step up from type-display, tighter leading. */
+@utility type-hero {
+  font-size: clamp(2.5rem, 4.4vw, 4.125rem);
+  line-height: 0.98;
+  letter-spacing: -0.03em;
+}
+
+/*
+ * Big display numbers. Playfair Display defaults to old-style figures,
+ * which make "98.3%" look smaller than the words around it; lining figures
+ * keep every digit at cap height.
+ */
+@utility stat-num {
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+/* Larger, tighter section heading for the homepage's higher-contrast layout. */
+@utility type-section-lg {
+  font-size: clamp(2.125rem, 4.2vw, 3.5rem);
+  line-height: 1.02;
+  letter-spacing: -0.025em;
+}
+
+/*
+ * Very subtle dot-grid texture for the full-width dark Ink bands. Only sets
+ * background-image/size, so it layers over `bg-ink` (a background-color)
+ * without the two classes conflicting.
+ */
+@utility dot-grid {
+  background-image: radial-gradient(
+    color-mix(in srgb, var(--color-on-dark) 9%, transparent) 1px,
+    transparent 1.2px
+  );
+  background-size: 22px 22px;
+}
+
 /* Interactive card — for cards that navigate somewhere on click. */
 @utility card-interactive {
   transition:

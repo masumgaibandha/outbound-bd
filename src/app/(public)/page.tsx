@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 
-import { CampaignEvidencePreviewSection } from "@/components/public/campaign-evidence-preview-section";
 import { FinalCtaSection } from "@/components/public/final-cta-section";
 import { HeroSection } from "@/components/public/hero-section";
+import { HOME_FINAL_CTA } from "@/components/public/home-copy";
+import { HomeResultsSection } from "@/components/public/home-results-section";
 import { HomeWhyFailsSection } from "@/components/public/home-why-fails-section";
 import { PricingTeaserSection } from "@/components/public/pricing-teaser-section";
 import { ProcessSection } from "@/components/public/process-section";
+import { ProofBarSection } from "@/components/public/proof-bar-section";
 import { ServicesSection } from "@/components/public/services-section";
 import { TestimonialsSection } from "@/components/public/testimonials-section";
 
@@ -13,17 +15,20 @@ export const metadata: Metadata = {
   alternates: { canonical: "/" },
 };
 
+// Light and dark bands alternate from Results down: Results, Testimonials
+// and the final CTA are full-width dark Ink bands with a dot-grid texture.
 export default function HomePage() {
   return (
     <>
       <HeroSection />
+      <ProofBarSection />
       <ServicesSection />
       <HomeWhyFailsSection />
-      <CampaignEvidencePreviewSection />
+      <HomeResultsSection />
       <ProcessSection compact />
       <TestimonialsSection />
       <PricingTeaserSection />
-      <FinalCtaSection />
+      <FinalCtaSection heading={HOME_FINAL_CTA.heading} showSecondary={false} emphasis />
     </>
   );
 }

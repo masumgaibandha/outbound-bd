@@ -50,3 +50,126 @@ export const HOME_PRICING = {
   ctaLabel: "See full pricing",
   ctaHref: "/pricing",
 } as const;
+
+// ---------------------------------------------------------------------------
+// Homepage redesign. Every number below is taken from an existing evidence
+// screenshot (src/assets/results/, public/case-studies/) or the founder's
+// verified Upwork figures (founder-stats.ts). Never add a figure here that
+// can't be traced back to one of those sources.
+// ---------------------------------------------------------------------------
+
+/** Floating "result chips" on the hero portrait. */
+export const HOME_HERO_CHIPS = [
+  // inbox-placement-test-result2.png: 3,907 of 3,975 received = 98.29%.
+  { value: "98.3%", label: "inbox placement" },
+  // public/case-studies/campaign_results_clean.png: 42 leads marked positive, Oct 16 to Nov 27.
+  { value: "42", label: "interested leads in 6 weeks" },
+  // campaign-result-smartlead.png: 42 of 42 warm-up emails landed in the inbox.
+  { value: "42 of 42", label: "warm-up emails in inbox" },
+] as const;
+
+/** Proof bar under the hero. Plain text wordmarks: no logo files are shipped. */
+export const HOME_PROOF_BAR = {
+  label: "Tools I run campaigns on",
+  tools: [
+    "Instantly",
+    "Smartlead",
+    "ReachInbox",
+    "Apollo",
+    "Google Workspace",
+    "Microsoft 365",
+    "HeyReach",
+  ],
+  badges: {
+    upwork: "Top Rated on Upwork",
+    fiverr: "Fiverr",
+  },
+} as const;
+
+/** One short, evidence-backed result line per service card, keyed by slug. */
+export const HOME_SERVICE_RESULTS: Record<string, string> = {
+  "cold-email-outreach": "42 interested leads in 6 weeks for a US sporting goods brand",
+  "lead-generation": "4,800 coaches reached in a single campaign",
+  "email-infrastructure": "42 of 42 warm-up emails landed in the inbox",
+  "email-deliverability": "98.29% inbox placement in a 3,975 email test",
+};
+
+export const HOME_RESULTS = {
+  eyebrow: "Results",
+  heading: "Real results from real campaigns",
+  description:
+    "Selected numbers from campaigns Abdullah Al Masum has run, rebuilt from the original platform screenshots.",
+  featured: {
+    tag: "US sporting goods brand · Cold email",
+    value: "42",
+    label: "interested leads in 6 weeks",
+    // Same screenshot: date filter Oct 16 to Nov 27, "Positive reply rate" 36.5% (42 of 115 replies).
+    summary:
+      "Cold email to coaches, Oct 16 to Nov 27. 36.5% of all replies became interested leads.",
+    stats: [
+      { value: "4,800", label: "Coaches reached" },
+      { value: "115", label: "Replies" },
+      { value: "2.4%", label: "Reply rate" },
+    ],
+    // TODO: set caseStudyPublished to true once the page at caseStudyHref
+    // exists. Until then the "Read the case study" link stays hidden, so the
+    // homepage never links (or prefetches) a 404.
+    caseStudyPublished: false,
+    caseStudyHref: "/case-studies/us-sporting-goods-cold-email",
+    caseStudyLabel: "Read the case study",
+  },
+  inboxPlacement: {
+    tag: "Inbox placement test · Instantly",
+    value: "98.29%",
+    label: "landed in the inbox",
+    detail: "3,907 of 3,975 received test emails",
+    // Per-provider rows from inbox-placement-test-result2.png.
+    rows: [
+      { sender: "Google", recipient: "Google", inbox: "100%" },
+      { sender: "Google", recipient: "Microsoft", inbox: "97.36%" },
+      { sender: "Google", recipient: "Other", inbox: "100%" },
+      { sender: "Microsoft", recipient: "Google", inbox: "100%" },
+      { sender: "Microsoft", recipient: "Microsoft", inbox: "95.8%" },
+      { sender: "Microsoft", recipient: "Other", inbox: "100%" },
+    ],
+  },
+  warmup: {
+    tag: "Sender warm-up · Smartlead",
+    inbox: 42,
+    total: 42,
+    spam: 0,
+  },
+  campaignScale: {
+    tag: "Campaign at scale · Instantly",
+    stats: [
+      { value: "127,149", label: "sequences started" },
+      { value: "140", label: "opportunities" },
+    ],
+  },
+  campaignSteady: {
+    tag: "Campaign performance · Instantly",
+    stats: [
+      { value: "5.6K", label: "sent" },
+      { value: "2.7%", label: "reply rate" },
+      { value: "25", label: "opportunities" },
+    ],
+  },
+  viewScreenshotLabel: "View original screenshot",
+  footnote:
+    "Real client results. Results vary by offer and market. Platform dollar values hidden because they are not verified revenue.",
+  allResultsHref: "/results",
+  allResultsLabel: "See all results",
+} as const;
+
+export const HOME_TESTIMONIALS = {
+  eyebrow: "Client feedback",
+  heading: "What clients say",
+  subtext: "Real reviews from Upwork and Fiverr, copied word for word.",
+  // The three reviews whose 5-star rating is confirmed in the source
+  // screenshots (see `rating` in testimonials-data.ts).
+  ids: ["upwork-cold-email-campaigns", "fiverr-repeat-client", "upwork-sixth-project"],
+} as const;
+
+export const HOME_FINAL_CTA = {
+  heading: "Ready for a steady flow of sales conversations?",
+} as const;

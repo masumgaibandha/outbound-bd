@@ -17,6 +17,12 @@ export type Testimonial = {
   quote: string;
   context: string;
   source: "Upwork" | "Fiverr";
+  /**
+   * Star rating, set ONLY where the source review screenshot shows it
+   * (src/assets/results/upwork_Feedback_2.png, fiverr_review.png). Leave it
+   * unset for any review whose rating hasn't been checked; never guess.
+   */
+  rating?: 5;
 };
 
 export const testimonialsIntro = {
@@ -33,6 +39,7 @@ export const testimonials: readonly Testimonial[] = [
       "Great freelancer. Excellent work on cold email campaigns. We had 60 inboxes and all of them had a 95%+ health score, and over a 50% open rate. Very good!",
     context: "Cold Email Campaigns",
     source: "Upwork",
+    rating: 5, // 5.0 in upwork_Feedback_2.png
   },
   {
     id: "fiverr-technical-detail",
@@ -54,12 +61,14 @@ export const testimonials: readonly Testimonial[] = [
       "Excellent experience working together. Communication was clear, delivery was on time, and the quality of work met expectations. Professional, responsive, and easy to collaborate with. Would recommend and work together again.",
     context: "Repeat Client · Cold Emails",
     source: "Fiverr",
+    rating: 5, // 5 stars in fiverr_review.png
   },
   {
     id: "upwork-sixth-project",
     quote: "This is out 6th project with Masum. Great work and responsiveness as always",
     context: "AI Email Campaign Specialist · Saleshandy / Instantly",
     source: "Upwork",
+    rating: 5, // 5.0 in upwork_Feedback_2.png
   },
   {
     id: "fiverr-amazing-as-always",

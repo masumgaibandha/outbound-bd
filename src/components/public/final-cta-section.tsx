@@ -11,6 +11,10 @@ type FinalCtaSectionProps = {
   description?: string;
   secondaryHref?: string;
   secondaryLabel?: string;
+  /** `false` renders only the booking button (the homepage's single-action CTA). */
+  showSecondary?: boolean;
+  /** Homepage treatment: dot-grid texture and the larger, tighter heading. */
+  emphasis?: boolean;
 };
 
 export function FinalCtaSection({
@@ -18,11 +22,17 @@ export function FinalCtaSection({
   description = "Tell us about your ICP and goals on a 30-minute call. We'll tell you honestly whether cold email is the right channel for you.",
   secondaryHref = "/contact",
   secondaryLabel = "Request a Proposal",
+  showSecondary = true,
+  emphasis = false,
 }: FinalCtaSectionProps) {
   return (
-    <section className="bg-ink py-20 md:py-28">
+    <section className={`bg-ink py-20 md:py-28 ${emphasis ? "dot-grid" : ""}`}>
       <Container className="max-w-3xl text-center">
-        <h2 className="font-heading text-on-dark type-section text-balance">
+        <h2
+          className={`font-heading text-on-dark text-balance ${
+            emphasis ? "type-section-lg" : "type-section"
+          }`}
+        >
           {heading}
         </h2>
         <p className="text-on-dark-muted mx-auto mt-5 max-w-xl text-lg text-pretty">
@@ -37,9 +47,11 @@ export function FinalCtaSection({
           >
             {STRATEGY_CALL_LABEL}
           </ButtonLink>
-          <ButtonLink href={secondaryHref} tone="onDarkOutline" size="lg">
-            {secondaryLabel}
-          </ButtonLink>
+          {showSecondary ? (
+            <ButtonLink href={secondaryHref} tone="onDarkOutline" size="lg">
+              {secondaryLabel}
+            </ButtonLink>
+          ) : null}
         </div>
       </Container>
     </section>

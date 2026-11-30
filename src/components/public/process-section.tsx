@@ -49,6 +49,7 @@ export function ProcessSection({ compact = false }: ProcessSectionProps) {
       <SectionHeading
         eyebrow="How we work"
         title="A disciplined process, not a black box"
+        size={compact ? "lg" : "default"}
         description={
           compact
             ? "Every engagement runs through the same stages, so you always know what's happening and why."
@@ -63,10 +64,10 @@ export function ProcessSection({ compact = false }: ProcessSectionProps) {
       >
         {steps.map((step) => (
           <li key={step.number} className="border-hairline border-t pt-6" data-reveal>
-            <span className="text-action font-heading text-sm tabular-nums">
+            <span className="text-action font-heading text-2xl font-bold tabular-nums">
               {step.number}
             </span>
-            <h3 className="text-ink mt-3 text-lg font-semibold">
+            <h3 className="text-ink mt-3 text-lg font-bold">
               {step.title}
             </h3>
             <p className="text-ink-muted mt-2 text-sm leading-relaxed">

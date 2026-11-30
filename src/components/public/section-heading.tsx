@@ -5,6 +5,8 @@ type SectionHeadingProps = {
   align?: "left" | "center";
   /** "canvas" is for use on the dark bands (footer, final CTA) — inverts the palette. */
   tone?: "ink" | "canvas";
+  /** "lg" is the homepage's bigger, tighter heading; every other page keeps "default". */
+  size?: "default" | "lg";
 };
 
 export function SectionHeading({
@@ -13,9 +15,11 @@ export function SectionHeading({
   description,
   align = "center",
   tone = "ink",
+  size = "default",
 }: SectionHeadingProps) {
   const isCenter = align === "center";
   const onDark = tone === "canvas";
+  const titleSize = size === "lg" ? "type-section-lg" : "type-section";
 
   return (
     <div
@@ -36,7 +40,7 @@ export function SectionHeading({
         </p>
       ) : null}
       <h2
-        className={`type-section mt-5 text-balance ${onDark ? "text-on-dark" : "text-ink"}`}
+        className={`${titleSize} mt-5 text-balance ${onDark ? "text-on-dark" : "text-ink"}`}
       >
         {title}
       </h2>

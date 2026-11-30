@@ -12,7 +12,7 @@ export function PricingTeaserSection() {
   return (
     <Section id="pricing" tone="canvas" labelledBy="pricing-heading" compact>
       <div id="pricing-heading">
-        <SectionHeading eyebrow={HOME_PRICING.eyebrow} title={HOME_PRICING.heading} />
+        <SectionHeading eyebrow={HOME_PRICING.eyebrow} title={HOME_PRICING.heading} size="lg" />
       </div>
 
       <div className="mx-auto mt-6 max-w-2xl text-center" data-reveal>
