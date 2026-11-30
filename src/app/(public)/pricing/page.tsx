@@ -11,6 +11,7 @@ import {
   MANAGED_OUTREACH_INCLUSIONS,
   MANAGED_PLANS,
   ONE_TIME_CATEGORIES,
+  PLAN_AGENCY_WHITE_LABEL_NOTE,
   PRICING_TERMS,
   getOneTimeOffersByCategory,
 } from "@/lib/pricing-catalog";
@@ -54,6 +55,8 @@ export default function PricingPage() {
             </li>
           ))}
         </ul>
+
+        <p className="text-ink mt-6 text-center text-sm">{PLAN_AGENCY_WHITE_LABEL_NOTE}</p>
 
         <div className="border-hairline bg-surface mt-8 border p-5 text-left">
           <h3 className="text-ink text-xs font-semibold tracking-[0.16em] uppercase">

@@ -68,6 +68,10 @@ export const PLAN_TOOLS_INCLUDED_NOTE =
 export const PLAN_BONUS =
   "Free audit of your main email domain and an inbox placement test before launch.";
 
+/** Shown once under the plan cards on /pricing: white-label applies to every plan. */
+export const PLAN_AGENCY_WHITE_LABEL_NOTE =
+  "Agencies: white-label reports with your branding on every plan.";
+
 /** Commercial terms shown under the plan cards on /pricing. */
 export const PRICING_TERMS = [
   "No minimum contract. Month to month.",
@@ -127,7 +131,7 @@ export const MANAGED_PLANS: ManagedPlan[] = [
       "Up to 10,000 new prospects a month",
       "Multiple ideal customer profiles and markets",
       "Weekly report + weekly call",
-      "Slack or WhatsApp support, white-label reports for agencies",
+      "Slack or WhatsApp support",
     ],
     relatedServiceSlug: "cold-email-outreach",
   },

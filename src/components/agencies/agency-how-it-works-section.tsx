@@ -38,7 +38,7 @@ export const AGENCY_INCLUSIONS: readonly string[] = [
   "Inbox warm-up",
   AGENCY_LEAD_LIST_INCLUSION,
   "Email copy and follow-ups",
-  "Campaign management in Instantly or Smartlead",
+  "Campaign management in our sending platform (included)",
   "Reply handling",
   "Weekly reporting",
 ];
