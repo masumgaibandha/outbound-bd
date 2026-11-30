@@ -10,6 +10,7 @@ export const metadata: Metadata = {
   title: "FAQ",
   description:
     "Answers to common questions about Outbound BD's services, process, timelines, deliverability, data ownership, compliance, support, and results expectations.",
+  alternates: { canonical: "/faq" },
 };
 
 export default function FaqPage() {

@@ -25,15 +25,17 @@ const poppins = Poppins({
 const description =
   "B2B lead generation and cold email outreach, done for you by Outbound BD.";
 
+// No `alternates.canonical` here on purpose: Next shallow-merges metadata, so
+// a canonical set in the root layout is inherited by every page that doesn't
+// override it, which pointed every page's canonical at the homepage. Each
+// indexable page sets its own self-referencing canonical instead.
 export const metadata: Metadata = {
-  
   metadataBase: new URL(publicEnv.NEXT_PUBLIC_APP_URL),
   title: {
     default: "Outbound BD",
     template: "%s | Outbound BD",
   },
   description,
-  alternates: { canonical: "/" },
   openGraph: {
     type: "website",
     siteName: "Outbound BD",
@@ -53,8 +55,8 @@ export const metadata: Metadata = {
   verification: {
     other: {
       "facebook-domain-verification": "bp4mjgz2iu1n5nef2qgnnwxnmm60uk",
-       "impact-site-verification": "5cd68d63-1348-41d2-affb-987f22a4657e",
-    },  
+      "impact-site-verification": "5cd68d63-1348-41d2-affb-987f22a4657e",
+    },
   },
 };
 

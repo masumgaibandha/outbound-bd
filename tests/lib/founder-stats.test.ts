@@ -7,7 +7,7 @@ describe("founderStats (centralized founder-credibility data)", () => {
     const labels = founderStats.map((stat) => stat.label);
     const values = founderStats.map((stat) => stat.value);
 
-    expect(values).toContain("245");
+    expect(values).toContain("276");
     expect(labels.some((label) => /upwork jobs/i.test(label))).toBe(true);
     expect(values).toContain("22,000+");
     expect(labels.some((label) => /hours/i.test(label))).toBe(true);

@@ -14,6 +14,7 @@ export const metadata: Metadata = {
   title: "Results",
   description:
     "Real evidence from Abdullah Al Masum's independent client work: campaign performance, inbox placement, sender infrastructure, and verified client feedback.",
+  alternates: { canonical: "/results" },
 };
 
 export default function ResultsPage() {

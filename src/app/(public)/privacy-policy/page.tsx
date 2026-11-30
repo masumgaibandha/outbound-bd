@@ -7,6 +7,7 @@ export const metadata: Metadata = {
   title: "Privacy Policy",
   description: "How Outbound BD collects, uses, and protects information submitted through this website.",
   robots: { index: true, follow: true },
+  alternates: { canonical: "/privacy-policy" },
 };
 
 const LAST_UPDATED = "September 22, 2026";

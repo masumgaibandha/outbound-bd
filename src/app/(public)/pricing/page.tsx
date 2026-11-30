@@ -18,6 +18,7 @@ export const metadata: Metadata = {
   title: "Pricing",
   description:
     "Outbound BD pricing: Managed Outreach plans and one-time services for infrastructure setup, verified leads, deliverability, and consultations.",
+  alternates: { canonical: "/pricing" },
 };
 
 export default function PricingPage() {

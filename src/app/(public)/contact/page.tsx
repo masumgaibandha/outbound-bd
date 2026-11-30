@@ -15,6 +15,7 @@ export const metadata: Metadata = {
   title: "Contact",
   description:
     "Tell us about your project and goals. No account required: a real person reads every inquiry and follows up by email.",
+  alternates: { canonical: "/contact" },
 };
 
 type ContactPageProps = {

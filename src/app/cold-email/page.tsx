@@ -22,6 +22,7 @@ export const metadata: Metadata = {
   title: "Cold Email Outreach, Done for You",
   description:
     "More sales conversations, without chasing leads yourself. I set up and run cold email outreach for B2B businesses.",
+  alternates: { canonical: "/cold-email" },
 };
 
 /**

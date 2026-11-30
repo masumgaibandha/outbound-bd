@@ -9,6 +9,7 @@ export const metadata: Metadata = {
   title: "How It Works",
   description:
     "How an Outbound BD engagement runs end to end: discovery, targeting, infrastructure, copy, campaign launch, optimization, and reporting, plus what we need from you along the way.",
+  alternates: { canonical: "/how-it-works" },
 };
 
 const CLIENT_RESPONSIBILITIES = [

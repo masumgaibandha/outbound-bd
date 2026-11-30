@@ -11,6 +11,7 @@ export const metadata: Metadata = {
   title: "About the Founder",
   description:
     "Abdullah Al Masum, founder of Outbound BD: 10+ years in B2B lead generation and cold email outreach, Upwork Top Rated, based in Bangladesh serving clients worldwide.",
+  alternates: { canonical: "/about/founder" },
 };
 
 export default function FounderPage() {

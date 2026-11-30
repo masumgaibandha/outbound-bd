@@ -12,6 +12,7 @@ export const metadata: Metadata = {
   title: "Services",
   description:
     "Cold email outreach, lead generation, email infrastructure, and email deliverability, managed end to end for B2B revenue teams.",
+  alternates: { canonical: "/services" },
 };
 
 export default function ServicesIndexPage() {

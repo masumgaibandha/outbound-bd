@@ -9,6 +9,7 @@ import { testimonials, testimonialsIntro } from "@/components/public/testimonial
 export const metadata: Metadata = {
   title: "Testimonials",
   description: testimonialsIntro.description,
+  alternates: { canonical: "/testimonials" },
 };
 
 export default function TestimonialsPage() {

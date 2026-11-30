@@ -15,6 +15,7 @@ export const metadata: Metadata = {
   title: "White-Label Cold Email for Agencies",
   description:
     "Add cold email to your agency without hiring for it. I set up and run cold email outreach for your clients under your brand.",
+  alternates: { canonical: "/agencies" },
 };
 
 export default function AgenciesLandingPage() {

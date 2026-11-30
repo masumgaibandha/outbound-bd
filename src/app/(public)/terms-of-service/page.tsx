@@ -7,6 +7,7 @@ export const metadata: Metadata = {
   title: "Terms of Service",
   description: "The terms that apply to using outboundbd.com and engaging Outbound BD's services.",
   robots: { index: true, follow: true },
+  alternates: { canonical: "/terms-of-service" },
 };
 
 const LAST_UPDATED = "August 31, 2026";
