@@ -8,13 +8,13 @@ import {
   HOME_HERO_METRICS,
   HOME_HERO_SECONDARY_CTA,
 } from "@/components/public/home-copy";
+import { MarketplaceProofLinks } from "@/components/public/marketplace-links";
 import { ScrollToSectionLink } from "@/components/public/scroll-to-section-link";
 import {
   STRATEGY_CALL_HREF,
   STRATEGY_CALL_LABEL,
   STRATEGY_CALL_LINK_PROPS,
 } from "@/components/public/site-config";
-import { UpworkProofLink } from "@/components/public/upwork-proof-link";
 
 // Thin dividers between the metrics: a 2x2 grid on phones, one row from lg.
 const METRIC_DIVIDERS = [
@@ -109,7 +109,7 @@ export function HeroSection() {
         </dl>
 
         <div className="mt-5">
-          <UpworkProofLink />
+          <MarketplaceProofLinks />
         </div>
       </Container>
     </section>

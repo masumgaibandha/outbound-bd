@@ -45,6 +45,9 @@ export const SHOW_MASTERCLASS_BANNER = false;
 export const UPWORK_PROFILE_URL =
   "https://www.upwork.com/freelancers/~01a5eccfaf40a8a065?viewMode=1";
 
+// The founder's public Fiverr profile. Same rules as UPWORK_PROFILE_URL.
+export const FIVERR_PROFILE_URL = "https://www.fiverr.com/expertlead";
+
 // The founder's public LinkedIn profile. Same rules as UPWORK_PROFILE_URL:
 // one place to change it, and every consumer spreads EXTERNAL_LINK_PROPS.
 export const LINKEDIN_PROFILE_URL = "https://www.linkedin.com/in/almasumbd/";

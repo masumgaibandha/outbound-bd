@@ -1,12 +1,16 @@
+import { MarketplaceLogo } from "@/components/public/marketplace-links";
 import type { Testimonial } from "@/components/public/testimonials-data";
 
 export function TestimonialCard({ testimonial }: { testimonial: Testimonial }) {
   return (
     <figure className="card-static border-hairline bg-surface border p-7 md:flex md:h-full md:flex-col md:p-8">
-      <span className="border-hairline text-ink-muted mb-4 inline-block w-fit rounded-full border px-2.5 py-1 text-xs font-medium">
-        <span className="sr-only">Reviewed on </span>
-        {testimonial.source}
-      </span>
+      {/* Small and secondary to the review: the black platform logo. */}
+      <MarketplaceLogo
+        platform={testimonial.source}
+        tone="black"
+        alt={`Reviewed on ${testimonial.source}`}
+        className="mb-4 block self-start"
+      />
       {/*
        * The quote, not the caption's margin, absorbs a row's spare height.
        * A `md:mt-auto` caption collapsed to 0 in the taller card of each
@@ -17,7 +21,7 @@ export function TestimonialCard({ testimonial }: { testimonial: Testimonial }) {
       </blockquote>
       <figcaption className="border-hairline mt-6 border-t pt-5">
         <span className="text-ink block text-sm font-medium">
-          Verified client feedback from Abdullah Al Masum
+          Verified {testimonial.source} review
         </span>
         {/*
          * Reserve two lines' worth of height for the context label only in

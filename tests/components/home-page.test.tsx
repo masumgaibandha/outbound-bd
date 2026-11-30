@@ -7,9 +7,9 @@ import { describe, expect, it, vi } from "vitest";
 // Static image imports resolve to bare strings under Vitest, which
 // next/image rejects; same stand-in as the landing page tests.
 vi.mock("next/image", () => ({
-  default: ({ src, alt }: ComponentProps<"img"> & { src: unknown }) => (
+  default: ({ src, alt, className }: ComponentProps<"img"> & { src: unknown }) => (
     // eslint-disable-next-line @next/next/no-img-element
-    <img src={typeof src === "string" ? src : ""} alt={alt ?? ""} />
+    <img src={typeof src === "string" ? src : ""} alt={alt ?? ""} className={className} />
   ),
 }));
 
@@ -25,6 +25,7 @@ import {
   HOME_WHY_FAILS,
 } from "@/components/public/home-copy";
 import {
+  FIVERR_PROFILE_URL,
   STRATEGY_CALL_HREF,
   STRATEGY_CALL_LABEL,
   UPWORK_PROFILE_URL,
@@ -105,7 +106,9 @@ describe("homepage", () => {
     render(<HomePage />);
     const hero = document.querySelector("section") as HTMLElement;
     const scope = within(hero);
-    expect(hero.querySelectorAll("img")).toHaveLength(1);
+    // One photo; the only other images are the small logos in the profile links.
+    expect(hero.querySelectorAll("figure img")).toHaveLength(1);
+    expect(hero.querySelectorAll("img:not(a img)")).toHaveLength(1);
     expect(scope.getByRole("img", { name: "Abdullah Al Masum, founder of Outbound BD" })).toBeInTheDocument();
     expect(hero.querySelector("figcaption")).toHaveTextContent("Abdullah Al Masum, Founder");
     expect(scope.queryByRole("list", { name: "Selected campaign results" })).not.toBeInTheDocument();
@@ -123,17 +126,68 @@ describe("homepage", () => {
       HOME_HERO_METRICS.map((metric) => metric.label),
     );
     expect(scope.getByRole("link", { name: /View verified Upwork profile/ })).toHaveAttribute("href", UPWORK_PROFILE_URL);
+    const fiverr = scope.getByRole("link", { name: /View verified Fiverr profile/ });
+    expect(fiverr).toHaveAttribute("href", FIVERR_PROFILE_URL);
+    expect(fiverr).toHaveAttribute("target", "_blank");
+    expect(fiverr).toHaveAttribute("rel", "noopener noreferrer");
+    // Each proof link leads with its platform logo, 18px tall (Upwork's minimum).
+    expect(scope.getByRole("link", { name: /View verified Upwork profile/ }).querySelector("img")).toHaveAttribute("src", "/logos/platforms/upwork-icon.svg");
+    expect(fiverr.querySelector("img")?.className).toContain("h-[18px]");
   });
 
-  it("proof bar lists every tool as a text wordmark plus the Upwork and Fiverr badges", () => {
+  it("proof bar shows each tool once to assistive tech, as a logo or a text wordmark, in a looping marquee", () => {
+    render(<HomePage />);
+    const bar = section("tools");
+    const [visible, copy] = Array.from(bar.querySelectorAll(".animate-tools-marquee > ul"));
+    expect(copy).toHaveAttribute("aria-hidden", "true");
+    expect(visible).not.toHaveAttribute("aria-hidden");
+
+    const scope = within(visible as HTMLElement);
+    for (const tool of HOME_PROOF_BAR.tools) {
+      if (tool.logo) {
+        // Single-colour Ink version by default; the original colours sit behind it for hover.
+        expect(scope.getByRole("img", { name: tool.name })).toHaveAttribute("src", tool.logo.mono);
+      } else {
+        expect(scope.getByText(tool.name)).toBeInTheDocument();
+      }
+    }
+    // The duplicate copy is decorative: empty alt text throughout.
+    for (const img of Array.from(copy!.querySelectorAll("img"))) {
+      expect(img).toHaveAttribute("alt", "");
+    }
+    expect(bar.textContent).not.toMatch(/partner|endorse|certified|official/i);
+  });
+
+  it("proof bar badges use the site's own colours, with black or white platform logos only", () => {
     render(<HomePage />);
     const scope = within(section("tools"));
-    for (const tool of HOME_PROOF_BAR.tools) {
-      expect(scope.getByText(tool)).toBeInTheDocument();
-    }
-    expect(section("tools").querySelector("img")).toBeNull();
-    expect(scope.getByRole("link", { name: /Top Rated on Upwork/ })).toHaveAttribute("href", UPWORK_PROFILE_URL);
-    expect(scope.getByText(HOME_PROOF_BAR.badges.fiverr)).toBeInTheDocument();
+    const upwork = scope.getByRole("link", { name: /Top Rated on Upwork/ });
+    expect(upwork).toHaveAttribute("href", UPWORK_PROFILE_URL);
+    expect(upwork.className).toContain("bg-action");
+    expect(upwork.className).toContain("hover:bg-action-hover");
+    expect(upwork.className).toContain("text-white");
+    // Upwork brand rule: white logo on the solid pill, 18px tall.
+    const upworkLogo = upwork.querySelector("img");
+    expect(upworkLogo).toHaveAttribute("src", "/logos/platforms/upwork-icon-white.svg");
+    expect(upworkLogo?.className).toContain("h-[18px]");
+
+    const fiverr = scope.getByRole("link", { name: /Fiverr/ });
+    expect(fiverr).toHaveAttribute("href", FIVERR_PROFILE_URL);
+    expect(fiverr).toHaveAttribute("target", "_blank");
+    expect(fiverr).toHaveAttribute("rel", "noopener noreferrer");
+    expect(fiverr.className).toContain("border-ink");
+    expect(fiverr.className).toContain("hover:bg-ink");
+    // Black logo at rest, swapped for the white one on hover.
+    expect(Array.from(fiverr.querySelectorAll("img")).map((img) => img.getAttribute("src"))).toEqual([
+      "/logos/platforms/fiverr-icon-black.svg",
+      "/logos/platforms/fiverr-icon-white.svg",
+    ]);
+  });
+
+  it("uses no platform green anywhere: no Upwork or Fiverr green colours or logo files", () => {
+    const { container } = render(<HomePage />);
+    expect(container.innerHTML).not.toMatch(/14A800|108A00|1dbf73/i);
+    expect(container.querySelector("img[src*='upwork-com-logo'], img[src$='/fiverr-icon.svg']")).toBeNull();
   });
 
   it("service cards keep title, description and Learn more, plus one evidence-backed result line", () => {
@@ -210,6 +264,13 @@ describe("homepage", () => {
       expect(figure.outerHTML).not.toMatch(/line-clamp|overflow-hidden|max-h-|truncate/);
       expect(within(figure).getByText(`Verified ${testimonial.source} review`)).toBeInTheDocument();
       expect(within(figure).getByText(testimonial.context)).toBeInTheDocument();
+      // Platform logo on the dark card: always the white version, 18px tall.
+      const logo = figure.querySelector("figcaption img");
+      expect(logo).toHaveAttribute(
+        "src",
+        testimonial.source === "Upwork" ? "/logos/platforms/upwork-icon-white.svg" : "/logos/platforms/fiverr-icon-white.svg",
+      );
+      expect(logo?.className).toContain("h-[18px]");
       // Stars only where the source rating is recorded; all three shown here are 5.0.
       expect(testimonial.rating).toBe(5);
       expect(within(figure).getByRole("img", { name: "Rated 5 out of 5 stars" })).toBeInTheDocument();

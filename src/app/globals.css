@@ -177,6 +177,17 @@ h4 {
   }
 }
 
+/* Proof bar tool logos: one full loop of the duplicated list. */
+@theme {
+  --animate-tools-marquee: tools-marquee 36s linear infinite;
+
+  @keyframes tools-marquee {
+    to {
+      transform: translateX(-50%);
+    }
+  }
+}
+
 @utility type-display {
   font-size: var(--type-display);
   line-height: 0.96;

@@ -3,7 +3,7 @@ import Image from "next/image";
 import founderAbout from "../../../public/images/founder/founder-about.png";
 import { Container } from "@/components/public/container";
 import { founderStats } from "@/components/public/founder-stats";
-import { UpworkProofLink } from "@/components/public/upwork-proof-link";
+import { MarketplaceProofLinks, UpworkTopRatedBadge } from "@/components/public/marketplace-links";
 
 /**
  * /about/founder top section: the wide founder-about photo first. From xl up
@@ -27,9 +27,9 @@ export function FounderSection() {
               Founder, Outbound BD, based in Bangladesh, serving B2B clients
               globally
             </p>
-            <span className="border-ink/20 text-ink mt-4 inline-block rounded-full border px-2.5 py-1 text-xs font-semibold tracking-wide uppercase">
-              Upwork Top Rated
-            </span>
+            <div className="mt-4">
+              <UpworkTopRatedBadge />
+            </div>
           </div>
 
           <div className="border-hairline bg-surface relative mt-6 aspect-[3/2] overflow-hidden rounded-[1.75rem] border xl:mt-0 xl:aspect-[16/9]">
@@ -85,7 +85,7 @@ export function FounderSection() {
             </dl>
 
             <div className="mt-5">
-              <UpworkProofLink />
+              <MarketplaceProofLinks />
             </div>
           </div>
         </div>

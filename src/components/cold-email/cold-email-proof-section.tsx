@@ -15,6 +15,7 @@ import { ArrowUpRightIcon, ExpandIcon } from "@/components/public/icons";
 import { Section } from "@/components/public/section";
 import {
   EXTERNAL_LINK_PROPS,
+  FIVERR_PROFILE_URL,
   LINKEDIN_PROFILE_URL,
   UPWORK_PROFILE_URL,
 } from "@/components/public/site-config";
@@ -162,11 +163,16 @@ export function ColdEmailProofSection() {
         </figure>
 
         {/* Mirrors the hero pair: Upwork filled like "Get the details",
-            LinkedIn outlined like "Book a call". The grid keeps both equal
-            width: stacked full width on mobile, two columns from sm up. */}
-        <div className="mx-auto mt-8 grid max-w-xl grid-cols-1 gap-3 sm:grid-cols-2">
+            Fiverr and LinkedIn outlined like "Book a call". The grid keeps
+            them equal width: stacked full width on mobile, three columns
+            from md up. */}
+        <div className="mx-auto mt-8 grid max-w-4xl grid-cols-1 gap-3 md:grid-cols-3">
           <ButtonLink href={UPWORK_PROFILE_URL} tone="action" size="lg" fullWidth {...EXTERNAL_LINK_PROPS}>
             See the full Upwork profile
+            <ArrowUpRightIcon width={16} height={16} aria-hidden="true" />
+          </ButtonLink>
+          <ButtonLink href={FIVERR_PROFILE_URL} tone="outline" size="lg" fullWidth {...EXTERNAL_LINK_PROPS}>
+            See the Fiverr profile
             <ArrowUpRightIcon width={16} height={16} aria-hidden="true" />
           </ButtonLink>
           <ButtonLink href={LINKEDIN_PROFILE_URL} tone="outline" size="lg" fullWidth {...EXTERNAL_LINK_PROPS}>

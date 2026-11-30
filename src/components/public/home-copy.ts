@@ -87,17 +87,32 @@ export const HOME_HERO_METRICS = [
   { value: founderStat("Upwork hours"), label: "Upwork hours" },
 ] as const;
 
-/** Proof bar under the hero. Plain text wordmarks: no logo files are shipped. */
+/**
+ * Proof bar under the hero. Logo files in public/logos/tools/ come from
+ * each company's own site or brand kit (see the comment per entry). `mono`
+ * is the same file recoloured to a single Ink fill (white details kept),
+ * shown by default so every logo matches; `src` (original colours) fades
+ * in on hover. A tool with `logo: null` has no official file we may use,
+ * so it shows as a text wordmark instead. `width`/`height` are the
+ * file's intrinsic size.
+ */
 export const HOME_PROOF_BAR = {
   label: "Tools I run campaigns on",
   tools: [
-    "Instantly",
-    "Smartlead",
-    "ReachInbox",
-    "Apollo",
-    "Google Workspace",
-    "Microsoft 365",
-    "HeyReach",
+    // Header logo served by instantly.ai (no public brand kit).
+    { name: "Instantly", logo: { src: "/logos/tools/instantly.svg", mono: "/logos/tools/instantly-mono.svg", width: 123, height: 28 } },
+    // Logo served by smartlead.ai (no public brand kit).
+    { name: "Smartlead", logo: { src: "/logos/tools/smartlead.svg", mono: "/logos/tools/smartlead-mono.svg", width: 185, height: 30 } },
+    // reachinbox.ai only serves its icon, not a full logo.
+    { name: "ReachInbox", logo: null },
+    // Header wordmark served by apollo.io (no public brand kit).
+    { name: "Apollo", logo: { src: "/logos/tools/apollo.svg", mono: "/logos/tools/apollo-mono.svg", width: 152, height: 40 } },
+    // Google's Workspace kit is licensed for internal communications only.
+    { name: "Google Workspace", logo: null },
+    // Microsoft requires a license to use its logos.
+    { name: "Microsoft 365", logo: null },
+    // HeyReach's own "Download brand assets" kit (Logo-Primary-Dark).
+    { name: "HeyReach", logo: { src: "/logos/tools/heyreach.svg", mono: "/logos/tools/heyreach-mono.svg", width: 813, height: 155 } },
   ],
   badges: {
     upwork: "Top Rated on Upwork",

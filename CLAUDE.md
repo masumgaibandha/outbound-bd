@@ -240,6 +240,8 @@ itself is never hardcoded there either.
 
 Pricing plan buttons say 'Book a call' by owner decision; do not change to the shared CTA label.
 
+Marketplace badges and icons (`src/components/public/marketplace-links.tsx`) use the site's own colours, never Upwork or Fiverr green: the Upwork badge is a solid terracotta pill, the Fiverr badge an Ink outline pill. Platform logos are black on light backgrounds and white on dark ones. Per Upwork's brand rules the Upwork logo is only ever black or white and at least 18px tall.
+
 ## Conventions
 
 - Server-only modules (`src/lib/env.ts`, `src/lib/mongoose.ts`,

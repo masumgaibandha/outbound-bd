@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { HOME_TESTIMONIALS } from "@/components/public/home-copy";
+import { MarketplaceLogo } from "@/components/public/marketplace-links";
 import { SectionHeading } from "@/components/public/section-heading";
 import { Section } from "@/components/public/section";
 import { testimonials, type Testimonial } from "@/components/public/testimonials-data";
@@ -36,7 +37,8 @@ function HomeTestimonialCard({ testimonial }: { testimonial: Testimonial }) {
         <p>{testimonial.quote}</p>
       </blockquote>
       <figcaption className="border-on-dark/10 mt-6 border-t pt-5">
-        <span className="text-on-dark block text-sm font-semibold">
+        <span className="text-on-dark flex items-center gap-2 text-sm font-semibold">
+          <MarketplaceLogo platform={testimonial.source} tone="white" />
           Verified {testimonial.source} review
         </span>
         <span className="text-on-dark-muted mt-1 block text-sm">{testimonial.context}</span>

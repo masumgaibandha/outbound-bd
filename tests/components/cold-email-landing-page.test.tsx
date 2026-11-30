@@ -34,6 +34,7 @@ import {
 } from "@/components/cold-email/cold-email-copy";
 import { COLD_EMAIL_PROOF_ID } from "@/components/cold-email/cold-email-proof-section";
 import {
+  FIVERR_PROFILE_URL,
   LINKEDIN_PROFILE_URL,
   STRATEGY_CALL_HREF,
   UPWORK_PROFILE_URL,
@@ -244,15 +245,17 @@ describe("/cold-email proof section", () => {
     }
   });
 
-  it("links to the Upwork and LinkedIn profiles from site-config, in a new tab", () => {
+  it("links to the Upwork, Fiverr and LinkedIn profiles from site-config, in a new tab", () => {
     render(<ColdEmailLandingPage />);
     const scope = within(proofSection());
     const upwork = scope.getByRole("link", { name: "See the full Upwork profile" });
+    const fiverr = scope.getByRole("link", { name: "See the Fiverr profile" });
     const linkedin = scope.getByRole("link", { name: "Connect on LinkedIn" });
 
     expect(upwork).toHaveAttribute("href", UPWORK_PROFILE_URL);
+    expect(fiverr).toHaveAttribute("href", FIVERR_PROFILE_URL);
     expect(linkedin).toHaveAttribute("href", LINKEDIN_PROFILE_URL);
-    for (const link of [upwork, linkedin]) {
+    for (const link of [upwork, fiverr, linkedin]) {
       expect(link).toHaveAttribute("target", "_blank");
       expect(link).toHaveAttribute("rel", "noopener noreferrer");
     }
