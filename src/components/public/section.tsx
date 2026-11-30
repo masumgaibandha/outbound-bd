@@ -20,11 +20,20 @@ type SectionProps = {
   bleed?: boolean;
   /** Tighter rhythm for homepage teaser sections stacked closely together. */
   compact?: boolean;
+  /**
+   * Replaces the default vertical padding entirely (e.g.
+   * "pt-8 md:pt-10 pb-20 md:pb-28"). Use this instead of putting
+   * `pt-*`/`pb-*`/`py-*` in `className`: `cn` here does not merge
+   * conflicting Tailwind classes, so `py-20` + `pt-8` on one element
+   * resolves by stylesheet order, which differs between dev and production.
+   */
+  paddingClassName?: string;
 };
 
 /**
  * Owns vertical rhythm and banding for every section on the page —
- * individual sections should not set their own `py-*`.
+ * individual sections should not set their own `py-*` via `className`;
+ * pass `paddingClassName` to override the default rhythm instead.
  */
 export function Section({
   id,
@@ -34,13 +43,14 @@ export function Section({
   labelledBy,
   bleed = false,
   compact = false,
+  paddingClassName,
 }: SectionProps) {
   return (
     <section
       id={id}
       aria-labelledby={labelledBy}
       className={cn(
-        compact ? "py-16 md:py-20" : "py-20 md:py-28",
+        paddingClassName ?? (compact ? "py-16 md:py-20" : "py-20 md:py-28"),
         toneClasses[tone],
         className,
       )}

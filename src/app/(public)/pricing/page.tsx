@@ -43,7 +43,11 @@ export default function PricingPage() {
         </Container>
       </section>
 
-      <Section tone="canvas" labelledBy="managed-plans-heading" className="pt-8 md:pt-10">
+      <Section
+        tone="canvas"
+        labelledBy="managed-plans-heading"
+        paddingClassName="pt-8 md:pt-10 pb-20 md:pb-28"
+      >
         <h2 id="managed-plans-heading" className="sr-only">
           Managed plans
         </h2>

@@ -17,6 +17,13 @@ interface MasterclassSectionProps {
   tone?: MasterclassSectionTone;
   className?: string;
   labelledBy?: string;
+  /**
+   * Replaces the default `py-14 md:py-20`. Use this instead of padding
+   * classes in `className`: `cn` does not merge conflicting Tailwind
+   * classes, so two `py-*` values on one element resolve by stylesheet
+   * order, which differs between dev and production.
+   */
+  paddingClassName?: string;
 }
 
 /**
@@ -31,12 +38,13 @@ export function MasterclassSection({
   tone = "canvas",
   className,
   labelledBy,
+  paddingClassName = "py-14 md:py-20",
 }: MasterclassSectionProps) {
   return (
     <section
       id={id}
       aria-labelledby={labelledBy}
-      className={cn("py-14 md:py-20", toneClasses[tone], className)}
+      className={cn(paddingClassName, toneClasses[tone], className)}
     >
       <Container>{children}</Container>
     </section>

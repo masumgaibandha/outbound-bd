@@ -8,7 +8,7 @@ export function TrustMetrics() {
       id="trust-metrics"
       tone="canvasAlt"
       labelledBy="trust-metrics-heading"
-      className="py-8 md:py-10"
+      paddingClassName="py-8 md:py-10"
     >
       <h2 id="trust-metrics-heading" className="sr-only">
         সংক্ষিপ্ত পরিসংখ্যান
