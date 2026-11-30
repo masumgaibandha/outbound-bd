@@ -3,6 +3,8 @@ import { ButtonLink } from "@/components/public/button";
 import {
   formatPriceCents,
   getCatalogContactHref,
+  PLAN_BONUS,
+  PLAN_TOOLS_INCLUDED_NOTE,
   type ManagedPlan,
 } from "@/lib/pricing-catalog";
 
@@ -25,7 +27,7 @@ export function PricingPlanCard({ plan }: { plan: ManagedPlan }) {
         </h3>
         {featured ? (
           <span className="bg-accent text-accent-ink shrink-0 rounded-full px-3 py-1 text-xs font-semibold whitespace-nowrap">
-            Most popular
+            Recommended
           </span>
         ) : null}
       </div>
@@ -56,22 +58,41 @@ export function PricingPlanCard({ plan }: { plan: ManagedPlan }) {
         {plan.tagline}
       </p>
 
-      <ul
-        className={`mt-6 flex-1 space-y-3 border-t pt-6 ${
+      <div
+        className={`mt-6 flex-1 border-t pt-6 ${
           featured ? "border-on-dark/15" : "border-hairline"
         }`}
       >
-        {plan.features.map((feature) => (
-          <li key={feature} className="flex items-start gap-2.5 text-sm">
-            <CheckIcon
-              width={16}
-              height={16}
-              className={`mt-0.5 shrink-0 ${featured ? "text-action-dark" : "text-action"}`}
-            />
-            <span className={featured ? "text-on-dark/90" : "text-ink"}>{feature}</span>
-          </li>
-        ))}
-      </ul>
+        {plan.featuresIntro ? (
+          <p className={`mb-3 text-sm font-semibold ${featured ? "text-on-dark" : "text-ink"}`}>
+            {plan.featuresIntro}
+          </p>
+        ) : null}
+        <ul className="space-y-3">
+          {plan.features.map((feature) => (
+            <li key={feature} className="flex items-start gap-2.5 text-sm">
+              <CheckIcon
+                width={16}
+                height={16}
+                className={`mt-0.5 shrink-0 ${featured ? "text-action-dark" : "text-action"}`}
+              />
+              <span className={featured ? "text-on-dark/90" : "text-ink"}>{feature}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <div
+        className={`mt-6 space-y-2 border-t pt-5 text-sm leading-relaxed ${
+          featured ? "border-on-dark/15 text-on-dark/90" : "border-hairline text-ink-muted"
+        }`}
+      >
+        <p>{PLAN_TOOLS_INCLUDED_NOTE}</p>
+        <p>
+          <span className={`font-semibold ${featured ? "text-on-dark" : "text-ink"}`}>Bonus:</span>{" "}
+          {PLAN_BONUS}
+        </p>
+      </div>
 
       <ButtonLink
         href={getCatalogContactHref(plan)}

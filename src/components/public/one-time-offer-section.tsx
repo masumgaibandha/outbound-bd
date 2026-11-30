@@ -2,7 +2,7 @@ import Link from "next/link";
 
 import { ArrowRightIcon } from "@/components/public/icons";
 import {
-  formatPriceCents,
+  formatOfferPrice,
   getCatalogContactHref,
   type OneTimeOffer,
 } from "@/lib/pricing-catalog";
@@ -34,7 +34,7 @@ export function OneTimeOfferSection({
                 {offer.name}
               </p>
               <p className="text-ink-muted mt-0.5 text-sm">
-                {formatPriceCents(offer.priceCents)} &middot; {offer.unit}
+                {formatOfferPrice(offer)} &middot; {offer.unit}
               </p>
             </div>
             <ArrowRightIcon

@@ -351,7 +351,7 @@ async function fillValidForm() {
   await user.type(screen.getByLabelText("Company website"), "somecompany.com");
   await user.selectOptions(screen.getByLabelText("Team size"), "2-10");
   await user.selectOptions(screen.getByLabelText("What do you need"), "more-sales-calls");
-  await user.selectOptions(screen.getByLabelText("Monthly budget"), "1k-plus");
+  await user.selectOptions(screen.getByLabelText("Monthly budget"), "2k-plus");
   await user.click(screen.getByRole("checkbox"));
   return user;
 }

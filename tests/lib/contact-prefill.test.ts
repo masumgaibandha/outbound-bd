@@ -24,10 +24,10 @@ describe("resolveContactPrefill", () => {
 
   it("lets a valid plan's service win over a conflicting service param", () => {
     const result = resolveContactPrefill({
-      plan: "leads-1000",
-      service: "email-deliverability",
+      plan: "deliverability-audit",
+      service: "lead-generation",
     });
-    expect(result.initialService).toBe("lead-generation");
+    expect(result.initialService).toBe("email-deliverability");
   });
 
   it("ignores an unknown plan id", () => {

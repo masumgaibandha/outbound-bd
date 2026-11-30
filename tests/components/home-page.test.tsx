@@ -119,10 +119,11 @@ describe("homepage", () => {
     expect(scope.getByTestId("home-pricing-starting")).toHaveTextContent(
       `Managed programs from ${getStartingMonthlyPriceLabel()} a month`,
     );
-    expect(scope.getByText(/not included/)).toBeInTheDocument();
+    expect(scope.getByText("Domains, inboxes and sending tools included. No extra tool bills.")).toBeInTheDocument();
+    expect(scope.queryByText(/not included/)).not.toBeInTheDocument();
     expect(scope.getByRole("link", { name: "See full pricing" })).toHaveAttribute("href", "/pricing");
     // The detailed plan cards stay on /pricing only.
-    expect(scope.queryByText("Most popular")).not.toBeInTheDocument();
+    expect(scope.queryByText("Recommended")).not.toBeInTheDocument();
     expect(scope.queryByRole("heading", { level: 3 })).not.toBeInTheDocument();
   });
 });

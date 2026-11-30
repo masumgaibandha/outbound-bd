@@ -38,7 +38,7 @@ async function createLead(overrides: Partial<Record<string, unknown>> = {}) {
     email: "alex@example.com",
     website: "https://acme.example.com",
     service: "cold-email-outreach",
-    budgetRange: "1k-plus",
+    budgetRange: "2k-plus",
     privacyConsent: true,
     status: "NEW",
     ...overrides,

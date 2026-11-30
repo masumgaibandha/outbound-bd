@@ -1,6 +1,10 @@
 import { Section } from "@/components/public/section";
 import { SectionHeading } from "@/components/public/section-heading";
-import { formatPriceCents, getStartingMonthlyPriceCents } from "@/lib/pricing-catalog";
+import {
+  formatPriceCents,
+  getStartingMonthlyPriceCents,
+  PLAN_TOOLS_INCLUDED_NOTE,
+} from "@/lib/pricing-catalog";
 
 /** The illustrative client price from this page's own copy. Only the
  * example charge is fixed; what the agency pays always comes from the
@@ -50,7 +54,7 @@ export function AgencyMathSection() {
         You set your own price. The figures above are an example.
       </p>
       <p className="text-ink-muted mx-auto mt-2 max-w-2xl text-center text-sm">
-        Domains, inboxes and sending tools are billed separately, at cost.
+        {PLAN_TOOLS_INCLUDED_NOTE}
       </p>
     </Section>
   );

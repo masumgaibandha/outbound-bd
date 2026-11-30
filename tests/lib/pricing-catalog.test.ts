@@ -1,31 +1,40 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  formatOfferPrice,
   formatPriceCents,
   getCatalogPrefillNote,
   getStartingMonthlyPriceLabel,
   MANAGED_PLANS,
+  ONE_TIME_OFFERS,
   type ManagedPlan,
 } from "@/lib/pricing-catalog";
 
-describe("MANAGED_PLANS — Round 2 pricing", () => {
-  it("has exactly one plan with a null monthlyPriceCents (Contact for price)", () => {
-    const nullPricedPlans = MANAGED_PLANS.filter((plan) => plan.monthlyPriceCents === null);
-    expect(nullPricedPlans).toHaveLength(1);
-    expect(nullPricedPlans[0].id).toBe("scale");
+describe("MANAGED_PLANS — current pricing", () => {
+  it("lists Launch, Growth, Scale in display order", () => {
+    expect(MANAGED_PLANS.map((plan) => plan.id)).toEqual(["launch", "growth", "scale"]);
   });
 
-  it("Launch is $499/month and Growth is $999/month", () => {
-    const launch = MANAGED_PLANS.find((plan) => plan.id === "launch");
-    const growth = MANAGED_PLANS.find((plan) => plan.id === "growth");
-    expect(launch?.monthlyPriceCents).toBe(49900);
-    expect(growth?.monthlyPriceCents).toBe(99900);
+  it("Launch is $500/month + $500 setup, Growth $1,000 + $500, Scale $2,000 + $750", () => {
+    const byId = Object.fromEntries(MANAGED_PLANS.map((plan) => [plan.id, plan]));
+    expect(byId.launch).toMatchObject({ monthlyPriceCents: 50000, setupPriceCents: 50000 });
+    expect(byId.growth).toMatchObject({ monthlyPriceCents: 100000, setupPriceCents: 50000 });
+    expect(byId.scale).toMatchObject({ monthlyPriceCents: 200000, setupPriceCents: 75000 });
+  });
+});
+
+describe("ONE_TIME_OFFERS — current offers", () => {
+  it("has only the deliverability audit ($299) and infrastructure setup (from $499)", () => {
+    expect(ONE_TIME_OFFERS.map((offer) => [offer.name, formatOfferPrice(offer)])).toEqual([
+      ["Deliverability Audit + Fix Plan", "$299"],
+      ["Infrastructure Setup (domains, inboxes, DNS, warm-up)", "from $499"],
+    ]);
   });
 });
 
 describe("getStartingMonthlyPriceLabel", () => {
   it("reads the lowest numeric monthly price, excluding any null (Contact for price) tier", () => {
-    expect(getStartingMonthlyPriceLabel()).toBe("$499");
+    expect(getStartingMonthlyPriceLabel()).toBe("$500");
   });
 });
 

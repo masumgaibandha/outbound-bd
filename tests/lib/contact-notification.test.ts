@@ -18,7 +18,7 @@ function validInput(overrides: Partial<ContactNotificationInput> = {}): ContactN
     company: "Acme Inc",
     website: "https://acme.com",
     service: "cold-email-outreach",
-    budgetRange: "1k-plus",
+    budgetRange: "2k-plus",
     goals: "Book 15+ qualified sales calls per month by Q4.",
     createdAt: new Date("2026-09-04T12:34:00.000Z"),
     ...overrides,
@@ -109,8 +109,8 @@ describe("sendContactNotification — email content", () => {
     // not the raw stored slug.
     expect(payload.html).toContain("Cold Email Outreach");
     expect(payload.text).toContain("Cold Email Outreach");
-    expect(payload.html).toContain("$1,000+");
-    expect(payload.text).toContain("$1,000+");
+    expect(payload.html).toContain("$2,000+");
+    expect(payload.text).toContain("$2,000+");
   });
 
   it("escapes visitor-controlled HTML so it cannot inject markup, while the plain-text body keeps it literal", async () => {
@@ -161,7 +161,7 @@ describe("sendContactNotification — agencies-landing source", () => {
       website: "https://someagency.com",
       activeClients: "16-50",
       need: "white-label",
-      budgetRange: "1k-plus",
+      budgetRange: "2k-plus",
       createdAt: new Date("2026-09-04T12:34:00.000Z"),
       ...overrides,
     };

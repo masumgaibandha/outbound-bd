@@ -31,7 +31,7 @@ function validPayload(overrides: Record<string, unknown> = {}) {
     website: "somecompany.com",
     teamSize: "2-10",
     need: "more-sales-calls",
-    budgetRange: "1k-plus",
+    budgetRange: "2k-plus",
     privacyConsent: true,
     honeypot: "",
     startedAt: Date.now() - 5000,
@@ -135,7 +135,7 @@ describe("POST /api/cold-email-lead", () => {
         website: "https://someagency.com",
         activeClients: "6-15",
         need: "white-label",
-        budgetRange: "1k-plus",
+        budgetRange: "2k-plus",
         privacyConsent: true,
         honeypot: "",
         startedAt: Date.now() - 5000,
@@ -154,7 +154,7 @@ describe("POST /api/cold-email-lead", () => {
       name: "Sam Founder",
       email: "sam@somecompany.com",
       website: "https://somecompany.com",
-      budgetRange: "1k-plus",
+      budgetRange: "2k-plus",
       privacyConsent: true,
     });
 

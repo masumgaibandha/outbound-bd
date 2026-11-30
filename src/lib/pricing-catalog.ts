@@ -22,16 +22,14 @@ export type ManagedPlan = {
   monthlyPriceCents: number | null;
   setupPriceCents: number;
   tagline: string;
+  /** Optional plain lead-in shown above the bullets, e.g. "Everything in Launch, plus:". */
+  featuresIntro?: string;
   /** Rendered as the plan card's bullet list, in order. */
   features: string[];
   relatedServiceSlug: ServiceInterest;
 };
 
-export type OneTimeCategoryId =
-  | "infrastructure-setup"
-  | "verified-leads"
-  | "deliverability"
-  | "consultation";
+export type OneTimeCategoryId = "deliverability" | "infrastructure-setup";
 
 export type OneTimeOffer = {
   kind: "one-time-offer";
@@ -39,6 +37,8 @@ export type OneTimeOffer = {
   category: OneTimeCategoryId;
   name: string;
   priceCents: number;
+  /** `true` renders the price as a starting point ("from $499"). */
+  priceFrom?: boolean;
   unit: string;
   relatedServiceSlug: ServiceInterest;
 };
@@ -49,6 +49,7 @@ export type CatalogEntry = ManagedPlan | OneTimeOffer;
 // differ in scope (campaigns/leads/inboxes), not in which disciplines are
 // covered.
 export const MANAGED_OUTREACH_INCLUSIONS = [
+  "Domains, inboxes and sending tools",
   "Targeting & ICP definition",
   "Verified leads",
   "Copywriting for every sequence",
@@ -59,20 +60,36 @@ export const MANAGED_OUTREACH_INCLUSIONS = [
   "Weekly reporting",
 ] as const;
 
+/** Shown on every managed plan card, and wherever a pricing summary appears. */
+export const PLAN_TOOLS_INCLUDED_NOTE =
+  "Domains, inboxes and sending tools included. No extra tool bills.";
+
+/** Pre-launch bonus shown on every managed plan card. */
+export const PLAN_BONUS =
+  "Free audit of your main email domain and an inbox placement test before launch.";
+
+/** Commercial terms shown under the plan cards on /pricing. */
+export const PRICING_TERMS = [
+  "No minimum contract. Month to month.",
+  "Setup fee paid upfront. Monthly fee paid at the start of each month.",
+  "Campaigns go live in about 3 weeks, including warm-up.",
+] as const;
+
+// Rendered in this order (Launch, Growth, Scale); Growth is the highlighted
+// "Recommended" card (see pricing-plan-card.tsx).
 export const MANAGED_PLANS: ManagedPlan[] = [
   {
     kind: "managed-plan",
     id: "launch",
     name: "Launch",
-    monthlyPriceCents: 49900,
-    setupPriceCents: 19900,
+    monthlyPriceCents: 50000,
+    setupPriceCents: 50000,
     tagline: "For one offer and one target market.",
     features: [
-      "3 sending domains and up to 9 inboxes, fully set up (DNS, SPF, DKIM, DMARC)",
-      "Inbox warm-up and ongoing deliverability monitoring",
-      "Up to 1,500 verified leads per month, matched to your ideal customer",
-      "1 campaign with a 3-step email sequence",
-      "Copy written and tested for your offer",
+      "Cold email",
+      "About 15 inboxes, fully set up and warmed",
+      "Up to 2,500 new prospects a month, verified",
+      "1 campaign with tested copy",
       "Reply handling and lead tagging",
       "Weekly report",
     ],
@@ -82,17 +99,17 @@ export const MANAGED_PLANS: ManagedPlan[] = [
     kind: "managed-plan",
     id: "growth",
     name: "Growth",
-    monthlyPriceCents: 99900,
-    setupPriceCents: 34900,
-    tagline: "For agencies or companies running more than one offer or market.",
+    monthlyPriceCents: 100000,
+    setupPriceCents: 50000,
+    tagline: "For B2B teams that want a steady flow of meetings from email and LinkedIn.",
+    featuresIntro: "Everything in Launch, plus:",
     features: [
-      "6 sending domains and up to 18 inboxes, fully set up, with a custom tracking domain",
-      "Inbox warm-up, deliverability monitoring and blacklist checks",
-      "Up to 4,000 verified leads per month",
-      "Up to 3 campaigns running at once, each with its own sequence",
-      "A/B testing of subject lines and copy",
-      "Reply handling, lead tagging, and interested leads sent to your CRM or inbox",
-      "Weekly report plus a monthly strategy call",
+      "Cold email + LinkedIn outreach (1 profile)",
+      "About 30 inboxes",
+      "Up to 5,000 new prospects a month",
+      "2 campaigns with A/B testing",
+      "Reply handling and meeting booking",
+      "Weekly report + monthly strategy call",
     ],
     relatedServiceSlug: "cold-email-outreach",
   },
@@ -100,119 +117,46 @@ export const MANAGED_PLANS: ManagedPlan[] = [
     kind: "managed-plan",
     id: "scale",
     name: "Scale",
-    // "Contact for price" — no public starting number for this tier.
-    monthlyPriceCents: null,
-    setupPriceCents: 59900,
-    tagline: "For high volume or multiple clients.",
+    monthlyPriceCents: 200000,
+    setupPriceCents: 75000,
+    tagline: "For agencies and teams running several offers or markets.",
+    featuresIntro: "Everything in Growth, plus:",
     features: [
-      "10+ domains and 50 to 100+ inboxes, split across Google Workspace and Microsoft 365",
-      "Lead volume and campaigns scoped to your goals",
+      "Cold email + LinkedIn outreach (2 profiles)",
+      "60+ inboxes",
+      "Up to 10,000 new prospects a month",
       "Multiple ideal customer profiles and markets",
-      "White-label reporting for agencies",
-      "Priority support and a dedicated Slack or WhatsApp channel",
-      "Weekly strategy calls",
+      "Weekly report + weekly call",
+      "Slack or WhatsApp support, white-label reports for agencies",
     ],
     relatedServiceSlug: "cold-email-outreach",
   },
 ];
 
 export const ONE_TIME_CATEGORIES: { id: OneTimeCategoryId; label: string }[] = [
-  { id: "infrastructure-setup", label: "Infrastructure setup" },
-  { id: "verified-leads", label: "Verified leads" },
   { id: "deliverability", label: "Deliverability" },
-  { id: "consultation", label: "Consultation" },
+  { id: "infrastructure-setup", label: "Infrastructure setup" },
 ];
 
 export const ONE_TIME_OFFERS: OneTimeOffer[] = [
   {
     kind: "one-time-offer",
-    id: "infra-setup-15",
-    category: "infrastructure-setup",
-    name: "Infrastructure Setup, up to 15 inboxes",
-    priceCents: 19900,
-    unit: "one-time",
-    relatedServiceSlug: "email-infrastructure",
-  },
-  {
-    kind: "one-time-offer",
-    id: "infra-setup-30",
-    category: "infrastructure-setup",
-    name: "Infrastructure Setup, up to 30 inboxes",
-    priceCents: 34900,
-    unit: "one-time",
-    relatedServiceSlug: "email-infrastructure",
-  },
-  {
-    kind: "one-time-offer",
-    id: "infra-setup-60",
-    category: "infrastructure-setup",
-    name: "Infrastructure Setup, up to 60 inboxes",
-    priceCents: 59900,
-    unit: "one-time",
-    relatedServiceSlug: "email-infrastructure",
-  },
-  {
-    kind: "one-time-offer",
-    id: "leads-1000",
-    category: "verified-leads",
-    name: "1,000 Verified Leads",
-    priceCents: 9900,
-    unit: "one-time",
-    relatedServiceSlug: "lead-generation",
-  },
-  {
-    kind: "one-time-offer",
-    id: "leads-3000",
-    category: "verified-leads",
-    name: "3,000 Verified Leads",
-    priceCents: 24900,
-    unit: "one-time",
-    relatedServiceSlug: "lead-generation",
-  },
-  {
-    kind: "one-time-offer",
-    id: "leads-5000",
-    category: "verified-leads",
-    name: "5,000 Verified Leads",
-    priceCents: 39900,
-    unit: "one-time",
-    relatedServiceSlug: "lead-generation",
-  },
-  {
-    kind: "one-time-offer",
     id: "deliverability-audit",
     category: "deliverability",
-    name: "Deliverability Audit",
-    priceCents: 9900,
+    name: "Deliverability Audit + Fix Plan",
+    priceCents: 29900,
     unit: "one-time",
     relatedServiceSlug: "email-deliverability",
   },
   {
     kind: "one-time-offer",
-    id: "deliverability-recovery",
-    category: "deliverability",
-    name: "Deliverability Recovery",
-    priceCents: 24900,
+    id: "infra-setup",
+    category: "infrastructure-setup",
+    name: "Infrastructure Setup (domains, inboxes, DNS, warm-up)",
+    priceCents: 49900,
+    priceFrom: true,
     unit: "one-time",
-    relatedServiceSlug: "email-deliverability",
-  },
-  {
-    kind: "one-time-offer",
-    id: "consultation-30",
-    category: "consultation",
-    name: "30-Minute Consultation",
-    priceCents: 2900,
-    unit: "per session",
-    relatedServiceSlug: "not-sure",
-  },
-  {
-    kind: "one-time-offer",
-    id: "consultation-60",
-    category: "consultation",
-    name: "60-Minute Consultation",
-    priceCents: 4900,
-    unit: "per session",
-    relatedServiceSlug: "not-sure",
+    relatedServiceSlug: "email-infrastructure",
   },
 ];
 
@@ -239,6 +183,12 @@ export function formatPriceCents(cents: number): string {
   });
 }
 
+/** A one-time offer's display price, e.g. "$299" or "from $499". */
+export function formatOfferPrice(offer: OneTimeOffer): string {
+  const price = formatPriceCents(offer.priceCents);
+  return offer.priceFrom ? `from ${price}` : price;
+}
+
 /** Short human summary for a catalog entry, used to prefill the contact form. */
 export function getCatalogPrefillNote(entry: CatalogEntry): string {
   if (entry.kind === "managed-plan") {
@@ -248,7 +198,7 @@ export function getCatalogPrefillNote(entry: CatalogEntry): string {
         : `${formatPriceCents(entry.monthlyPriceCents)}/month + ${formatPriceCents(entry.setupPriceCents)} setup`;
     return `Interested in the ${entry.name} plan (${priceDescription}).`;
   }
-  return `Interested in ${entry.name} (${formatPriceCents(entry.priceCents)}, ${entry.unit}).`;
+  return `Interested in ${entry.name} (${formatOfferPrice(entry)}, ${entry.unit}).`;
 }
 
 /**

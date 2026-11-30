@@ -46,9 +46,7 @@ export const HOME_PRICING = {
   eyebrow: "Pricing",
   heading: "Transparent starting prices",
   /** Reads the starting price from the catalog, never a hardcoded figure. */
-  startingLine: (price: string) => `Managed programs from ${price} a month, plus a one-time setup.`,
-  notIncluded:
-    "Domains, mailboxes and sending tools are not included; their providers bill you directly.",
+  startingLine: (price: string) => `Managed programs from ${price} a month.`,
   ctaLabel: "See full pricing",
   ctaHref: "/pricing",
 } as const;

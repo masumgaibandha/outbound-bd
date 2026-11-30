@@ -12,7 +12,7 @@ function baseLead(overrides: Partial<LeadListRow> = {}): LeadListRow {
     website: "https://example.com",
     source: "contact",
     service: "cold-email-outreach",
-    budgetRange: "1k-plus",
+    budgetRange: "2k-plus",
     status: "NEW",
     ...overrides,
   };

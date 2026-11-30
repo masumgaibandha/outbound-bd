@@ -7,7 +7,7 @@ import { OneTimeOfferSection } from "@/components/public/one-time-offer-section"
 import {
   ONE_TIME_CATEGORIES,
   ONE_TIME_OFFERS,
-  formatPriceCents,
+  formatOfferPrice,
   getCatalogContactHref,
   getOneTimeOffersByCategory,
 } from "@/lib/pricing-catalog";
@@ -53,7 +53,7 @@ describe("OneTimeOfferSection (/pricing, Need just one piece done?)", () => {
     for (const offer of ONE_TIME_OFFERS) {
       const name = offerRow(offer).textContent ?? "";
       expect(name).toContain(offer.name);
-      expect(name).toContain(formatPriceCents(offer.priceCents));
+      expect(name).toContain(formatOfferPrice(offer));
       expect(name).toContain(offer.unit);
     }
   });

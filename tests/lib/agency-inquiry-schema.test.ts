@@ -9,7 +9,7 @@ function validAgencyInquiry(overrides: Record<string, unknown> = {}) {
     website: "agency.com",
     activeClients: "6-15",
     need: "white-label",
-    budgetRange: "1k-plus",
+    budgetRange: "2k-plus",
     privacyConsent: true,
     ...overrides,
   };

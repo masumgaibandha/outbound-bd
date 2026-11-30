@@ -11,13 +11,14 @@ import {
   MANAGED_OUTREACH_INCLUSIONS,
   MANAGED_PLANS,
   ONE_TIME_CATEGORIES,
+  PRICING_TERMS,
   getOneTimeOffersByCategory,
 } from "@/lib/pricing-catalog";
 
 export const metadata: Metadata = {
   title: "Pricing",
   description:
-    "Outbound BD pricing: Managed Outreach plans and one-time services for infrastructure setup, verified leads, deliverability, and consultations.",
+    "Outbound BD pricing: Managed Outreach plans with domains, inboxes and sending tools included, plus one-time deliverability and infrastructure setup services.",
   alternates: { canonical: "/pricing" },
 };
 
@@ -55,15 +56,21 @@ export default function PricingPage() {
         </ul>
 
         <div className="border-hairline bg-surface mt-8 border p-5 text-left">
-          <p className="text-ink-muted text-sm leading-relaxed">
-            <span className="text-ink font-semibold">
-              Not included in any price above:
-            </span>{" "}
-            domains, mailboxes, sending tools, and other third-party
-            subscriptions. These are billed directly by their providers,
-            not by us. And while we run every program to a high standard,
-            reply and meeting volume depends on your market and offer, so
-            results are never guaranteed.
+          <h3 className="text-ink text-xs font-semibold tracking-[0.16em] uppercase">
+            Terms
+          </h3>
+          <ul className="mt-4 space-y-2.5">
+            {PRICING_TERMS.map((term) => (
+              <li key={term} className="text-ink flex items-start gap-2.5 text-sm">
+                <CheckIcon width={16} height={16} className="text-action mt-0.5 shrink-0" />
+                {term}
+              </li>
+            ))}
+          </ul>
+          <p className="text-ink-muted mt-4 text-sm leading-relaxed">
+            We run every program to a high standard, but reply and meeting
+            volume depends on your market and offer, so results are never
+            guaranteed.
           </p>
         </div>
 

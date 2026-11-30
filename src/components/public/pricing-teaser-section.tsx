@@ -2,7 +2,7 @@ import { ButtonLink } from "@/components/public/button";
 import { HOME_PRICING } from "@/components/public/home-copy";
 import { SectionHeading } from "@/components/public/section-heading";
 import { Section } from "@/components/public/section";
-import { getStartingMonthlyPriceLabel } from "@/lib/pricing-catalog";
+import { getStartingMonthlyPriceLabel, PLAN_TOOLS_INCLUDED_NOTE } from "@/lib/pricing-catalog";
 
 /**
  * Homepage pricing overview: one starting price, read from the catalog, and
@@ -19,7 +19,7 @@ export function PricingTeaserSection() {
         <p className="text-ink text-lg leading-relaxed md:text-xl" data-testid="home-pricing-starting">
           {HOME_PRICING.startingLine(getStartingMonthlyPriceLabel())}
         </p>
-        <p className="text-ink-muted mt-3 text-sm leading-relaxed">{HOME_PRICING.notIncluded}</p>
+        <p className="text-ink-muted mt-3 text-sm leading-relaxed">{PLAN_TOOLS_INCLUDED_NOTE}</p>
         <div className="mt-8">
           <ButtonLink href={HOME_PRICING.ctaHref} tone="outline" size="lg">
             {HOME_PRICING.ctaLabel}

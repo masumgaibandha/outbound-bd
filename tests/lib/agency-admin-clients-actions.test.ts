@@ -68,7 +68,7 @@ async function createWonLead() {
     name: "Lead Name",
     email: "lead@example.com",
     website: "https://lead.example.com",
-    budgetRange: "1k-plus",
+    budgetRange: "2k-plus",
     privacyConsent: true,
     status: "WON",
   });

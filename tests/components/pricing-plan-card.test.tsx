@@ -3,18 +3,18 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { PricingPlanCard } from "@/components/public/pricing-plan-card";
-import type { ManagedPlan } from "@/lib/pricing-catalog";
+import { PLAN_BONUS, PLAN_TOOLS_INCLUDED_NOTE, type ManagedPlan } from "@/lib/pricing-catalog";
 
 const basePlan: ManagedPlan = {
   kind: "managed-plan",
   id: "launch",
   name: "Launch",
-  monthlyPriceCents: 49900,
-  setupPriceCents: 19900,
+  monthlyPriceCents: 50000,
+  setupPriceCents: 50000,
   tagline: "For one offer and one target market.",
   features: [
-    "3 sending domains and up to 9 inboxes, fully set up (DNS, SPF, DKIM, DMARC)",
-    "Up to 1,500 verified leads per month, matched to your ideal customer",
+    "About 15 inboxes, fully set up and warmed",
+    "Up to 2,500 new prospects a month, verified",
   ],
   relatedServiceSlug: "cold-email-outreach",
 };
@@ -22,9 +22,21 @@ const basePlan: ManagedPlan = {
 describe("PricingPlanCard", () => {
   it("renders the formatted monthly price and setup fee for a numerically-priced plan", () => {
     render(<PricingPlanCard plan={basePlan} />);
-    expect(screen.getByText("$499")).toBeInTheDocument();
+    expect(screen.getByText("$500")).toBeInTheDocument();
     expect(screen.getByText("/month")).toBeInTheDocument();
-    expect(screen.getByText("+ $199 one-time setup")).toBeInTheDocument();
+    expect(screen.getByText("+ $500 one-time setup")).toBeInTheDocument();
+  });
+
+  it("shows the tools-included note and the pre-launch bonus on every plan", () => {
+    render(<PricingPlanCard plan={basePlan} />);
+    expect(screen.getByText(PLAN_TOOLS_INCLUDED_NOTE)).toBeInTheDocument();
+    expect(screen.getByText(PLAN_BONUS)).toBeInTheDocument();
+  });
+
+  it("marks Growth as Recommended and renders its features intro", () => {
+    render(<PricingPlanCard plan={{ ...basePlan, id: "growth", featuresIntro: "Everything in Launch, plus:" }} />);
+    expect(screen.getByText("Recommended")).toBeInTheDocument();
+    expect(screen.getByText("Everything in Launch, plus:")).toBeInTheDocument();
   });
 
   it("renders 'Contact for price' and no '/month' or setup line when monthlyPriceCents is null", () => {

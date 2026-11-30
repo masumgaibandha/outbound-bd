@@ -27,7 +27,7 @@ describe("Inquiry model — source default", () => {
       name: "Test",
       email: "default@example.com",
       website: "https://example.com",
-      budgetRange: "1k-plus",
+      budgetRange: "2k-plus",
       privacyConsent: true,
       status: "NEW",
     });
@@ -68,7 +68,7 @@ describe("Inquiry model — source default", () => {
       website: "https://agency.com",
       activeClients: "16-50",
       need: "white-label",
-      budgetRange: "1k-plus",
+      budgetRange: "2k-plus",
       attribution: { utmSource: "facebook", landingPath: "/agencies" },
       privacyConsent: true,
       status: "NEW",
