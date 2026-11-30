@@ -14,41 +14,41 @@ import {
   PRICING_PLAN_NOTES,
   PRICING_TERMS,
   getOneTimeOffersByCategory,
+  getStartingMonthlyPriceLabel,
 } from "@/lib/pricing-catalog";
 
 export const metadata: Metadata = {
   title: "Pricing",
-  description:
-    "Outbound BD pricing: Managed Outreach plans with domains, inboxes and sending tools included, plus one-time deliverability and infrastructure setup services.",
+  description: `Outbound BD pricing: fully managed outbound programs from ${getStartingMonthlyPriceLabel()} a month, with domains, inboxes and sending tools included, plus one-time deliverability and infrastructure setup services.`,
   alternates: { canonical: "/pricing" },
 };
 
 export default function PricingPage() {
   return (
     <>
-      <section className="hero-wash relative border-b border-hairline">
-        <Container className="max-w-3xl pt-12 pb-8 text-center sm:pt-14 sm:pb-10">
+      {/* Compact on purpose: the top of the plan cards must be visible on a
+          1440x900 screen without scrolling. */}
+      <section className="hero-wash relative border-b border-hairline" aria-labelledby="pricing-heading">
+        <Container className="max-w-3xl pt-10 pb-8 text-center sm:pt-12 sm:pb-10">
           <p className="text-ink-muted text-xs font-semibold tracking-[0.18em] uppercase">
             Pricing
           </p>
-          <h1 className="font-heading text-ink type-section mt-4 text-balance">
-            Managed plans and one-time services
+          <h1 id="pricing-heading" className="font-heading text-ink type-section mt-3 text-balance">
+            Simple pricing. Every tool included.
           </h1>
-          <p className="text-ink-muted mx-auto mt-5 max-w-2xl text-lg leading-relaxed text-pretty">
-            Choose a fully managed plan for an ongoing program, or a
-            one-time service if you only need a specific piece done.
+          <p className="text-ink-muted mx-auto mt-4 max-w-2xl text-lg leading-relaxed text-pretty">
+            Fully managed outbound programs. Bigger plans add LinkedIn, more
+            volume and more support.
           </p>
         </Container>
       </section>
 
-      <Section tone="canvas" labelledBy="managed-plans-heading" className="pt-10 md:pt-12">
-        <SectionHeading
-          eyebrow="Managed Outreach"
-          title="Fully managed outbound programs"
-          description="Every plan is fully managed, with all tools included. Bigger plans add LinkedIn, more volume and more support."
-        />
+      <Section tone="canvas" labelledBy="managed-plans-heading" className="pt-8 md:pt-10">
+        <h2 id="managed-plans-heading" className="sr-only">
+          Managed plans
+        </h2>
 
-        <ul className="mt-10 grid items-stretch gap-6 lg:grid-cols-3">
+        <ul className="grid items-stretch gap-6 lg:grid-cols-3">
           {MANAGED_PLANS.map((plan) => (
             <li key={plan.id} className="flex h-full">
               <PricingPlanCard plan={plan} />

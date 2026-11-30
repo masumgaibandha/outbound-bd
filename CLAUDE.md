@@ -238,6 +238,8 @@ decision, so don't "fix" it back to the shared label. It still reads
 `STRATEGY_CALL_HREF` / `STRATEGY_CALL_LINK_PROPS`, so the booking URL
 itself is never hardcoded there either.
 
+Pricing plan buttons say 'Book a call' by owner decision; do not change to the shared CTA label.
+
 ## Conventions
 
 - Server-only modules (`src/lib/env.ts`, `src/lib/mongoose.ts`,

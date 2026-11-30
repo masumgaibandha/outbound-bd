@@ -54,7 +54,13 @@ export function PricingPlanCard({ plan }: { plan: ManagedPlan }) {
         </p>
       )}
 
-      <p className={`mt-4 text-sm leading-relaxed ${featured ? "text-on-dark/90" : "text-ink-muted"}`}>
+      {/* Same min-height on every card from lg up, so the divider below the
+          tagline lines up across the row (taglines wrap to 1-3 lines). */}
+      <p
+        className={`mt-4 text-sm leading-relaxed lg:min-h-[3lh] xl:min-h-[2lh] ${
+          featured ? "text-on-dark/90" : "text-ink-muted"
+        }`}
+      >
         {plan.tagline}
       </p>
 
