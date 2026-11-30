@@ -37,7 +37,12 @@ export function MasterclassAnnouncementBanner() {
       aria-label="Masterclass announcement"
       className="bg-accent border-hairline border-b"
     >
-      <Container className="relative flex items-center justify-center py-2.5 pr-10 sm:pr-12">
+      {/* Standard left gutter; wider right padding keeps the text clear of
+          the absolutely positioned dismiss button. */}
+      <Container
+        paddingClassName="pl-6 pr-10 sm:pr-12 md:pl-10"
+        className="relative flex items-center justify-center py-2.5"
+      >
         <p className="text-ink text-center text-sm leading-snug text-balance">
           {`2-Day Live Masterclass: Lead Generation & Cold Email Outreach • ${dateLabel}`}{" "}
           <Link
