@@ -1,5 +1,23 @@
 @import "tailwindcss";
-@import "@heroui/styles";
+/*
+ * HeroUI styles, imported piece by piece instead of `@import "@heroui/styles"`.
+ * Its index pulls in all ~80 component stylesheets (~470 KB of render-blocking
+ * CSS), but the site only uses `buttonVariants` and the admin `Toast` (which
+ * renders Button, CloseButton and Spinner). This mirrors
+ * @heroui/styles/dist/index.css in the same order, minus the unused
+ * components. If a new HeroUI component is used, add its stylesheet here
+ * (keeping the order of @heroui/styles/dist/components/index.css).
+ */
+@import "tw-animate-css";
+@import "@heroui/styles/base/base.css" layer(base);
+@import "@heroui/styles/base/scrollbar.css" layer(base);
+@import "@heroui/styles/components/close-button.css" layer(components);
+@import "@heroui/styles/components/button.css" layer(components);
+@import "@heroui/styles/components/spinner.css" layer(components);
+@import "@heroui/styles/components/toast.css" layer(components);
+@import "@heroui/styles/themes/default" layer(theme);
+@import "@heroui/styles/utilities";
+@import "@heroui/styles/variants";
 
 @custom-variant dark (&:is(.dark *));
 

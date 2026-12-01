@@ -451,9 +451,9 @@ describe("/cold-email is statically generated", () => {
     }
   });
 
-  it("renders TrackingGate from its own layout, like /agencies", () => {
+  it("renders TrackingGate (lazily loaded) from its own layout, like /agencies", () => {
     const layout = readFileSync(path.join(ROOT, "src/app/cold-email/layout.tsx"), "utf-8");
-    expect(layout).toContain("<TrackingGate />");
+    expect(layout).toContain("<LazyTrackingGate />");
     expect(layout).not.toContain("MasterclassAnnouncementBanner");
     expect(layout).not.toContain("SiteHeader");
   });

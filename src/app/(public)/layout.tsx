@@ -4,7 +4,7 @@ import { MasterclassAnnouncementBanner } from "@/components/public/masterclass-a
 import { SiteFooter } from "@/components/public/site-footer";
 import { SHOW_MASTERCLASS_BANNER } from "@/components/public/site-config";
 import { SiteHeader } from "@/components/public/site-header";
-import { TrackingGate } from "@/components/public/tracking-gate";
+import { LazyTrackingGate } from "@/components/public/tracking-gate-lazy";
 import { isRegistrationEnabled } from "@/lib/masterclass/env";
 
 export default function PublicLayout({ children }: { children: ReactNode }) {
@@ -17,8 +17,8 @@ export default function PublicLayout({ children }: { children: ReactNode }) {
 
   return (
     <>
-      {/* Client Component — see its own doc comment for why this stays out of the server render entirely (keeps every public page statically generated). */}
-      <TrackingGate />
+      {/* Client Component — see its own doc comment for why this stays out of the server render entirely (keeps every public page statically generated). Loaded lazily, outside the first-load JS (see tracking-gate-lazy.tsx). */}
+      <LazyTrackingGate />
       {showMasterclassBanner ? <MasterclassAnnouncementBanner /> : null}
       <SiteHeader />
       <main className="flex-1">{children}</main>

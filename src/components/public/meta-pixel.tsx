@@ -22,7 +22,9 @@ export function MetaPixel({ pixelId }: MetaPixelProps) {
   return (
     <Script
       id="agency-meta-pixel-base"
-      strategy="afterInteractive"
+      // After the page has loaded and the browser is idle, so the ~200 KB
+      // of Meta scripts never compete with first paint or hydration.
+      strategy="lazyOnload"
       dangerouslySetInnerHTML={{
         __html: `
 !function(f,b,e,v,n,t,s)

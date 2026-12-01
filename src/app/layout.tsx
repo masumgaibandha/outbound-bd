@@ -7,10 +7,12 @@ import { publicEnv } from "@/lib/public-env";
 
 import "./globals.css";
 
+// Normal style only (the default; no `style` option): no Playfair text on the
+// site is italic (italic notes use the body face), and the unused italic file
+// was preloaded on every page.
 const playfair = Playfair_Display({
   subsets: ["latin"],
   weight: ["400", "700"],
-  style: ["normal", "italic"],
   variable: "--font-playfair",
   display: "swap",
 });

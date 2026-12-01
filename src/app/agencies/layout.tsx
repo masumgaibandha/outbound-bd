@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 
 import { AgenciesFooter } from "@/components/agencies/agencies-footer";
 import { AgenciesHeader } from "@/components/agencies/agencies-header";
-import { TrackingGate } from "@/components/public/tracking-gate";
+import { LazyTrackingGate } from "@/components/public/tracking-gate-lazy";
 
 /**
  * A separate top-level tree from `(public)` — same reasoning as
@@ -16,7 +16,7 @@ import { TrackingGate } from "@/components/public/tracking-gate";
 export default function AgenciesLayout({ children }: { children: ReactNode }) {
   return (
     <>
-      <TrackingGate />
+      <LazyTrackingGate />
       <AgenciesHeader />
       <main className="flex-1">{children}</main>
       <AgenciesFooter />
