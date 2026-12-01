@@ -1,4 +1,5 @@
 import { MarketplaceLogo } from "@/components/public/marketplace-links";
+import { QuotedText } from "@/components/public/quoted-text";
 import type { Testimonial } from "@/components/public/testimonials-data";
 
 export function TestimonialCard({ testimonial }: { testimonial: Testimonial }) {
@@ -17,7 +18,7 @@ export function TestimonialCard({ testimonial }: { testimonial: Testimonial }) {
        * row, leaving the last quote line flush against the divider.
        */}
       <blockquote className="text-ink leading-relaxed md:flex-1">
-        <p>&ldquo;{testimonial.quote}&rdquo;</p>
+        <QuotedText quote={testimonial.quote} tone="light" />
       </blockquote>
       <figcaption className="border-hairline mt-6 border-t pt-5">
         <span className="text-ink block text-sm font-medium">

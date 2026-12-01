@@ -245,6 +245,15 @@ describe("/cold-email proof section", () => {
     }
   });
 
+  it("says once, under the screenshots, that platform dollar values are hidden", () => {
+    render(<ColdEmailLandingPage />);
+    const note = within(proofSection()).getByTestId("cold-email-dollar-note");
+    expect(note).toHaveTextContent("Platform dollar values hidden because they are not verified revenue.");
+    expect(note).not.toHaveClass("italic");
+    const grid = within(proofSection()).getByTestId("cold-email-proof-grid");
+    expect(grid.compareDocumentPosition(note)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
   it("captions never mention an open rate and carry no italic note", () => {
     render(<ColdEmailLandingPage />);
     const captions = proofSection().querySelectorAll("figcaption");

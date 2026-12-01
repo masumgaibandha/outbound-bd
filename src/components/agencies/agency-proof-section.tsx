@@ -1,5 +1,6 @@
 import { AgencyFeaturedEvidence } from "@/components/agencies/agency-featured-evidence";
 import { campaignEvidence, type CampaignEvidenceItem } from "@/components/public/campaign-evidence-data";
+import { DOLLAR_VALUES_NOTE } from "@/components/public/result-cards-data";
 import { Section } from "@/components/public/section";
 import { SectionHeading } from "@/components/public/section-heading";
 import { TestimonialCard } from "@/components/public/testimonial-card";
@@ -41,6 +42,9 @@ export function AgencyProofSection() {
 
       <div className="mt-14">
         <AgencyFeaturedEvidence item={evidence} />
+        <p data-testid="agency-dollar-note" className="text-ink-muted mt-2 text-center text-xs md:text-sm">
+          {DOLLAR_VALUES_NOTE}
+        </p>
       </div>
     </Section>
   );

@@ -206,6 +206,15 @@ describe("/agencies page structure", () => {
     expect(screen.getAllByRole("button", { name: /^Enlarge screenshot: Instantly campaign report/ })).toHaveLength(1);
   });
 
+  it("says under the screenshot that platform dollar values are hidden", () => {
+    render(<AgenciesLandingPage />);
+    const note = screen.getByTestId("agency-dollar-note");
+    expect(note).toHaveTextContent("Platform dollar values hidden because they are not verified revenue.");
+    expect(note).not.toHaveClass("italic");
+    const screenshot = screen.getByRole("button", { name: /^Enlarge screenshot:/ });
+    expect(screenshot.compareDocumentPosition(note)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
   it("never mentions an open rate or shows an italic note, inline or in the lightbox", async () => {
     const shared = campaignEvidence.find((item) => item.id === "instantly-2025-08-05")!;
     expect(shared.note).toBeUndefined();

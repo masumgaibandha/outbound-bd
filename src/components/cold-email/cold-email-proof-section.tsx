@@ -12,6 +12,7 @@ import {
 import { ButtonLink } from "@/components/public/button";
 import { EvidenceLightbox } from "@/components/public/evidence-lightbox";
 import { ArrowUpRightIcon, ExpandIcon } from "@/components/public/icons";
+import { DOLLAR_VALUES_NOTE } from "@/components/public/result-cards-data";
 import { Section } from "@/components/public/section";
 import {
   EXTERNAL_LINK_PROPS,
@@ -146,6 +147,12 @@ export function ColdEmailProofSection() {
 
       <p className="text-ink-muted mx-auto mt-8 max-w-2xl text-center text-xs leading-relaxed md:text-sm">
         {COLD_EMAIL_PROOF_DISCLAIMER}
+      </p>
+      <p
+        data-testid="cold-email-dollar-note"
+        className="text-ink-muted mx-auto mt-1 max-w-2xl text-center text-xs leading-relaxed md:text-sm"
+      >
+        {DOLLAR_VALUES_NOTE}
       </p>
 
       <div className="mx-auto mt-20 max-w-3xl">

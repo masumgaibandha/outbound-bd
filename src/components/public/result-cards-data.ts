@@ -74,6 +74,11 @@ export const RESULT_CARDS = {
 
 export const VIEW_SCREENSHOT_LABEL = "View original screenshot";
 
+/**
+ * Said wherever a screenshot with a redacted dollar figure is shown, so it
+ * never looks like the platform itself left the figure out.
+ */
+export const DOLLAR_VALUES_NOTE = "Platform dollar values hidden because they are not verified revenue.";
+
 /** The one footnote under every results grid, replacing per-card caveats. */
-export const RESULTS_FOOTNOTE =
-  "Real client results. Results vary by offer and market. Platform dollar values hidden because they are not verified revenue.";
+export const RESULTS_FOOTNOTE = `Real client results. Results vary by offer and market. ${DOLLAR_VALUES_NOTE}`;
