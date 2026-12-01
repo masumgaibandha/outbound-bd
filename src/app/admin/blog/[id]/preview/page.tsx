@@ -1,0 +1,36 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+
+import { BlogArticle } from "@/components/blog/blog-article";
+import { getCategoryNameMap, getPostById, isPostPublic } from "@/lib/blog/posts-repository";
+import { blogPostIdSchema } from "@/lib/blog/validation";
+import { toArticleData } from "@/lib/blog/view";
+
+export const metadata: Metadata = {
+  title: "Preview post",
+  robots: { index: false, follow: false },
+};
+
+export const dynamic = "force-dynamic";
+
+/** The saved post (draft or not) in the real article layout. Behind `/admin` Basic Auth like every page here. */
+export default async function PreviewBlogPostPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  if (!blogPostIdSchema.safeParse(id).success) notFound();
+
+  const [post, categoryNames] = await Promise.all([getPostById(id), getCategoryNameMap()]);
+  if (!post) notFound();
+
+  return (
+    <div className="bg-canvas">
+      <p className="border-b border-amber-200 bg-amber-50 px-4 py-2 text-center text-sm text-amber-900">
+        Preview · {isPostPublic(post) ? "This post is live." : post.status === "DRAFT" ? "Draft, not public." : "Scheduled, not public yet."}{" "}
+        <Link href={`/admin/blog/${post.id}`} className="font-medium underline">
+          Back to editor
+        </Link>
+      </p>
+      <BlogArticle post={toArticleData(post, categoryNames)} />
+    </div>
+  );
+}

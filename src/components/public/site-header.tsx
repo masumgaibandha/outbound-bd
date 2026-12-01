@@ -67,7 +67,7 @@ export function SiteHeader() {
           </Link>
 
           <div className="flex items-center gap-2 lg:flex-1 lg:justify-end lg:gap-8">
-            <nav aria-label="Primary" className="hidden items-center gap-8 lg:flex">
+            <nav aria-label="Primary" className="hidden items-center gap-6 lg:flex xl:gap-8">
               {NAV_ITEMS.map((item) => {
                 if (item.type === "link") {
                   const active = isNavLinkActive(pathname, item.href);

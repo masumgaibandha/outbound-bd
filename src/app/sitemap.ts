@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 
 import { CASE_STUDIES } from "@/components/public/case-studies-data";
+import { listPublishedPosts } from "@/lib/blog/posts-repository";
 import { SERVICES } from "@/components/public/services-data";
 import { isRegistrationEnabled } from "@/lib/masterclass/env";
 import { publicEnv } from "@/lib/public-env";
@@ -19,11 +20,35 @@ const STATIC_ROUTES: { path: string; changeFrequency: MetadataRoute.Sitemap[numb
   { path: "/testimonials", changeFrequency: "monthly", priority: 0.5 },
   { path: "/faq", changeFrequency: "yearly", priority: 0.5 },
   { path: "/contact", changeFrequency: "yearly", priority: 0.6 },
+  { path: "/blog", changeFrequency: "weekly", priority: 0.7 },
   { path: "/privacy-policy", changeFrequency: "yearly", priority: 0.2 },
   { path: "/terms-of-service", changeFrequency: "yearly", priority: 0.2 },
 ];
 
-export default function sitemap(): MetadataRoute.Sitemap {
+/*
+ * Rendered per request (not at build time) because it lists blog posts
+ * from the database: a build never needs the database, and a newly
+ * published post shows up without a redeploy.
+ */
+export const dynamic = "force-dynamic";
+
+/** Only public posts (published, publish date reached). A database error drops just the blog entries, never the whole sitemap. */
+async function blogEntries(baseUrl: string): Promise<MetadataRoute.Sitemap> {
+  try {
+    const posts = await listPublishedPosts();
+    return posts.map((post) => ({
+      url: `${baseUrl}/blog/${post.slug}`,
+      lastModified: post.updatedAt,
+      changeFrequency: "monthly",
+      priority: 0.6,
+    }));
+  } catch (error) {
+    console.error("[sitemap] Could not load blog posts", error);
+    return [];
+  }
+}
+
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const lastModified = new Date();
   const baseUrl = publicEnv.NEXT_PUBLIC_APP_URL;
 
@@ -68,5 +93,11 @@ export default function sitemap(): MetadataRoute.Sitemap {
       ]
     : [];
 
-  return [...staticEntries, ...serviceEntries, ...caseStudyEntries, ...masterclassEntries];
+  return [
+    ...staticEntries,
+    ...serviceEntries,
+    ...caseStudyEntries,
+    ...masterclassEntries,
+    ...(await blogEntries(baseUrl)),
+  ];
 }

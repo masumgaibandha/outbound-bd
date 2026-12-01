@@ -1,6 +1,6 @@
 import "../helpers/test-public-env";
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import sitemap from "@/app/sitemap";
 
@@ -17,8 +17,13 @@ const REMOVED_PATH_FRAGMENTS = [
   "/api/admin",
 ];
 
+// Blog posts come from the database; the blog-specific sitemap entries are
+// covered in tests/app/blog-sitemap-rss.test.ts.
+vi.mock("@/lib/blog/posts-repository", () => ({ listPublishedPosts: vi.fn(async () => []) }));
+
+const entries = await sitemap();
+
 describe("sitemap", () => {
-  const entries = sitemap();
   const urls = entries.map((entry) => entry.url);
 
   it("excludes every removed auth/dashboard/order/payment route", () => {

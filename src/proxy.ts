@@ -146,7 +146,8 @@ export const config = {
     "/admin/:path*",
     // Every public agency page except API routes, Next's own static/image
     // assets, the masterclass tree and /admin (job 3 is agency-marketing-page-only
-    // — see doc comment above), and well-known static metadata files.
-    "/((?!api|_next/static|_next/image|masterclass|admin|favicon.ico|sitemap.xml|robots.txt).*)",
+    // — see doc comment above), well-known static metadata files, and the
+    // blog's RSS feed (a Set-Cookie there would stop the CDN caching it).
+    "/((?!api|_next/static|_next/image|masterclass|admin|favicon.ico|sitemap.xml|robots.txt|blog/rss.xml).*)",
   ],
 };

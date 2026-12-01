@@ -60,6 +60,9 @@ export default async function AgencyAdminLayout({ children }: { children: ReactN
         <Link href="/admin/payments" className="text-gray-700 hover:text-blue-600">
           Payments
         </Link>
+        <Link href="/admin/blog" className="text-gray-700 hover:text-blue-600">
+          Blog
+        </Link>
       </nav>
       {children}
     </div>

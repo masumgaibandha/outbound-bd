@@ -4,6 +4,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { SHOW_MASTERCLASS_BANNER } from "@/components/public/site-config";
 
+// The sitemap lists blog posts from the database; none are needed here.
+vi.mock("@/lib/blog/posts-repository", () => ({ listPublishedPosts: vi.fn(async () => []) }));
+
 // The sales-page layout loads Hind Siliguri through next/font/google, which
 // only works under Next's own compiler. Only its metadata matters here.
 vi.mock("next/font/google", () => ({
@@ -34,13 +37,13 @@ describe("MASTERCLASS_REGISTRATION_ENABLED is unaffected by the banner switch", 
   it("still adds the masterclass page to the sitemap when registration is on", async () => {
     vi.stubEnv("MASTERCLASS_REGISTRATION_ENABLED", "true");
     const { default: sitemap } = await import("@/app/sitemap");
-    expect(sitemap().some((entry) => entry.url.endsWith(MASTERCLASS_PATH))).toBe(true);
+    expect((await sitemap()).some((entry) => entry.url.endsWith(MASTERCLASS_PATH))).toBe(true);
   });
 
   it("still leaves the masterclass page out of the sitemap when registration is off", async () => {
     vi.stubEnv("MASTERCLASS_REGISTRATION_ENABLED", "false");
     const { default: sitemap } = await import("@/app/sitemap");
-    expect(sitemap().some((entry) => entry.url.endsWith(MASTERCLASS_PATH))).toBe(false);
+    expect((await sitemap()).some((entry) => entry.url.endsWith(MASTERCLASS_PATH))).toBe(false);
   });
 
   it("still makes the sales page indexable when registration is on", async () => {

@@ -82,6 +82,7 @@ export const NAV_ITEMS: NavItem[] = [
   { type: "link", href: "/case-studies", label: "Case Studies" },
   { type: "link", href: "/pricing", label: "Pricing" },
   { type: "link", href: "/about", label: "About" },
+  { type: "link", href: "/blog", label: "Blog" },
   { type: "link", href: "/contact", label: "Contact" },
 ];
 
@@ -98,6 +99,7 @@ export const FOOTER_EXPLORE_LINKS: NavLink[] = [
   { href: "/pricing", label: "Pricing" },
   { href: "/testimonials", label: "Testimonials" },
   { href: "/faq", label: "FAQ" },
+  { href: "/blog", label: "Blog" },
   { href: "/contact", label: "Contact" },
 ];
 
