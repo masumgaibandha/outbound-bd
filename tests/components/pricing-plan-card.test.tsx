@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
+import { ComparePlansTable } from "@/components/public/compare-plans-table";
 import { PricingPlanCard } from "@/components/public/pricing-plan-card";
 import { STRATEGY_CALL_HREF, STRATEGY_CALL_LINK_PROPS } from "@/components/public/site-config";
-import { PRICING_PLAN_NOTES, type ManagedPlan } from "@/lib/pricing-catalog";
+import { MANAGED_PLANS, PLAN_COMPARISON_ROWS, PRICING_PLAN_NOTES, type ManagedPlan } from "@/lib/pricing-catalog";
 
 const basePlan: ManagedPlan = {
   kind: "managed-plan",
@@ -56,5 +57,40 @@ describe("PricingPlanCard", () => {
     expect(screen.queryByText("/month")).not.toBeInTheDocument();
     expect(screen.queryByText(/one-time setup/)).not.toBeInTheDocument();
     expect(screen.getByText("Custom setup, scoped on a call")).toBeInTheDocument();
+  });
+});
+
+describe("ComparePlansTable", () => {
+  it("renders one column per plan and one row per comparison row, with values from the catalog", () => {
+    render(<ComparePlansTable />);
+    const table = screen.getByRole("table");
+    expect(within(table).getAllByRole("columnheader").map((th) => th.textContent)).toEqual([
+      "Feature",
+      "Launch$500/month",
+      "RecommendedGrowth$1,000/month",
+      "Scale$2,000/month",
+    ]);
+    expect(within(table).getAllByRole("rowheader").map((th) => th.textContent)).toEqual(
+      PLAN_COMPARISON_ROWS.map((row) => row.label),
+    );
+    for (const row of PLAN_COMPARISON_ROWS) {
+      const cells = within(within(table).getByRole("rowheader", { name: row.label }).closest("tr")!).getAllByRole(
+        "cell",
+      );
+      expect(cells.map((cell) => cell.textContent)).toEqual(
+        MANAGED_PLANS.map((plan) => row.values[plan.id]),
+      );
+    }
+  });
+
+  it("scrolls sideways below lg and sticks its header under the site header from lg", () => {
+    render(<ComparePlansTable />);
+    const region = screen.getByRole("region", { name: "Compare plans" });
+    expect(region.className).toContain("overflow-x-auto");
+    expect(region.className).toContain("lg:overflow-visible");
+    for (const th of screen.getAllByRole("columnheader").slice(1)) {
+      expect(th.className).toContain("lg:sticky");
+      expect(th.className).toContain("lg:top-20");
+    }
   });
 });

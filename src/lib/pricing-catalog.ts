@@ -95,6 +95,7 @@ export const MANAGED_PLANS: ManagedPlan[] = [
       "1 campaign with tested copy",
       "Reply handling and lead tagging",
       "Weekly report",
+      "Email support",
     ],
     relatedServiceSlug: "cold-email-outreach",
   },
@@ -251,3 +252,61 @@ export function getServicePricingLine(pricing: ServicePricing): string {
   const from = Math.min(...plans.map((plan) => plan.monthlyPriceCents));
   return `Included in the ${names} plans from ${formatPriceCents(from)} a month.`;
 }
+
+export type PlanComparisonRow = {
+  label: string;
+  values: Record<ManagedPlanId, string>;
+};
+
+/**
+ * The "Compare plans" table under the plan cards on /pricing. Every value
+ * is quoted from the plans' own `features` above (Growth and Scale inherit
+ * the plan before them: "Everything in Launch, plus:"), never new wording;
+ * tests/lib/pricing-catalog.test.ts checks each one against MANAGED_PLANS.
+ */
+export const PLAN_COMPARISON_ROWS: PlanComparisonRow[] = [
+  {
+    label: "Channels",
+    values: {
+      launch: "Cold email",
+      growth: "Cold email + LinkedIn outreach (1 profile)",
+      scale: "Cold email + LinkedIn outreach (2 profiles)",
+    },
+  },
+  {
+    label: "Inboxes",
+    values: { launch: "About 15", growth: "About 30", scale: "60+" },
+  },
+  {
+    label: "New prospects per month",
+    values: { launch: "Up to 2,500", growth: "Up to 5,000", scale: "Up to 10,000" },
+  },
+  {
+    label: "Campaigns",
+    values: {
+      launch: "1 campaign with tested copy",
+      growth: "2 campaigns with A/B testing",
+      scale: "Multiple ideal customer profiles and markets",
+    },
+  },
+  {
+    label: "Reply handling",
+    values: {
+      launch: "Reply handling and lead tagging",
+      growth: "Reply handling and meeting booking",
+      scale: "Reply handling and meeting booking",
+    },
+  },
+  {
+    label: "Reporting",
+    values: {
+      launch: "Weekly report",
+      growth: "Weekly report + monthly strategy call",
+      scale: "Weekly report + weekly call",
+    },
+  },
+  {
+    label: "Support",
+    values: { launch: "Email", growth: "Email", scale: "Slack or WhatsApp support" },
+  },
+];

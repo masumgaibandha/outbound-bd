@@ -6,6 +6,7 @@ import {
   getCatalogPrefillNote,
   getStartingMonthlyPriceLabel,
   MANAGED_PLANS,
+  PLAN_COMPARISON_ROWS,
   ONE_TIME_OFFERS,
   type ManagedPlan,
 } from "@/lib/pricing-catalog";
@@ -60,5 +61,43 @@ describe("getCatalogPrefillNote — null price handling", () => {
     const note = getCatalogPrefillNote(launch);
     expect(note).toContain(formatPriceCents(launch.monthlyPriceCents!));
     expect(note).toContain(formatPriceCents(launch.setupPriceCents));
+  });
+});
+
+describe("PLAN_COMPARISON_ROWS", () => {
+  it("has the seven requested rows in order", () => {
+    expect(PLAN_COMPARISON_ROWS.map((row) => row.label)).toEqual([
+      "Channels",
+      "Inboxes",
+      "New prospects per month",
+      "Campaigns",
+      "Reply handling",
+      "Reporting",
+      "Support",
+    ]);
+  });
+
+  it("quotes every value from that plan's features or an earlier plan's (Everything in X, plus)", () => {
+    MANAGED_PLANS.forEach((plan, index) => {
+      const inherited = MANAGED_PLANS.slice(0, index + 1).flatMap((entry) => entry.features);
+      for (const row of PLAN_COMPARISON_ROWS) {
+        const value = row.values[plan.id];
+        expect(
+          inherited.some((feature) => feature.includes(value)),
+          `${plan.name} / ${row.label}: "${value}"`,
+        ).toBe(true);
+      }
+    });
+  });
+});
+
+describe("Support", () => {
+  it("Launch lists email support (Growth inherits it); the Support row says Email, Email, Slack or WhatsApp", () => {
+    expect(MANAGED_PLANS.find((plan) => plan.id === "launch")?.features).toContain("Email support");
+    expect(PLAN_COMPARISON_ROWS.find((row) => row.label === "Support")?.values).toEqual({
+      launch: "Email",
+      growth: "Email",
+      scale: "Slack or WhatsApp support",
+    });
   });
 });

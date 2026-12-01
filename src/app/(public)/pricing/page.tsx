@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { ComparePlansTable } from "@/components/public/compare-plans-table";
 import { Container } from "@/components/public/container";
 import { FinalCtaSection } from "@/components/public/final-cta-section";
 import { OneTimeOfferSection } from "@/components/public/one-time-offer-section";
@@ -52,7 +53,9 @@ export default function PricingPage() {
           Managed plans
         </h2>
 
-        <ul className="grid items-stretch gap-6 lg:grid-cols-3">
+        {/* Top padding from lg leaves room for the taller Growth card, which
+            grows upward by the same amount (see pricing-plan-card.tsx). */}
+        <ul className="grid items-stretch gap-6 lg:grid-cols-3 lg:gap-5 lg:pt-6">
           {MANAGED_PLANS.map((plan) => (
             <li key={plan.id} className="flex h-full">
               <PricingPlanCard plan={plan} />
@@ -66,6 +69,10 @@ export default function PricingPage() {
               {note}
             </p>
           ))}
+        </div>
+
+        <div className="mt-14">
+          <ComparePlansTable />
         </div>
 
         <div className="border-hairline bg-surface mt-8 border p-5 text-left">
