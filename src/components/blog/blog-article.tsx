@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 
-import founderPortrait from "@/assets/founder/abdullah-al-masum-portrait.webp";
+import founderPortrait from "../../../public/images/founder/founder-hero.png";
 import { BlogPostCard, type BlogPostCardData } from "@/components/blog/blog-post-card";
 import { ButtonLink } from "@/components/public/button";
 import { Container } from "@/components/public/container";
