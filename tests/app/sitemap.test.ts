@@ -36,6 +36,8 @@ describe("sitemap", () => {
       "/services",
       "/how-it-works",
       "/results",
+      "/case-studies",
+      "/case-studies/us-sporting-goods-cold-email",
       "/pricing",
       "/testimonials",
       "/faq",

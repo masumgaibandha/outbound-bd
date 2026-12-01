@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 
+import { CASE_STUDIES } from "@/components/public/case-studies-data";
 import { SERVICES } from "@/components/public/services-data";
 import { isRegistrationEnabled } from "@/lib/masterclass/env";
 import { publicEnv } from "@/lib/public-env";
@@ -13,6 +14,7 @@ const STATIC_ROUTES: { path: string; changeFrequency: MetadataRoute.Sitemap[numb
   { path: "/services", changeFrequency: "monthly", priority: 0.8 },
   { path: "/how-it-works", changeFrequency: "yearly", priority: 0.6 },
   { path: "/results", changeFrequency: "monthly", priority: 0.7 },
+  { path: "/case-studies", changeFrequency: "monthly", priority: 0.7 },
   { path: "/pricing", changeFrequency: "monthly", priority: 0.8 },
   { path: "/testimonials", changeFrequency: "monthly", priority: 0.5 },
   { path: "/faq", changeFrequency: "yearly", priority: 0.5 },
@@ -39,6 +41,13 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: 0.7,
   }));
 
+  const caseStudyEntries: MetadataRoute.Sitemap = CASE_STUDIES.map((caseStudy) => ({
+    url: `${baseUrl}${caseStudy.href}`,
+    lastModified,
+    changeFrequency: "yearly",
+    priority: 0.7,
+  }));
+
   /*
    * The masterclass sales page is deliberately excluded from the sitemap
    * (and, correspondingly, from indexing via that page's own `robots`
@@ -59,5 +68,5 @@ export default function sitemap(): MetadataRoute.Sitemap {
       ]
     : [];
 
-  return [...staticEntries, ...serviceEntries, ...masterclassEntries];
+  return [...staticEntries, ...serviceEntries, ...caseStudyEntries, ...masterclassEntries];
 }

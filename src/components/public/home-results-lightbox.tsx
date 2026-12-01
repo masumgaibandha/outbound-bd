@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import { createContext, useContext, useState, type MouseEvent, type ReactNode } from "react";
 
-import campaignResultsClean from "../../../public/case-studies/campaign_results_clean.png";
+import { CAMPAIGN_RESULTS_EVIDENCE } from "@/components/public/case-studies-data";
 import {
   campaignEvidence,
   type CampaignEvidenceItem,
@@ -16,22 +16,6 @@ const CampaignEvidenceLightbox = dynamic(
   { ssr: false },
 );
 
-/**
- * The original screenshot behind the featured case-study card. The file
- * lives in public/case-studies/ (shared with the upcoming case-study page);
- * it is statically imported here because CampaignEvidenceItem expects
- * StaticImageData, like every other evidence screenshot.
- */
-const CASE_STUDY_EVIDENCE: CampaignEvidenceItem = {
-  id: "case-study-us-sporting-goods",
-  src: campaignResultsClean,
-  alt: "Instantly campaign report for Oct 16 to Nov 27 showing 4.8K sequences started, 12.6K emails sent, a 2.4% reply rate from 115 replies, and 42 opportunities",
-  platform: "Instantly",
-  category: "campaign-performance",
-  caption:
-    "US sporting goods brand: 4.8K coaches reached between Oct 16 and Nov 27, 115 replies (2.4% reply rate), and 42 leads marked as interested.",
-};
-
 function evidenceById(id: string): CampaignEvidenceItem {
   const item = campaignEvidence.find((entry) => entry.id === id);
   if (!item) throw new Error(`Missing campaign evidence item: ${id}`);
@@ -40,7 +24,9 @@ function evidenceById(id: string): CampaignEvidenceItem {
 
 /** Lightbox order matches the card order in the grid, so prev/next follows it. */
 const LIGHTBOX_ITEMS: readonly CampaignEvidenceItem[] = [
-  CASE_STUDY_EVIDENCE,
+  // The original screenshot behind the featured case-study card, shared
+  // with the case-study page (see case-studies-data.ts).
+  CAMPAIGN_RESULTS_EVIDENCE,
   evidenceById("inbox-placement-test-result2"),
   evidenceById("campaign-result-smartlead"),
   evidenceById("instantly-campaign-result-2"),

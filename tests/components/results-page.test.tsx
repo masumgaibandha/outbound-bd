@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import type { ComponentProps } from "react";
 import { describe, expect, it, vi } from "vitest";
 
@@ -14,6 +14,7 @@ vi.mock("next/image", () => ({
 
 import ResultsPage from "@/app/(public)/results/page";
 import { campaignEvidence } from "@/components/public/campaign-evidence-data";
+import { CASE_STUDIES } from "@/components/public/case-studies-data";
 
 describe("/results page", () => {
   it("centers the hero and every section heading below it", () => {
@@ -32,14 +33,21 @@ describe("/results page", () => {
     }
   });
 
-  it("no longer renders the placeholder case studies section", () => {
+  it("shows the published case study, never the old placeholder section", () => {
     const { container } = render(<ResultsPage />);
 
     expect(screen.queryByText("Added as engagements complete")).not.toBeInTheDocument();
-    expect(screen.queryByText("Case studies")).not.toBeInTheDocument();
     expect(screen.queryByText("Placeholder")).not.toBeInTheDocument();
     expect(screen.queryByText("N/A")).not.toBeInTheDocument();
-    expect(container.querySelector("#case-studies")).toBeNull();
+
+    const caseStudies = container.querySelector<HTMLElement>("#case-studies");
+    expect(caseStudies).not.toBeNull();
+    for (const caseStudy of CASE_STUDIES) {
+      expect(within(caseStudies!).getByRole("link", { name: caseStudy.hero.heading })).toHaveAttribute(
+        "href",
+        caseStudy.href,
+      );
+    }
   });
 
   it("does not promise future case studies in the hero copy", () => {

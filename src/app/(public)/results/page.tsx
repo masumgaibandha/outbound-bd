@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { campaignEvidence } from "@/components/public/campaign-evidence-data";
+import { CASE_STUDIES } from "@/components/public/case-studies-data";
+import { CaseStudyCard } from "@/components/public/case-study-card";
 import { CampaignEvidenceSection } from "@/components/public/campaign-evidence-section";
 import { Container } from "@/components/public/container";
 import { FinalCtaSection } from "@/components/public/final-cta-section";
@@ -35,6 +37,19 @@ export default function ResultsPage() {
           </p>
         </Container>
       </section>
+
+      <Section id="case-studies" tone="canvasAlt" labelledBy="case-studies-heading">
+        <div id="case-studies-heading">
+          <SectionHeading eyebrow="Case study" title="A full client campaign, step by step" />
+        </div>
+        <ul className="mt-14 grid gap-8">
+          {CASE_STUDIES.map((caseStudy) => (
+            <li key={caseStudy.slug} data-reveal>
+              <CaseStudyCard caseStudy={caseStudy} headingLevel="h3" />
+            </li>
+          ))}
+        </ul>
+      </Section>
 
       <Section tone="canvas" labelledBy="evidence-heading">
         <SectionHeading

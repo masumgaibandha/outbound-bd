@@ -1,4 +1,5 @@
 import type { ColdEmailTitledItem } from "@/components/cold-email/cold-email-copy";
+import { US_SPORTING_GOODS_CASE_STUDY } from "@/components/public/case-studies-data";
 import { founderStats } from "@/components/public/founder-stats";
 
 // Homepage-only copy. No em or en dashes anywhere (see
@@ -145,12 +146,8 @@ export const HOME_RESULTS = {
       { value: "115", label: "Replies" },
       { value: "2.4%", label: "Reply rate" },
     ],
-    // TODO: set caseStudyPublished to true once the page at caseStudyHref
-    // exists. Until then the "Read the case study" link stays hidden, so the
-    // homepage never links (or prefetches) a 404.
-    caseStudyPublished: false,
-    caseStudyHref: "/case-studies/us-sporting-goods-cold-email",
-    caseStudyLabel: "Read the case study",
+    caseStudyHref: US_SPORTING_GOODS_CASE_STUDY.href,
+    caseStudyLabel: US_SPORTING_GOODS_CASE_STUDY.readLabel,
   },
   inboxPlacement: {
     tag: "Inbox placement test · Instantly",

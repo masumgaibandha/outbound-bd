@@ -157,8 +157,8 @@ export const FAQS: FaqEntry[] = [
     category: "results",
     question: "Do you have case studies or client results we can see?",
     answer:
-      "Yes. The Results page shows published evidence from Abdullah Al Masum's client work: campaign performance, inbox placement tests, and verified client feedback. Full client case studies are added once an engagement is complete and the client has approved the figures for release.",
-    link: { href: "/results", label: "See the results" },
+      "Yes. Read the full case study of a US sporting goods brand: 42 interested leads in 6 weeks. Client names stay private, and new case studies are added as campaigns finish.",
+    link: { href: "/case-studies/us-sporting-goods-cold-email", label: "Read the full case study" },
   },
 ];
 

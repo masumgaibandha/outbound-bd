@@ -221,8 +221,11 @@ describe("homepage", () => {
     expect(results.querySelector("img")).toBeNull();
     expect(scope.getAllByRole("button", { name: HOME_RESULTS.viewScreenshotLabel })).toHaveLength(5);
 
-    // Hidden until the case-study page exists (HOME_RESULTS.featured.caseStudyPublished).
-    expect(scope.queryByRole("link", { name: /Read the case study/ })).not.toBeInTheDocument();
+    // The featured card links to its published case study.
+    expect(scope.getByRole("link", { name: /Read the case study/ })).toHaveAttribute(
+      "href",
+      "/case-studies/us-sporting-goods-cold-email",
+    );
     for (const value of ["42", "4,800", "115", "2.4%", "98.29%", "127,149", "140", "5.6K", "2.7%", "25"]) {
       expect(scope.getAllByText(value).length).toBeGreaterThan(0);
     }

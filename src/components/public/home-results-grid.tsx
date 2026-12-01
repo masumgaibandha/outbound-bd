@@ -71,16 +71,13 @@ export function HomeResultsGrid() {
               ))}
             </dl>
             <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
-              {/* TODO: shown once HOME_RESULTS.featured.caseStudyPublished is true (see home-copy.ts). */}
-              {featured.caseStudyPublished ? (
-                <Link
-                  href={featured.caseStudyHref}
-                  className="bg-canvas text-ink hover:bg-surface focus-visible:outline-on-dark inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
-                >
-                  {featured.caseStudyLabel}
-                  <ArrowRightIcon width={16} height={16} aria-hidden="true" />
-                </Link>
-              ) : null}
+              <Link
+                href={featured.caseStudyHref}
+                className="bg-canvas text-ink hover:bg-surface focus-visible:outline-on-dark inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
+              >
+                {featured.caseStudyLabel}
+                <ArrowRightIcon width={16} height={16} aria-hidden="true" />
+              </Link>
               <ScreenshotButton index={0} label={screenshotLabel} className="text-on-dark hover:text-canvas" />
             </div>
           </article>
