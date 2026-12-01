@@ -10,9 +10,13 @@ export function buildPostMetadata(post: BlogPostRecord): Metadata {
   const title = post.metaTitle ?? post.title;
   const image = post.ogImageUrl ?? post.coverImageUrl;
   const images = image ? [{ url: image, alt: post.coverImageAlt ?? post.title }] : undefined;
+  // The root layout's title template appends "| Outbound BD", so drop it here
+  // if the editor already typed it, or the tab shows the brand twice.
+  const documentTitle = title.replace(/(\s*\|\s*Outbound BD\s*)+$/i, "").trim();
+  const isBrandOnly = !documentTitle || /^outbound bd$/i.test(documentTitle);
 
   return {
-    title,
+    title: isBrandOnly ? { absolute: "Outbound BD" } : documentTitle,
     description: post.summary,
     alternates: { canonical: path },
     openGraph: {
