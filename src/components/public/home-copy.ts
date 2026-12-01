@@ -1,6 +1,7 @@
 import type { ColdEmailTitledItem } from "@/components/cold-email/cold-email-copy";
 import { US_SPORTING_GOODS_CASE_STUDY } from "@/components/public/case-studies-data";
 import { founderStats } from "@/components/public/founder-stats";
+import { RESULTS_FOOTNOTE, VIEW_SCREENSHOT_LABEL } from "@/components/public/result-cards-data";
 
 // Homepage-only copy. No em or en dashes anywhere (see
 // tests/lib/agency-copy-no-dashes.test.ts).
@@ -149,45 +150,9 @@ export const HOME_RESULTS = {
     caseStudyHref: US_SPORTING_GOODS_CASE_STUDY.href,
     caseStudyLabel: US_SPORTING_GOODS_CASE_STUDY.readLabel,
   },
-  inboxPlacement: {
-    tag: "Inbox placement test · Instantly",
-    value: "98.29%",
-    label: "landed in the inbox",
-    detail: "3,907 of 3,975 received test emails",
-    // Per-provider rows from inbox-placement-test-result2.png.
-    rows: [
-      { sender: "Google", recipient: "Google", inbox: "100%" },
-      { sender: "Google", recipient: "Microsoft", inbox: "97.36%" },
-      { sender: "Google", recipient: "Other", inbox: "100%" },
-      { sender: "Microsoft", recipient: "Google", inbox: "100%" },
-      { sender: "Microsoft", recipient: "Microsoft", inbox: "95.8%" },
-      { sender: "Microsoft", recipient: "Other", inbox: "100%" },
-    ],
-  },
-  warmup: {
-    tag: "Sender warm-up · Smartlead",
-    inbox: 42,
-    total: 42,
-    spam: 0,
-  },
-  campaignScale: {
-    tag: "Campaign at scale · Instantly",
-    stats: [
-      { value: "127,149", label: "sequences started" },
-      { value: "140", label: "opportunities" },
-    ],
-  },
-  campaignSteady: {
-    tag: "Campaign performance · Instantly",
-    stats: [
-      { value: "5.6K", label: "sent" },
-      { value: "2.7%", label: "reply rate" },
-      { value: "25", label: "opportunities" },
-    ],
-  },
-  viewScreenshotLabel: "View original screenshot",
-  footnote:
-    "Real client results. Results vary by offer and market. Platform dollar values hidden because they are not verified revenue.",
+  // The other four cards are shared with /results (result-cards-data.ts).
+  viewScreenshotLabel: VIEW_SCREENSHOT_LABEL,
+  footnote: RESULTS_FOOTNOTE,
   allResultsHref: "/results",
   allResultsLabel: "See all results",
 } as const;

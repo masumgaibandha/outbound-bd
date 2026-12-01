@@ -35,9 +35,10 @@ import instantly20250805 from "@/assets/results/instantly_2025-08-05.png";
  * *received* — not ÷ 3,980 *sent*, which was the original (wrong)
  * denominator in the caption even though the percentage itself was right.
  *
- * Every "open rate" caption is explicitly labeled platform-reported and
- * never framed as proof of inbox placement — that's a separate, dedicated
- * test (see the inbox-placement category). Dollar figures shown next to
+ * Platform-reported open rates are never mentioned in a caption or alt
+ * text (owner decision, 2026-12-01): they are not proof of inbox placement,
+ * which has its own dedicated test (see the inbox-placement category).
+ * Every caption is one short factual line with no italic note. Dollar figures shown next to
  * "Opportunities" on the source screenshots (e.g. "$25,000") are Instantly's
  * own pipeline-value estimate, not independently verified revenue, so they
  * are intentionally omitted from every caption/alt text below.
@@ -53,9 +54,9 @@ import instantly20250805 from "@/assets/results/instantly_2025-08-05.png";
  * are byte-for-byte the original screenshot pixels outside the redaction
  * box. This is a deliberate, visibly-a-redaction edit (not a crop, since
  * the dollar figure sits inline mid-card next to data that has to stay
- * visible) — each of the three items below carries a note saying so, per
- * the standing rule that a screenshot must never look like the platform
- * itself omitted the figure.
+ * visible). The footnote under every results grid (RESULTS_FOOTNOTE in
+ * result-cards-data.ts) says so, so a screenshot never looks like the
+ * platform itself omitted the figure.
  *
  * Rejected outright (not used anywhere):
  * - campaign-send-reply-volume.png: low-quality/illegible, superseded by
@@ -96,12 +97,10 @@ export const campaignEvidence: readonly CampaignEvidenceItem[] = [
   {
     id: "instantly-2025-08-05",
     src: instantly20250805,
-    alt: "Instantly campaign report showing 5.6K total sent, a platform-reported 83.9% open rate, a 2.7% reply rate, and 25 opportunities",
+    alt: "Instantly campaign report showing 5.6K total sent, a 2.7% reply rate, and 25 opportunities",
     platform: "Instantly",
     category: "campaign-performance",
-    caption:
-      "Sustained campaign performance on Instantly: 5.6K sent, a platform-reported 83.9% open rate, and a 2.7% reply rate over roughly three months, generating 25 sales opportunities.",
-    note: "Platform-assigned monetary value hidden because it is not verified revenue.",
+    caption: "5.6K sent, 2.7% reply rate, 25 opportunities over about three months.",
     featured: true,
   },
   {
@@ -110,20 +109,16 @@ export const campaignEvidence: readonly CampaignEvidenceItem[] = [
     alt: "Instantly inbox-placement test showing 3,980 test emails sent, with 3,907 of the 3,975 received reaching the inbox (98.29%), and a per-provider breakdown table",
     platform: "Instantly",
     category: "inbox-placement",
-    caption:
-      "An Instantly inbox-placement test: 3,980 test emails were sent, and 3,907 of the 3,975 received reached the inbox (98.29%) in this specific test, broken down by sender/recipient provider pairing.",
-    note: "One specific test result, not a guaranteed or typical outcome for every campaign or provider pairing.",
+    caption: "3,907 of 3,975 received test emails reached the inbox (98.29%) in one inbox placement test.",
     featured: true,
   },
   {
     id: "instantly-result-98",
     src: instantlyResult98,
-    alt: "Instantly campaign report showing 759 sequence sends, a platform-reported 98% open rate, and 17 opportunities",
+    alt: "Instantly campaign report showing 759 sequences started and 17 opportunities",
     platform: "Instantly",
     category: "campaign-performance",
-    caption:
-      "A second, smaller campaign on Instantly: 759 sequence sends, a platform-reported 98% open rate, and 17 sales opportunities generated.",
-    note: "Platform-assigned monetary value hidden because it is not verified revenue.",
+    caption: "759 prospects reached, 17 opportunities in a smaller campaign.",
   },
   {
     id: "instantly-campaign-result-2",
@@ -131,9 +126,7 @@ export const campaignEvidence: readonly CampaignEvidenceItem[] = [
     alt: "Instantly campaign report showing 127,149 sequence starts, 140 opportunities, and a 78.65% Positive Reply Rate among replies",
     platform: "Instantly",
     category: "campaign-performance",
-    caption:
-      "127,149 sequence starts generated 140 opportunities. Instantly reported a 78.65% Positive Reply Rate among replies, not an overall campaign reply rate.",
-    note: "An exceptional individual result, not a typical or guaranteed outcome. Most campaigns perform closer to the other examples shown here. Platform-assigned monetary value hidden because it is not verified revenue.",
+    caption: "127,149 sequences started, 140 opportunities.",
     featured: true,
   },
   {
@@ -142,8 +135,7 @@ export const campaignEvidence: readonly CampaignEvidenceItem[] = [
     alt: "Smartlead sender warm-up report showing 42 of 42 warm-up emails landing in the inbox and zero saved from spam",
     platform: "Smartlead",
     category: "infrastructure",
-    caption:
-      "Sender warm-up health on Smartlead: 42 of 42 warm-up emails landed in the inbox in this snapshot, with zero flagged as spam, the kind of ongoing infrastructure monitoring every managed inbox gets.",
+    caption: "42 of 42 warm-up emails landed in the inbox, 0 in spam.",
     featured: true,
   },
 ];

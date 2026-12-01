@@ -1,15 +1,17 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 
-import { campaignEvidence } from "@/components/public/campaign-evidence-data";
+import { ButtonLink } from "@/components/public/button";
 import { CASE_STUDIES } from "@/components/public/case-studies-data";
 import { CaseStudyCard } from "@/components/public/case-study-card";
-import { CampaignEvidenceSection } from "@/components/public/campaign-evidence-section";
 import { Container } from "@/components/public/container";
+import { DarkTestimonialCard } from "@/components/public/dark-testimonial-card";
 import { FinalCtaSection } from "@/components/public/final-cta-section";
-import { Section } from "@/components/public/section";
+import { HOME_TESTIMONIALS } from "@/components/public/home-copy";
+import { InboxPlacementCard, StatsResultCard, WarmupCard } from "@/components/public/result-cards";
+import { evidenceById, RESULT_CARDS, RESULTS_FOOTNOTE } from "@/components/public/result-cards-data";
+import { ResultsLightboxProvider } from "@/components/public/results-lightbox";
+import { DarkBandDivider, Section } from "@/components/public/section";
 import { SectionHeading } from "@/components/public/section-heading";
-import { TestimonialsGrid } from "@/components/public/testimonials-grid";
 import { testimonials } from "@/components/public/testimonials-data";
 
 export const metadata: Metadata = {
@@ -19,21 +21,26 @@ export const metadata: Metadata = {
   alternates: { canonical: "/results" },
 };
 
+const { inboxPlacement, warmup, campaignScale, campaignSteady, smallerCampaign } = RESULT_CARDS;
+
+/** One designed card per evidence item; lightbox order matches the card order. */
+const EVIDENCE_ITEMS = [inboxPlacement, warmup, campaignScale, campaignSteady, smallerCampaign].map((card) =>
+  evidenceById(card.evidenceId),
+);
+
 export default function ResultsPage() {
   return (
     <>
-      <section className="hero-wash relative border-b border-hairline">
-        <Container className="max-w-3xl pt-16 pb-12 text-center sm:pt-20 sm:pb-16">
-          <p className="text-ink-muted text-xs font-semibold tracking-[0.18em] uppercase">
+      {/* Plain canvas, like the homepage hero. */}
+      <section>
+        <Container className="max-w-3xl pt-16 pb-16 text-center sm:pt-20 sm:pb-20">
+          <p className="text-ink-muted flex items-center justify-center gap-3 text-xs font-semibold tracking-[0.18em] uppercase">
+            <span aria-hidden="true" className="bg-action h-px w-8 shrink-0" />
             Results
           </p>
-          <h1 className="font-heading text-ink type-section mt-4 text-balance">
-            Real evidence, published honestly
-          </h1>
-          <p className="text-ink-muted mx-auto mt-5 max-w-2xl text-lg leading-relaxed text-pretty">
-            We only publish a metric once the client who ran the campaign has
-            reviewed and approved it. Here&apos;s the real evidence that
-            exists today.
+          <h1 className="font-heading text-ink type-hero mt-6 text-balance">Real results from real campaigns</h1>
+          <p className="text-ink-muted mx-auto mt-6 max-w-2xl text-lg leading-relaxed text-pretty">
+            Numbers rebuilt from the original platform screenshots. Client names stay private.
           </p>
         </Container>
       </section>
@@ -51,51 +58,77 @@ export default function ResultsPage() {
         </ul>
       </Section>
 
-      <Section tone="canvas" labelledBy="evidence-heading">
-        <SectionHeading
-          eyebrow="Available today"
-          title="Selected results from Abdullah Al Masum's independent client work"
-          description="The same discipline every Outbound BD engagement is run on: campaign performance, inbox-placement tests, and sender infrastructure, each shown on its own terms."
-        />
-        <div className="mt-14">
-          <CampaignEvidenceSection items={campaignEvidence} />
+      <Section id="evidence" tone="dark" labelledBy="evidence-heading" className="dot-grid">
+        <div id="evidence-heading">
+          <SectionHeading
+            eyebrow="Campaign evidence"
+            title="More campaign results"
+            description="Each card is rebuilt from the original platform screenshot."
+            tone="canvas"
+            size="lg"
+          />
         </div>
+
+        <ResultsLightboxProvider items={EVIDENCE_ITEMS}>
+          {/* Bento like the homepage: a wide card plus one, then three. */}
+          <ul className="mt-14 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+            <li className="md:col-span-2" data-reveal>
+              <InboxPlacementCard wide />
+            </li>
+            <li data-reveal>
+              <WarmupCard />
+            </li>
+            <li data-reveal>
+              <StatsResultCard {...campaignScale} />
+            </li>
+            <li data-reveal>
+              <StatsResultCard {...campaignSteady} layout="compact" />
+            </li>
+            <li data-reveal>
+              <StatsResultCard {...smallerCampaign} />
+            </li>
+          </ul>
+        </ResultsLightboxProvider>
+
+        <p className="border-on-dark/10 text-on-dark-muted mt-10 border-t pt-8 text-sm leading-relaxed">
+          {RESULTS_FOOTNOTE}
+        </p>
       </Section>
 
-      <Section tone="canvas" labelledBy="testimonials-heading">
-        <SectionHeading
-          eyebrow="Client feedback"
-          title="Verified client feedback from Abdullah Al Masum"
-        />
-        <div className="mt-14">
-          <TestimonialsGrid items={testimonials} />
+      <DarkBandDivider />
+
+      <Section id="testimonials" tone="dark" labelledBy="testimonials-heading" className="dot-grid">
+        <div id="testimonials-heading">
+          <SectionHeading eyebrow={HOME_TESTIMONIALS.eyebrow} title={HOME_TESTIMONIALS.heading} tone="canvas" size="lg" />
         </div>
+        <p className="text-on-dark-muted mx-auto mt-6 max-w-prose text-center text-base leading-relaxed text-pretty md:text-lg">
+          {HOME_TESTIMONIALS.subtext}
+        </p>
+        <ul className="mt-14 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+          {testimonials.map((testimonial) => (
+            <li key={testimonial.id} data-reveal>
+              <DarkTestimonialCard testimonial={testimonial} />
+            </li>
+          ))}
+        </ul>
       </Section>
 
-      <section className="border-hairline border-t py-16 sm:py-20">
-        <Container className="max-w-3xl text-center">
-          <h2 className="font-heading text-ink text-2xl tracking-tight">
+      <Section id="feature-your-results" tone="canvas" compact labelledBy="feature-your-results-heading">
+        <div className="mx-auto max-w-2xl text-center" data-reveal>
+          <h2 id="feature-your-results-heading" className="font-heading text-ink type-section text-balance">
             Have a campaign we ran together?
           </h2>
-          <p className="text-ink-muted mt-3 text-base leading-relaxed">
-            If you&apos;re a client and would like your results featured
-            here, we&apos;ll send the exact figures for your review before
-            anything is published.
+          <p className="text-ink-muted mt-4 text-base leading-relaxed text-pretty md:text-lg">
+            If you&apos;re a client and would like your results featured here, we&apos;ll send the exact figures
+            for your review before anything is published.
           </p>
-          <Link
-            href="/contact"
-            className="text-action hover:text-action-hover focus-visible:outline-action mt-5 inline-block rounded-sm text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-4"
-          >
-            Get in touch →
-          </Link>
-        </Container>
-      </section>
+          <ButtonLink href="/contact" tone="action" size="lg" className="mt-8">
+            Get in touch
+          </ButtonLink>
+        </div>
+      </Section>
 
-      <FinalCtaSection
-        heading="Want to be the next result on this page?"
-        secondaryHref="/pricing"
-        secondaryLabel="See pricing guidance"
-      />
+      <FinalCtaSection heading="Want to be the next result on this page?" showSecondary={false} emphasis />
     </>
   );
 }

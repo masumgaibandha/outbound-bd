@@ -240,8 +240,17 @@ describe("/cold-email proof section", () => {
   it("bolds the figures inside the captions", () => {
     render(<ColdEmailLandingPage />);
     const bold = Array.from(proofSection().querySelectorAll("figcaption strong")).map((node) => node.textContent);
-    for (const figure of ["5.6K", "83.9%", "2.7%", "25", "3,907", "3,975", "127,149", "140", "42"]) {
+    for (const figure of ["5.6K", "2.7%", "25", "3,907", "3,975", "127,149", "140", "42"]) {
       expect(bold).toContain(figure);
+    }
+  });
+
+  it("captions never mention an open rate and carry no italic note", () => {
+    render(<ColdEmailLandingPage />);
+    const captions = proofSection().querySelectorAll("figcaption");
+    for (const caption of Array.from(captions)) {
+      expect(caption.textContent).not.toMatch(/open rate|83\.9%/i);
+      expect(caption.querySelector(".italic")).toBeNull();
     }
   });
 

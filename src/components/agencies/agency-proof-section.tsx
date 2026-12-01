@@ -1,23 +1,19 @@
 import { AgencyFeaturedEvidence } from "@/components/agencies/agency-featured-evidence";
-import { campaignEvidence } from "@/components/public/campaign-evidence-data";
+import { campaignEvidence, type CampaignEvidenceItem } from "@/components/public/campaign-evidence-data";
 import { Section } from "@/components/public/section";
 import { SectionHeading } from "@/components/public/section-heading";
 import { TestimonialCard } from "@/components/public/testimonial-card";
 import { testimonials } from "@/components/public/testimonials-data";
 
 export const AGENCY_EVIDENCE_ID = "instantly-2025-08-05";
-export const AGENCY_EVIDENCE_CAPTION =
-  "Real client campaigns. Results vary by offer and market.";
 
-// The Instantly campaign-performance screenshot, with this page's one-line
-// caption swapped in and its note dropped, for display only (both inline
-// and in the lightbox). The shared data file is never mutated, so the
-// homepage and /results keep their full caption and note.
+// The Instantly campaign-performance screenshot with its shared one-line
+// factual caption, the same one /results and the homepage show.
 const sourceEvidence = campaignEvidence.find((item) => item.id === AGENCY_EVIDENCE_ID);
 if (!sourceEvidence) {
   throw new Error(`Campaign evidence "${AGENCY_EVIDENCE_ID}" not found`);
 }
-const evidence = { ...sourceEvidence, caption: AGENCY_EVIDENCE_CAPTION, note: undefined };
+const evidence: CampaignEvidenceItem = sourceEvidence;
 
 // Two existing, verified testimonials most relevant to an agency audience:
 // multi-domain/multi-client setup, and inbox-health/open-rate numbers.

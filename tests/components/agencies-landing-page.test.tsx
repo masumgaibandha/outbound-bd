@@ -198,25 +198,24 @@ describe("/agencies page structure", () => {
     expect(screen.getByText("Isn't this just email marketing?")).toBeInTheDocument();
   });
 
-  it("shows the Instantly screenshot with the one-line caption", () => {
+  it("shows the Instantly screenshot with the shared one-line factual caption", () => {
     render(<AgenciesLandingPage />);
     expect(
-      screen.getByText("Real client campaigns. Results vary by offer and market."),
+      screen.getByText("5.6K sent, 2.7% reply rate, 25 opportunities over about three months."),
     ).toBeInTheDocument();
     expect(screen.getAllByRole("button", { name: /^Enlarge screenshot: Instantly campaign report/ })).toHaveLength(1);
   });
 
-  it("drops the screenshot's note on this page only, inline and in the lightbox", async () => {
-    const sharedNote = campaignEvidence.find((item) => item.id === "instantly-2025-08-05")?.note;
-    // The shared data file keeps its note for the homepage and /results.
-    expect(sharedNote).toBeTruthy();
+  it("never mentions an open rate or shows an italic note, inline or in the lightbox", async () => {
+    const shared = campaignEvidence.find((item) => item.id === "instantly-2025-08-05")!;
+    expect(shared.note).toBeUndefined();
 
-    render(<AgenciesLandingPage />);
-    expect(screen.queryByText(sharedNote!)).toBeNull();
-
+    const { container } = render(<AgenciesLandingPage />);
     await userEvent.click(screen.getByRole("button", { name: /^Enlarge screenshot:/ }));
-    expect(screen.getByRole("dialog")).toBeInTheDocument();
-    expect(screen.queryByText(sharedNote!)).toBeNull();
+    const dialog = screen.getByRole("dialog");
+    expect(within(dialog).getByText(shared.caption)).toBeInTheDocument();
+    expect(dialog.querySelector(".italic")).toBeNull();
+    expect(container.textContent).not.toMatch(/83\.9%/);
   });
 });
 

@@ -246,7 +246,9 @@ describe("homepage", () => {
     await user.click(buttons[1]!);
     // The lightbox code is lazy-loaded on first open, so wait for it.
     const dialog = await screen.findByRole("dialog");
-    expect(within(dialog).getByText(/3,907 of the 3,975 received reached the inbox/)).toBeInTheDocument();
+    expect(
+      within(dialog).getByText("3,907 of 3,975 received test emails reached the inbox (98.29%) in one inbox placement test."),
+    ).toBeInTheDocument();
     expect(within(dialog).getByText("2 of 5")).toBeInTheDocument();
   });
 

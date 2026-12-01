@@ -59,3 +59,17 @@ export function Section({
     </section>
   );
 }
+
+/**
+ * A hairline between two dark Ink bands that sit back to back, so they read
+ * as separate sections instead of one long block.
+ */
+export function DarkBandDivider() {
+  return (
+    <div aria-hidden="true" className="bg-ink">
+      <Container>
+        <div className="border-on-dark/10 border-t" />
+      </Container>
+    </div>
+  );
+}

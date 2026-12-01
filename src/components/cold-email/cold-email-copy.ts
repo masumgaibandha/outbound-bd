@@ -157,11 +157,9 @@ export interface ColdEmailProofItem {
   note?: string;
 }
 
-// Same standing rule as campaign-evidence-data.ts: a screenshot with a
-// redacted dollar figure always says so, so it never looks like the platform
-// itself left the figure out.
-const REDACTION_NOTE = "Platform-assigned monetary value hidden because it is not verified revenue.";
-
+// Same rule as campaign-evidence-data.ts: each caption is one short factual
+// line, with no open rate and no italic note.
+//
 // Captions verified against each screenshot's own on-screen labels: the
 // 127,149 figure is Instantly's "Sequence started" count over a "Last 4
 // weeks" filter, and the Smartlead image is a warm-up report, not campaign
@@ -171,10 +169,8 @@ export const COLD_EMAIL_PROOF_ITEMS: readonly ColdEmailProofItem[] = [
     id: "instantly-2025-08-05",
     label: "Campaign performance, Instantly",
     src: instantly20250805,
-    alt: "Instantly campaign report showing 5.6K emails sent, a platform-reported 83.9% open rate, a 2.7% reply rate and 25 opportunities",
-    caption:
-      "5.6K emails sent, 83.9% open rate, 2.7% reply rate, 25 sales opportunities over roughly three months.",
-    note: REDACTION_NOTE,
+    alt: "Instantly campaign report showing 5.6K emails sent, a 2.7% reply rate and 25 opportunities",
+    caption: "5.6K sent, 2.7% reply rate, 25 opportunities over about three months.",
   },
   {
     id: "inbox-placement-test-result2",
@@ -190,8 +186,7 @@ export const COLD_EMAIL_PROOF_ITEMS: readonly ColdEmailProofItem[] = [
     src: instantlyCampaignResult2,
     cardSrc: instantlyCampaignAtScaleCard,
     alt: "Instantly campaign report showing 127,149 sequences started and 140 opportunities over the last 4 weeks",
-    caption: "127,149 sequences started, generating 140 sales opportunities.",
-    note: REDACTION_NOTE,
+    caption: "127,149 sequences started, 140 opportunities.",
   },
   {
     id: "campaign-result-smartlead",

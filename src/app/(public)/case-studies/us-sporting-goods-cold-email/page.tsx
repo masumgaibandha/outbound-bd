@@ -7,7 +7,7 @@ import { CaseStudyScreenshots } from "@/components/public/case-study-screenshots
 import { Container } from "@/components/public/container";
 import { FinalCtaSection } from "@/components/public/final-cta-section";
 import { ArrowLeftIcon } from "@/components/public/icons";
-import { Section } from "@/components/public/section";
+import { DarkBandDivider, Section } from "@/components/public/section";
 import { SectionHeading } from "@/components/public/section-heading";
 import { publicEnv } from "@/lib/public-env";
 
@@ -285,11 +285,7 @@ export default function UsSportingGoodsCaseStudyPage() {
       </Section>
 
       {/* 6. Final CTA. A hairline keeps it from merging into the dark Results band above. */}
-      <div aria-hidden="true" className="bg-ink">
-        <Container>
-          <div className="border-on-dark/10 border-t" />
-        </Container>
-      </div>
+      <DarkBandDivider />
       <FinalCtaSection heading={finalCta.heading} showSecondary={false} emphasis />
     </>
   );
