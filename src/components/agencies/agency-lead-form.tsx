@@ -1,13 +1,6 @@
 "use client";
 
-import {
-  useEffect,
-  useRef,
-  useState,
-  type FormEvent,
-  type ReactNode,
-} from "react";
-import Link from "next/link";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 
 import {
@@ -16,19 +9,22 @@ import {
 } from "@/components/agencies/landing-lead-form-variants";
 import { captureAgencyAttributionOnLoad, getStoredAgencyAttribution } from "@/lib/agency-attribution";
 import { storeAgencyLeadPrefill } from "@/lib/agency-lead-prefill";
-import { AlertTriangleIcon, ChevronDownIcon } from "@/components/public/icons";
-import { buttonClass } from "@/components/public/button";
+import {
+  FORM_CARD_CLASS,
+  FormErrorBanner,
+  FormField,
+  Honeypot,
+  PrivacyConsentField,
+  RequiredNote,
+  SelectInput,
+  SubmitButton,
+  fieldClass,
+  selectFieldClass,
+} from "@/components/public/form-fields";
 import { BUDGET_RANGE_OPTIONS } from "@/lib/inquiry-schema";
 import { focusFirstInvalidField } from "@/lib/focus-first-invalid-field";
 import { readBrowserCookie } from "@/lib/tracking/browser-cookie";
 import { fireAgencyLeadPixelEvent } from "@/lib/tracking/fire-lead-pixel-event";
-
-const fieldClass =
-  "border-hairline bg-canvas text-ink placeholder:text-ink-muted/70 focus-visible:border-ink focus-visible:outline-action w-full rounded-lg border px-4 py-3 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 aria-[invalid=true]:border-error aria-[invalid=true]:focus-visible:border-error aria-[invalid=true]:focus-visible:outline-error";
-
-const selectFieldClass = `${fieldClass} appearance-none pr-9`;
-
-const labelClass = "text-ink block text-sm font-medium";
 
 type SubmitState = "idle" | "submitting" | "error";
 
@@ -37,7 +33,8 @@ type FieldErrors = Partial<Record<string, string>>;
 /**
  * The lead form for every paid-traffic landing page. `variant` picks the
  * page-specific labels, options, endpoint and thank-you path (see
- * landing-lead-form-variants.ts); everything else is shared.
+ * landing-lead-form-variants.ts); everything else is shared. Field styles
+ * come from src/components/public/form-fields.tsx, shared with /contact.
  */
 export function AgencyLeadForm({ variant = "agencies" }: { variant?: LandingLeadFormVariantKey }) {
   const config = LANDING_LEAD_FORM_VARIANTS[variant];
@@ -139,90 +136,66 @@ export function AgencyLeadForm({ variant = "agencies" }: { variant?: LandingLead
     }
   }
 
-  return (
-    <form
-      id="lead-form"
-      onSubmit={handleSubmit}
-      noValidate
-      className="border-hairline bg-surface scroll-mt-24 border p-8 md:p-10"
-    >
-      {/*
-       * Honeypot: hidden from sighted and assistive-tech users, left for
-       * bots to fill. Deliberately named/labeled with no contact-field
-       * word (no phone/email/name/address/company/website) — a prior name
-       * ("agency_phone", labeled "Phone number") got silently autofilled
-       * by Chrome for real visitors with a saved phone number, since
-       * Chrome ignores `autocomplete="off"` for contact-type fields; that
-       * caused real, paid-traffic leads to be dropped without any error
-       * (see the "lead_submission_skipped" log this now also produces).
-       * `autoComplete="new-password"` is the one value Chrome reliably
-       * respects for "never autofill this," regardless of field name/label.
-       */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -left-[9999px] h-0 w-0 overflow-hidden opacity-0"
-      >
-        <label htmlFor="hp_confirm">Leave this field empty</label>
-        <input
-          id="hp_confirm"
-          name="hp_confirm"
-          type="text"
-          tabIndex={-1}
-          aria-hidden="true"
-          autoComplete="new-password"
-        />
-      </div>
+  const describedBy = (key: string) => (fieldErrors[key] ? `${key}-error` : undefined);
 
-      <div className="grid grid-cols-1 gap-x-6 gap-y-6 sm:grid-cols-2">
-        <Field id="name" label="Your name" error={fieldErrors.name}>
+  return (
+    <form id="lead-form" onSubmit={handleSubmit} noValidate className={`${FORM_CARD_CLASS} scroll-mt-24`}>
+      <Honeypot />
+
+      <RequiredNote />
+
+      <div className="mt-6 grid grid-cols-1 gap-x-5 gap-y-6 sm:grid-cols-2">
+        <FormField id="name" label="Your name" required error={fieldErrors.name}>
           <input
             id="name"
             name="name"
             type="text"
             autoComplete="name"
+            aria-required="true"
             aria-invalid={Boolean(fieldErrors.name)}
-            aria-describedby={fieldErrors.name ? "name-error" : undefined}
+            aria-describedby={describedBy("name")}
             className={fieldClass}
           />
-        </Field>
+        </FormField>
 
-        <Field id="email" label="Work email" error={fieldErrors.email}>
+        <FormField id="email" label="Work email" required error={fieldErrors.email}>
           <input
             id="email"
             name="email"
             type="email"
             autoComplete="email"
             placeholder={config.emailPlaceholder}
+            aria-required="true"
             aria-invalid={Boolean(fieldErrors.email)}
-            aria-describedby={fieldErrors.email ? "email-error" : undefined}
+            aria-describedby={describedBy("email")}
             className={fieldClass}
           />
-        </Field>
+        </FormField>
 
-        <div className="sm:col-span-2">
-          <Field id="website" label={config.websiteLabel} error={fieldErrors.website}>
-            <input
-              id="website"
-              name="website"
-              type="text"
-              autoComplete="url"
-              placeholder={config.websitePlaceholder}
-              aria-invalid={Boolean(fieldErrors.website)}
-              aria-describedby={fieldErrors.website ? "website-error" : undefined}
-              className={fieldClass}
-            />
-          </Field>
-        </div>
+        <FormField id="website" label={config.websiteLabel} required error={fieldErrors.website} className="sm:col-span-2">
+          <input
+            id="website"
+            name="website"
+            type="text"
+            autoComplete="url"
+            placeholder={config.websitePlaceholder}
+            aria-required="true"
+            aria-invalid={Boolean(fieldErrors.website)}
+            aria-describedby={describedBy("website")}
+            className={fieldClass}
+          />
+        </FormField>
 
-        <Field id={sizeField.name} label={sizeField.label} error={fieldErrors[sizeField.name]}>
-          <div className="relative">
+        <FormField id={sizeField.name} label={sizeField.label} required error={fieldErrors[sizeField.name]}>
+          <SelectInput>
             <select
               id={sizeField.name}
               name={sizeField.name}
               defaultValue=""
-              className={selectFieldClass}
+              aria-required="true"
               aria-invalid={Boolean(fieldErrors[sizeField.name])}
-              aria-describedby={fieldErrors[sizeField.name] ? `${sizeField.name}-error` : undefined}
+              aria-describedby={describedBy(sizeField.name)}
+              className={selectFieldClass}
             >
               <option value="" disabled>
                 Select a range
@@ -233,24 +206,19 @@ export function AgencyLeadForm({ variant = "agencies" }: { variant?: LandingLead
                 </option>
               ))}
             </select>
-            <ChevronDownIcon
-              width={16}
-              height={16}
-              aria-hidden="true"
-              className="text-ink-muted pointer-events-none absolute top-1/2 right-3 -translate-y-1/2"
-            />
-          </div>
-        </Field>
+          </SelectInput>
+        </FormField>
 
-        <Field id="need" label="What do you need" error={fieldErrors.need}>
-          <div className="relative">
+        <FormField id="need" label="What do you need" required error={fieldErrors.need}>
+          <SelectInput>
             <select
               id="need"
               name="need"
               defaultValue=""
-              className={selectFieldClass}
+              aria-required="true"
               aria-invalid={Boolean(fieldErrors.need)}
-              aria-describedby={fieldErrors.need ? "need-error" : undefined}
+              aria-describedby={describedBy("need")}
+              className={selectFieldClass}
             >
               <option value="" disabled>
                 Select one
@@ -261,124 +229,44 @@ export function AgencyLeadForm({ variant = "agencies" }: { variant?: LandingLead
                 </option>
               ))}
             </select>
-            <ChevronDownIcon
-              width={16}
-              height={16}
-              aria-hidden="true"
-              className="text-ink-muted pointer-events-none absolute top-1/2 right-3 -translate-y-1/2"
-            />
-          </div>
-        </Field>
+          </SelectInput>
+        </FormField>
 
-        <div className="sm:col-span-2">
-          <Field id="budgetRange" label="Monthly budget" error={fieldErrors.budgetRange}>
-            <div className="relative">
-              <select
-                id="budgetRange"
-                name="budgetRange"
-                defaultValue=""
-                className={selectFieldClass}
-                aria-invalid={Boolean(fieldErrors.budgetRange)}
-                aria-describedby={fieldErrors.budgetRange ? "budgetRange-error" : undefined}
-              >
-                <option value="" disabled>
-                  Select a budget range
-                </option>
-                {BUDGET_RANGE_OPTIONS.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-              <ChevronDownIcon
-                width={16}
-                height={16}
-                aria-hidden="true"
-                className="text-ink-muted pointer-events-none absolute top-1/2 right-3 -translate-y-1/2"
-              />
-            </div>
-          </Field>
-        </div>
-      </div>
-
-      <div className="mt-6 flex items-start gap-3">
-        <input
-          id="privacyConsent"
-          type="checkbox"
-          checked={privacyConsent}
-          onChange={(event) => setPrivacyConsent(event.target.checked)}
-          aria-invalid={Boolean(fieldErrors.privacyConsent)}
-          aria-describedby={fieldErrors.privacyConsent ? "privacyConsent-error" : undefined}
-          className="border-hairline text-action focus-visible:outline-action aria-[invalid=true]:outline-error mt-0.5 h-4 w-4 shrink-0 rounded focus-visible:outline-2 focus-visible:outline-offset-2 aria-[invalid=true]:outline-2 aria-[invalid=true]:outline-offset-2"
-        />
-        <div>
-          <label htmlFor="privacyConsent" className="text-ink-muted text-sm">
-            I agree to the{" "}
-            <Link
-              href="/privacy-policy"
-              className="text-ink decoration-action hover:text-action font-medium underline decoration-2 underline-offset-2 transition-colors"
+        <FormField id="budgetRange" label="Monthly budget" required error={fieldErrors.budgetRange} className="sm:col-span-2">
+          <SelectInput>
+            <select
+              id="budgetRange"
+              name="budgetRange"
+              defaultValue=""
+              aria-required="true"
+              aria-invalid={Boolean(fieldErrors.budgetRange)}
+              aria-describedby={describedBy("budgetRange")}
+              className={selectFieldClass}
             >
-              Privacy Policy
-            </Link>
-            .
-          </label>
-          {fieldErrors.privacyConsent ? (
-            <p id="privacyConsent-error" role="alert" className="text-error mt-1 text-sm font-medium">
-              {fieldErrors.privacyConsent}
-            </p>
-          ) : null}
-        </div>
+              <option value="" disabled>
+                Select a budget range
+              </option>
+              {BUDGET_RANGE_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </SelectInput>
+        </FormField>
       </div>
 
-      {topLevelError ? (
-        <p
-          role="alert"
-          className="text-ink border-hairline bg-accent mt-6 flex items-start gap-2.5 border p-4 text-sm"
-        >
-          <AlertTriangleIcon width={16} height={16} className="mt-0.5 shrink-0" aria-hidden="true" />
-          {topLevelError}
-        </p>
-      ) : null}
+      <div className="mt-7">
+        <PrivacyConsentField
+          checked={privacyConsent}
+          onChange={setPrivacyConsent}
+          error={fieldErrors.privacyConsent}
+        />
+      </div>
 
-      <button
-        type="submit"
-        disabled={submitState === "submitting"}
-        aria-busy={submitState === "submitting"}
-        className={buttonClass({
-          tone: "action",
-          size: "lg",
-          fullWidth: true,
-          className: "mt-8 disabled:cursor-not-allowed disabled:opacity-60",
-        })}
-      >
-        {submitState === "submitting" ? "Sending…" : "Send my details"}
-      </button>
+      <FormErrorBanner message={topLevelError} />
+
+      <SubmitButton submitting={submitState === "submitting"} label="Send my details" />
     </form>
-  );
-}
-
-function Field({
-  id,
-  label,
-  error,
-  children,
-}: {
-  id: string;
-  label: string;
-  error?: string;
-  children: ReactNode;
-}) {
-  return (
-    <div>
-      <label htmlFor={id} className={labelClass}>
-        {label}
-      </label>
-      <div className="mt-2">{children}</div>
-      {error ? (
-        <p id={`${id}-error`} role="alert" className="text-error mt-2 text-sm font-medium">
-          {error}
-        </p>
-      ) : null}
-    </div>
   );
 }

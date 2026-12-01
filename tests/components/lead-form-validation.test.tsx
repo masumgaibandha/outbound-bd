@@ -21,7 +21,7 @@ import { ContactForm } from "@/components/public/contact-form";
  * are covered by the schema tests and are not re-tested here.
  */
 const FORMS: { name: string; element: () => ReactElement; submit: string; filled: string[] }[] = [
-  { name: "ContactForm (/contact)", element: () => <ContactForm />, submit: "Send inquiry", filled: ["name", "email", "company"] },
+  { name: "ContactForm (/contact)", element: () => <ContactForm />, submit: "Send message", filled: ["name", "email", "company"] },
   { name: "AgencyLeadForm (/agencies)", element: () => <AgencyLeadForm />, submit: "Send my details", filled: ["name", "email"] },
   {
     name: "AgencyLeadForm (/cold-email)",

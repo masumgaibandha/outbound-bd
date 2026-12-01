@@ -1,21 +1,26 @@
 "use client";
 
-import {
-  useEffect,
-  useRef,
-  useState,
-  type FormEvent,
-  type ReactNode,
-} from "react";
-import Link from "next/link";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 
-import { buttonClass } from "@/components/public/button";
+import { ButtonLink } from "@/components/public/button";
 import {
-  AlertTriangleIcon,
-  ArrowRightIcon,
-  ChevronDownIcon,
-  CircleCheckIcon,
-} from "@/components/public/icons";
+  FORM_CARD_CLASS,
+  FormErrorBanner,
+  FormField,
+  Honeypot,
+  PrivacyConsentField,
+  RequiredNote,
+  SelectInput,
+  SubmitButton,
+  fieldClass,
+  selectFieldClass,
+} from "@/components/public/form-fields";
+import { CheckIcon } from "@/components/public/icons";
+import {
+  STRATEGY_CALL_HREF,
+  STRATEGY_CALL_LABEL,
+  STRATEGY_CALL_LINK_PROPS,
+} from "@/components/public/site-config";
 import {
   BUDGET_RANGE_OPTIONS,
   OUTREACH_VOLUME_OPTIONS,
@@ -27,21 +32,16 @@ import { focusFirstInvalidField } from "@/lib/focus-first-invalid-field";
 import { readBrowserCookie } from "@/lib/tracking/browser-cookie";
 import { fireAgencyLeadPixelEvent } from "@/lib/tracking/fire-lead-pixel-event";
 
-const fieldClass =
-  "border-hairline bg-canvas text-ink placeholder:text-ink-muted/70 focus-visible:border-ink focus-visible:outline-action w-full rounded-lg border px-4 py-3 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 aria-[invalid=true]:border-error aria-[invalid=true]:focus-visible:border-error aria-[invalid=true]:focus-visible:outline-error";
-
-const selectFieldClass = `${fieldClass} appearance-none pr-9`;
-
-const labelClass = "text-ink block text-sm font-medium";
-
 type SubmitState = "idle" | "submitting" | "success" | "error";
 
 type ContactFormProps = {
   initialService?: string;
   initialGoals?: string;
+  /** Pricing plan picked via `?plan=`, shown as a note at the top of the card. */
+  selectedPlanName?: string;
 };
 
-export function ContactForm({ initialService, initialGoals }: ContactFormProps) {
+export function ContactForm({ initialService, initialGoals, selectedPlanName }: ContactFormProps) {
   const [fieldErrors, setFieldErrors] = useState<InquiryFieldErrors>({});
   const [submitState, setSubmitState] = useState<SubmitState>("idle");
   const [topLevelError, setTopLevelError] = useState<string | null>(null);
@@ -68,7 +68,6 @@ export function ContactForm({ initialService, initialGoals }: ContactFormProps) 
       targetMarket: String(formData.get("targetMarket") ?? ""),
       monthlyOutreachVolume: String(formData.get("monthlyOutreachVolume") ?? ""),
       budgetRange: String(formData.get("budgetRange") ?? ""),
-      currentOutreachSetup: String(formData.get("currentOutreachSetup") ?? ""),
       goals: String(formData.get("goals") ?? ""),
       privacyConsent,
     };
@@ -129,14 +128,10 @@ export function ContactForm({ initialService, initialGoals }: ContactFormProps) 
         focusFirstInvalidField(form, payload.fieldErrors);
       }
 
-      setTopLevelError(
-        payload?.message ?? "Something went wrong. Please try again.",
-      );
+      setTopLevelError(payload?.message ?? "Something went wrong. Please try again.");
       setSubmitState("error");
     } catch {
-      setTopLevelError(
-        "Something went wrong sending your inquiry. Please try again.",
-      );
+      setTopLevelError("Something went wrong sending your message. Please try again.");
       setSubmitState("error");
     }
   }
@@ -148,123 +143,101 @@ export function ContactForm({ initialService, initialGoals }: ContactFormProps) 
         tabIndex={-1}
         role="status"
         aria-live="polite"
-        className="border-hairline bg-surface flex flex-col items-start border p-8 outline-none md:p-10"
+        className={`${FORM_CARD_CLASS} flex flex-col items-center text-center outline-none md:py-16`}
       >
-        <CircleCheckIcon width={32} height={32} className="text-action" aria-hidden="true" />
-        <h3 className="font-heading text-ink mt-5 text-2xl tracking-tight">
-          Thanks, we&apos;ve got it
-        </h3>
-        <p className="text-ink-muted mt-3 max-w-prose leading-relaxed">
-          Your project inquiry has been received. We&apos;ll follow up by
-          email shortly.
-        </p>
+        <span aria-hidden="true" className="bg-action text-on-dark grid size-16 place-items-center rounded-full">
+          <CheckIcon width={30} height={30} strokeWidth={2.4} />
+        </span>
+        <h2 className="font-heading text-ink mt-7 text-3xl tracking-tight text-balance">
+          Thanks, I got your message
+        </h2>
+        <p className="text-ink-muted mt-3 max-w-sm text-lg leading-relaxed">I&apos;ll reply within one business day.</p>
+        <ButtonLink href={STRATEGY_CALL_HREF} tone="action" size="lg" className="mt-9" {...STRATEGY_CALL_LINK_PROPS}>
+          {STRATEGY_CALL_LABEL}
+        </ButtonLink>
       </div>
     );
   }
 
-  return (
-    <form
-      onSubmit={handleSubmit}
-      noValidate
-      className="border-hairline bg-surface border p-8 md:p-10"
-    >
-      {/*
-       * Honeypot: hidden from sighted and assistive-tech users, left for
-       * bots to fill. Deliberately named/labeled with no contact-field
-       * word (no phone/email/name/address/company/website) — a prior name
-       * ("company_phone", labeled "Phone number") got silently autofilled
-       * by Chrome for real visitors with a saved phone number, since
-       * Chrome ignores `autocomplete="off"` for contact-type fields; that
-       * caused real leads to be dropped without any error (see the
-       * "lead_submission_skipped" log this now also produces).
-       * `autoComplete="new-password"` is the one value Chrome reliably
-       * respects for "never autofill this," regardless of field name/label.
-       */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -left-[9999px] h-0 w-0 overflow-hidden opacity-0"
-      >
-        <label htmlFor="hp_confirm">Leave this field empty</label>
-        <input
-          id="hp_confirm"
-          name="hp_confirm"
-          type="text"
-          tabIndex={-1}
-          aria-hidden="true"
-          autoComplete="new-password"
-        />
-      </div>
+  const describedBy = (key: keyof InquiryFieldErrors) => (fieldErrors[key] ? `${key}-error` : undefined);
 
-      <div className="grid grid-cols-1 gap-x-6 gap-y-6 sm:grid-cols-2">
-        <Field id="name" label="Full name" error={fieldErrors.name}>
+  return (
+    <form onSubmit={handleSubmit} noValidate className={FORM_CARD_CLASS}>
+      <Honeypot />
+
+      {selectedPlanName ? (
+        <p className="border-action/25 bg-accent text-accent-ink mb-6 rounded-xl border px-4 py-3 text-sm">
+          Selected plan: <span className="font-semibold">{selectedPlanName}</span>
+        </p>
+      ) : null}
+
+      <RequiredNote />
+
+      <div className="mt-6 grid grid-cols-1 gap-x-5 gap-y-6 sm:grid-cols-2">
+        <FormField id="name" label="Full name" required error={fieldErrors.name}>
           <input
             id="name"
             name="name"
             type="text"
             autoComplete="name"
+            aria-required="true"
             aria-invalid={Boolean(fieldErrors.name)}
-            aria-describedby={fieldErrors.name ? "name-error" : undefined}
+            aria-describedby={describedBy("name")}
             className={fieldClass}
           />
-        </Field>
+        </FormField>
 
-        <Field id="email" label="Business email" error={fieldErrors.email}>
+        <FormField id="email" label="Work email" required error={fieldErrors.email}>
           <input
             id="email"
             name="email"
             type="email"
             autoComplete="email"
             placeholder="you@company.com"
+            aria-required="true"
             aria-invalid={Boolean(fieldErrors.email)}
-            aria-describedby={fieldErrors.email ? "email-error" : undefined}
+            aria-describedby={describedBy("email")}
             className={fieldClass}
           />
-        </Field>
+        </FormField>
 
-        <Field id="company" label="Company" error={fieldErrors.company}>
+        <FormField id="company" label="Company" required error={fieldErrors.company}>
           <input
             id="company"
             name="company"
             type="text"
             autoComplete="organization"
+            aria-required="true"
             aria-invalid={Boolean(fieldErrors.company)}
-            aria-describedby={
-              fieldErrors.company ? "company-error" : undefined
-            }
+            aria-describedby={describedBy("company")}
             className={fieldClass}
           />
-        </Field>
+        </FormField>
 
-        <Field id="website" label="Company website" error={fieldErrors.website}>
+        <FormField id="website" label="Company website" required error={fieldErrors.website}>
           <input
             id="website"
             name="website"
             type="text"
             autoComplete="url"
             placeholder="yourcompany.com"
+            aria-required="true"
             aria-invalid={Boolean(fieldErrors.website)}
-            aria-describedby={
-              fieldErrors.website ? "website-error" : undefined
-            }
+            aria-describedby={describedBy("website")}
             className={fieldClass}
           />
-        </Field>
+        </FormField>
 
-        <Field
-          id="service"
-          label="Service you're interested in"
-          error={fieldErrors.service}
-        >
-          <div className="relative">
+        <FormField id="service" label="Service" required error={fieldErrors.service}>
+          <SelectInput>
             <select
               id="service"
               name="service"
               defaultValue={initialService ?? ""}
-              className={selectFieldClass}
+              aria-required="true"
               aria-invalid={Boolean(fieldErrors.service)}
-              aria-describedby={
-                fieldErrors.service ? "service-error" : undefined
-              }
+              aria-describedby={describedBy("service")}
+              className={selectFieldClass}
             >
               <option value="" disabled>
                 Select a service
@@ -275,76 +248,19 @@ export function ContactForm({ initialService, initialGoals }: ContactFormProps) 
                 </option>
               ))}
             </select>
-            <ChevronDownIcon
-              width={16}
-              height={16}
-              aria-hidden="true"
-              className="text-ink-muted pointer-events-none absolute top-1/2 right-3 -translate-y-1/2"
-            />
-          </div>
-        </Field>
+          </SelectInput>
+        </FormField>
 
-        <Field id="targetMarket" label="Target market" error={fieldErrors.targetMarket}>
-          <input
-            id="targetMarket"
-            name="targetMarket"
-            type="text"
-            placeholder="e.g. mid-market SaaS, US & UK"
-            aria-invalid={Boolean(fieldErrors.targetMarket)}
-            aria-describedby={
-              fieldErrors.targetMarket ? "targetMarket-error" : undefined
-            }
-            className={fieldClass}
-          />
-        </Field>
-
-        <Field
-          id="monthlyOutreachVolume"
-          label="Approximate monthly outreach volume"
-          error={fieldErrors.monthlyOutreachVolume}
-        >
-          <div className="relative">
-            <select
-              id="monthlyOutreachVolume"
-              name="monthlyOutreachVolume"
-              defaultValue=""
-              className={selectFieldClass}
-              aria-invalid={Boolean(fieldErrors.monthlyOutreachVolume)}
-              aria-describedby={
-                fieldErrors.monthlyOutreachVolume
-                  ? "monthlyOutreachVolume-error"
-                  : undefined
-              }
-            >
-              <option value="" disabled>
-                Select a volume
-              </option>
-              {OUTREACH_VOLUME_OPTIONS.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-            <ChevronDownIcon
-              width={16}
-              height={16}
-              aria-hidden="true"
-              className="text-ink-muted pointer-events-none absolute top-1/2 right-3 -translate-y-1/2"
-            />
-          </div>
-        </Field>
-
-        <Field id="budgetRange" label="Budget range" error={fieldErrors.budgetRange}>
-          <div className="relative">
+        <FormField id="budgetRange" label="Monthly budget" required error={fieldErrors.budgetRange}>
+          <SelectInput>
             <select
               id="budgetRange"
               name="budgetRange"
               defaultValue=""
-              className={selectFieldClass}
+              aria-required="true"
               aria-invalid={Boolean(fieldErrors.budgetRange)}
-              aria-describedby={
-                fieldErrors.budgetRange ? "budgetRange-error" : undefined
-              }
+              aria-describedby={describedBy("budgetRange")}
+              className={selectFieldClass}
             >
               <option value="" disabled>
                 Select a budget range
@@ -355,142 +271,76 @@ export function ContactForm({ initialService, initialGoals }: ContactFormProps) 
                 </option>
               ))}
             </select>
-            <ChevronDownIcon
-              width={16}
-              height={16}
-              aria-hidden="true"
-              className="text-ink-muted pointer-events-none absolute top-1/2 right-3 -translate-y-1/2"
-            />
-          </div>
-        </Field>
+          </SelectInput>
+        </FormField>
 
-        <Field
-          id="currentOutreachSetup"
-          label="Current outreach setup (optional)"
-          error={fieldErrors.currentOutreachSetup}
-        >
+        <FormField id="targetMarket" label="Target market" required error={fieldErrors.targetMarket}>
           <input
-            id="currentOutreachSetup"
-            name="currentOutreachSetup"
+            id="targetMarket"
+            name="targetMarket"
             type="text"
-            placeholder="e.g. one shared inbox, no dedicated infrastructure"
-            aria-invalid={Boolean(fieldErrors.currentOutreachSetup)}
-            aria-describedby={
-              fieldErrors.currentOutreachSetup
-                ? "currentOutreachSetup-error"
-                : undefined
-            }
+            placeholder="e.g. SaaS, US and UK"
+            aria-required="true"
+            aria-invalid={Boolean(fieldErrors.targetMarket)}
+            aria-describedby={describedBy("targetMarket")}
             className={fieldClass}
           />
-        </Field>
+        </FormField>
 
-        <div className="sm:col-span-2">
-          <Field id="goals" label="Project goals" error={fieldErrors.goals}>
-            <textarea
-              id="goals"
-              name="goals"
-              rows={5}
-              defaultValue={initialGoals}
-              placeholder="What are you hoping to achieve, and by when?"
-              aria-invalid={Boolean(fieldErrors.goals)}
-              aria-describedby={
-                fieldErrors.goals ? "goals-error" : undefined
-              }
-              className={`${fieldClass} resize-y`}
-            />
-          </Field>
-        </div>
-      </div>
-
-      <div className="mt-6 flex items-start gap-3">
-        <input
-          id="privacyConsent"
-          type="checkbox"
-          checked={privacyConsent}
-          onChange={(event) => setPrivacyConsent(event.target.checked)}
-          aria-invalid={Boolean(fieldErrors.privacyConsent)}
-          aria-describedby={
-            fieldErrors.privacyConsent ? "privacyConsent-error" : undefined
-          }
-          className="border-hairline text-action focus-visible:outline-action aria-[invalid=true]:outline-error mt-0.5 h-4 w-4 shrink-0 rounded focus-visible:outline-2 focus-visible:outline-offset-2 aria-[invalid=true]:outline-2 aria-[invalid=true]:outline-offset-2"
-        />
-        <div>
-          <label htmlFor="privacyConsent" className="text-ink-muted text-sm">
-            I agree to the{" "}
-            <Link
-              href="/privacy-policy"
-              className="text-ink decoration-action hover:text-action font-medium underline decoration-2 underline-offset-2 transition-colors"
-            >
-              Privacy Policy
-            </Link>
-            .
-          </label>
-          {fieldErrors.privacyConsent ? (
-            <p
-              id="privacyConsent-error"
-              role="alert"
-              className="text-error mt-1 text-sm font-medium"
-            >
-              {fieldErrors.privacyConsent}
-            </p>
-          ) : null}
-        </div>
-      </div>
-
-      {topLevelError ? (
-        <p
-          role="alert"
-          className="text-ink border-hairline bg-accent mt-6 flex items-start gap-2.5 border p-4 text-sm"
+        <FormField
+          id="monthlyOutreachVolume"
+          label="Monthly outreach volume"
+          required
+          error={fieldErrors.monthlyOutreachVolume}
         >
-          <AlertTriangleIcon
-            width={16}
-            height={16}
-            className="mt-0.5 shrink-0"
-            aria-hidden="true"
+          <SelectInput>
+            <select
+              id="monthlyOutreachVolume"
+              name="monthlyOutreachVolume"
+              defaultValue=""
+              aria-required="true"
+              aria-invalid={Boolean(fieldErrors.monthlyOutreachVolume)}
+              aria-describedby={describedBy("monthlyOutreachVolume")}
+              className={selectFieldClass}
+            >
+              <option value="" disabled>
+                Select a volume
+              </option>
+              {OUTREACH_VOLUME_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </SelectInput>
+        </FormField>
+
+        <FormField id="goals" label="Message" required error={fieldErrors.goals} className="sm:col-span-2">
+          <textarea
+            id="goals"
+            name="goals"
+            rows={5}
+            defaultValue={initialGoals}
+            placeholder="What are you selling, who to, and what would a good result look like?"
+            aria-required="true"
+            aria-invalid={Boolean(fieldErrors.goals)}
+            aria-describedby={describedBy("goals")}
+            className={`${fieldClass} resize-y`}
           />
-          {topLevelError}
-        </p>
-      ) : null}
+        </FormField>
+      </div>
 
-      <button
-        type="submit"
-        disabled={submitState === "submitting"}
-        aria-busy={submitState === "submitting"}
-        className={buttonClass({
-          tone: "ink",
-          size: "lg",
-          className: "mt-8 disabled:cursor-not-allowed disabled:opacity-60",
-        })}
-      >
-        {submitState === "submitting" ? "Sending…" : "Send inquiry"}
-        <ArrowRightIcon width={16} height={16} aria-hidden="true" />
-      </button>
+      <div className="mt-7">
+        <PrivacyConsentField
+          checked={privacyConsent}
+          onChange={setPrivacyConsent}
+          error={fieldErrors.privacyConsent}
+        />
+      </div>
+
+      <FormErrorBanner message={topLevelError} />
+
+      <SubmitButton submitting={submitState === "submitting"} label="Send message" />
     </form>
-  );
-}
-
-function Field({
-  id,
-  label,
-  error,
-  children,
-}: {
-  id: string;
-  label: string;
-  error?: string;
-  children: ReactNode;
-}) {
-  return (
-    <div>
-      <label htmlFor={id} className={labelClass}>
-        {label}
-      </label>
-      <div className="mt-2">{children}</div>
-      {error ? (
-        <p id={`${id}-error`} role="alert" className="text-error mt-2 text-sm font-medium">
-          {error}
-        </p>
-      ) : null}
-    </div>
   );
 }
