@@ -6,10 +6,15 @@ import { SectionHeading } from "@/components/public/section-heading";
 import { Section } from "@/components/public/section";
 import { testimonials, type Testimonial } from "@/components/public/testimonials-data";
 
-export function TestimonialsSection() {
-  const featured = HOME_TESTIMONIALS.ids
+/** The three featured reviews (homepage and founder page), in HOME_TESTIMONIALS order. */
+export function getFeaturedTestimonials(): Testimonial[] {
+  return HOME_TESTIMONIALS.ids
     .map((id) => testimonials.find((testimonial) => testimonial.id === id))
     .filter((testimonial): testimonial is Testimonial => testimonial !== undefined);
+}
+
+export function TestimonialsSection() {
+  const featured = getFeaturedTestimonials();
 
   return (
     <Section id="testimonials" tone="dark" labelledBy="testimonials-heading" className="dot-grid">

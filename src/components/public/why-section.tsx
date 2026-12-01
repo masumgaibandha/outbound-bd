@@ -1,6 +1,5 @@
 import {
   ChartIcon,
-  GlobeIcon,
   LockIcon,
   ShieldIcon,
   UsersIcon,
@@ -8,63 +7,60 @@ import {
 import { SectionHeading } from "@/components/public/section-heading";
 import { Section } from "@/components/public/section";
 
-const REASONS = [
+const PRINCIPLES = [
   {
     icon: ShieldIcon,
-    title: "Deliverability-first infrastructure",
+    title: "Deliverability first",
     description:
-      "Dedicated domains and mailboxes per client, warmed and monitored continuously. Your sender reputation is never shared.",
+      "Dedicated domains and mailboxes for every client, warmed up and monitored continuously. Your sender reputation is never shared.",
   },
   {
     icon: UsersIcon,
-    title: "A senior strategist, not a junior VA",
+    title: "A senior operator, not a junior VA",
     description:
-      "Every account is run by an experienced outbound operator who understands your market, not a rotating cast of contractors.",
+      "Every account is run by an experienced outbound operator who learns your market, not a rotating cast of contractors.",
   },
   {
     icon: ChartIcon,
-    title: "Transparent, plain-English reporting",
+    title: "Plain-English reporting",
     description:
-      "You see every send, reply, and booked meeting in a weekly readout: no vanity metrics, no black-box dashboards.",
-  },
-  {
-    icon: GlobeIcon,
-    title: "Global timezone coverage",
-    description:
-      "We plan send windows and follow-up around your buyers' calendars, whether you're selling into APAC, EMEA, or the Americas.",
+      "A weekly readout of sends, replies and booked meetings. No vanity metrics and no black-box dashboards.",
   },
   {
     icon: LockIcon,
-    title: "Compliance-aware outreach",
+    title: "Compliance built in",
     description:
-      "Sequences are built with GDPR and CAN-SPAM requirements in mind from the first draft, not bolted on after a complaint.",
+      "Sequences follow GDPR and CAN-SPAM requirements from the first draft, not bolted on after a complaint.",
   },
 ] as const;
 
+/** /about principles: four designed cards in a 2x2 grid. */
 export function WhySection() {
   return (
-    <Section tone="canvas" labelledBy="why-heading">
-      <SectionHeading
-        eyebrow="Why Outbound BD"
-        title="Built to be the outbound partner you don't have to manage"
-        align="left"
-      />
-
-      <div className="mt-14 grid grid-cols-1 gap-x-8 gap-y-10 md:grid-cols-2 lg:grid-cols-3">
-        {REASONS.map(({ icon: Icon, title, description }) => (
-          <div key={title} className="flex gap-4" data-reveal>
-            <div className="bg-action/[0.08] text-action flex h-11 w-11 shrink-0 items-center justify-center rounded-full">
-              <Icon width={19} height={19} />
-            </div>
-            <div>
-              <h3 className="text-ink text-base font-semibold">{title}</h3>
-              <p className="text-ink-muted mt-1.5 text-sm leading-relaxed">
-                {description}
-              </p>
-            </div>
-          </div>
-        ))}
+    <Section tone="canvasAlt" labelledBy="why-heading">
+      <div id="why-heading">
+        <SectionHeading
+          eyebrow="How we work"
+          title="Built to be the outbound partner you don't have to manage"
+          align="left"
+        />
       </div>
+
+      <ul className="mt-12 grid gap-5 md:grid-cols-2">
+        {PRINCIPLES.map(({ icon: Icon, title, description }) => (
+          <li
+            key={title}
+            data-reveal
+            className="card-static border-hairline bg-surface flex flex-col rounded-2xl border p-7 md:p-8"
+          >
+            <span aria-hidden="true" className="bg-action text-on-dark grid size-11 place-items-center rounded-xl">
+              <Icon width={20} height={20} />
+            </span>
+            <h3 className="font-heading text-ink mt-6 text-xl leading-snug font-bold tracking-tight">{title}</h3>
+            <p className="text-ink-muted mt-2 leading-relaxed">{description}</p>
+          </li>
+        ))}
+      </ul>
     </Section>
   );
 }

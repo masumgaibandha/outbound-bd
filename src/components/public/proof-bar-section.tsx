@@ -66,9 +66,10 @@ function ToolList({ copy }: { copy: boolean }) {
  * size: the label, the tool logos at full container width, then the
  * marketplace badges. Only the logos scroll, as a slow CSS-only marquee
  * (no JavaScript) that pauses on hover. With prefers-reduced-motion it
- * becomes a static, wrapped row.
+ * becomes a static, wrapped row. The founder page reuses it with
+ * `showBadges={false}`, since it links the marketplace profiles elsewhere.
  */
-export function ProofBarSection() {
+export function ProofBarSection({ showBadges = true }: { showBadges?: boolean }) {
   return (
     <section
       id="tools"
@@ -104,14 +105,16 @@ export function ProofBarSection() {
           />
         </div>
 
-        <ul className="flex flex-wrap items-center justify-center gap-3" aria-label="Marketplace profiles">
-          <li>
-            <UpworkTopRatedBadge label={HOME_PROOF_BAR.badges.upwork} />
-          </li>
-          <li>
-            <FiverrBadge label={HOME_PROOF_BAR.badges.fiverr} />
-          </li>
-        </ul>
+        {showBadges ? (
+          <ul className="flex flex-wrap items-center justify-center gap-3" aria-label="Marketplace profiles">
+            <li>
+              <UpworkTopRatedBadge label={HOME_PROOF_BAR.badges.upwork} />
+            </li>
+            <li>
+              <FiverrBadge label={HOME_PROOF_BAR.badges.fiverr} />
+            </li>
+          </ul>
+        ) : null}
       </div>
     </section>
   );

@@ -79,10 +79,13 @@ export const HOME_PRICING = {
 // can't be traced back to one of those sources.
 // ---------------------------------------------------------------------------
 
+// inbox-placement-test-result2.png: 3,907 of 3,975 received = 98.29%.
+// Shared with the founder page's stats strip, so the figure lives here once.
+export const INBOX_PLACEMENT_VALUE = "98.3%";
+
 /** The one metrics strip directly under the hero. */
 export const HOME_HERO_METRICS = [
-  // inbox-placement-test-result2.png: 3,907 of 3,975 received = 98.29%.
-  { value: "98.3%", label: "inbox placement" },
+  { value: INBOX_PLACEMENT_VALUE, label: "inbox placement" },
   // public/case-studies/campaign_results_clean.png: 42 leads marked positive, Oct 16 to Nov 27.
   { value: "42", label: "interested leads in 6 weeks" },
   // founder-stats.ts (verified Upwork profile).

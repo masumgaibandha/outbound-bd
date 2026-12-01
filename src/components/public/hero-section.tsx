@@ -15,14 +15,7 @@ import {
   STRATEGY_CALL_LABEL,
   STRATEGY_CALL_LINK_PROPS,
 } from "@/components/public/site-config";
-
-// Thin dividers between the metrics: a 2x2 grid on phones, one row from lg.
-const METRIC_DIVIDERS = [
-  "",
-  "border-l",
-  "border-t lg:border-t-0 lg:border-l",
-  "border-l border-t lg:border-t-0",
-] as const;
+import { StatsStrip } from "@/components/public/stats-strip";
 
 /**
  * Calm homepage hero: one message, one photo, one action. Plain canvas
@@ -92,21 +85,7 @@ export function HeroSection() {
           </figure>
         </div>
 
-        <dl className="border-hairline mt-14 grid grid-cols-2 border-y md:mt-16 lg:grid-cols-4">
-          {HOME_HERO_METRICS.map((metric, index) => (
-            // dt (label) first for correct dl semantics; flex-col-reverse
-            // shows the big number above it.
-            <div
-              key={metric.label}
-              className={`border-hairline flex flex-col-reverse justify-end px-4 py-6 sm:px-6 md:py-8 lg:px-8 ${METRIC_DIVIDERS[index] ?? ""}`}
-            >
-              <dt className="text-ink-muted mt-2 text-sm">{metric.label}</dt>
-              <dd className="font-heading stat-num text-ink text-3xl leading-none font-bold tracking-tight sm:text-4xl lg:text-5xl">
-                {metric.value}
-              </dd>
-            </div>
-          ))}
-        </dl>
+        <StatsStrip stats={HOME_HERO_METRICS} className="mt-14 md:mt-16" />
 
         <div className="mt-5">
           <MarketplaceProofLinks />
