@@ -161,6 +161,17 @@ export function MailIcon(props: IconProps) {
   );
 }
 
+/** Speech bubble for LinkedIn outreach (a generic icon, never the LinkedIn logo). */
+export function MessageIcon(props: IconProps) {
+  return (
+    <Base {...props}>
+      <path d="M5 5.5h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-8.5L6 20v-3.5H5a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1Z" />
+      <path d="M8.5 10h7" />
+      <path d="M8.5 13h4.5" />
+    </Base>
+  );
+}
+
 export function ArrowUpRightIcon(props: IconProps) {
   return (
     <Base {...props}>

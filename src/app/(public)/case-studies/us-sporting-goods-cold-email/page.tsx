@@ -7,6 +7,7 @@ import { CaseStudyScreenshots } from "@/components/public/case-study-screenshots
 import { Container } from "@/components/public/container";
 import { FinalCtaSection } from "@/components/public/final-cta-section";
 import { ArrowLeftIcon } from "@/components/public/icons";
+import { LinkedInResultCard } from "@/components/public/linkedin-result-card";
 import { DarkBandDivider, Section } from "@/components/public/section";
 import { SectionHeading } from "@/components/public/section-heading";
 import { publicEnv } from "@/lib/public-env";
@@ -67,25 +68,9 @@ function Tag({ children, className = "" }: { children: ReactNode; className?: st
   return <p className={`text-xs font-semibold tracking-[0.14em] uppercase ${className}`}>{children}</p>;
 }
 
-/** One LinkedIn funnel row: a bar sized relative to the connection requests sent. */
-function FunnelRow({ value, label, of }: { value: number; label: ReactNode; of: number }) {
-  const width = `${Math.max((value / of) * 100, 2)}%`;
-  return (
-    <div className="grid grid-cols-[1fr_auto] items-baseline gap-x-3">
-      <dt className="text-on-dark-muted text-sm">{label}</dt>
-      <dd className="font-heading stat-num text-on-dark text-3xl leading-none font-bold tracking-tight">
-        {value.toLocaleString("en-US")}
-      </dd>
-      <dd aria-hidden="true" className="bg-on-dark/10 col-span-2 mt-2.5 h-2 overflow-hidden rounded-full">
-        <div className="bg-action-dark h-full rounded-full" style={{ width }} />
-      </dd>
-    </div>
-  );
-}
-
 export default function UsSportingGoodsCaseStudyPage() {
   const { hero, snapshot, challenge, steps, results, finalCta } = CASE_STUDY;
-  const { campaign, fullProgram, linkedin } = results;
+  const { campaign, fullProgram } = results;
 
   return (
     <>
@@ -256,23 +241,7 @@ export default function UsSportingGoodsCaseStudyPage() {
 
           {/* LinkedIn */}
           <li data-reveal>
-            <article className={darkCard}>
-              <Tag className="text-on-dark-muted">{linkedin.tag}</Tag>
-              <p className="text-on-dark-muted mt-1.5 text-sm">{linkedin.period}</p>
-              <dl className="mt-7 space-y-6">
-                <FunnelRow value={linkedin.requests} of={linkedin.requests} label="Connection requests" />
-                <FunnelRow
-                  value={linkedin.accepted}
-                  of={linkedin.requests}
-                  label={
-                    <>
-                      Accepted <span className="text-on-dark font-semibold">({linkedin.acceptedRate})</span>
-                    </>
-                  }
-                />
-                <FunnelRow value={linkedin.leads} of={linkedin.requests} label="Leads" />
-              </dl>
-            </article>
+            <LinkedInResultCard />
           </li>
         </ul>
 

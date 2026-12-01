@@ -55,12 +55,13 @@ describe("sitemap", () => {
     expect(urls.filter((url) => url.includes("thank-you"))).toEqual([]);
   });
 
-  it("includes all four named service pages", () => {
+  it("includes every named service page", () => {
     for (const slug of [
       "cold-email-outreach",
       "lead-generation",
       "email-infrastructure",
       "email-deliverability",
+      "linkedin-outreach",
     ]) {
       expect(urls).toContain(`http://localhost:3000/services/${slug}`);
     }

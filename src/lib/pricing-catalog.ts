@@ -1,4 +1,4 @@
-import type { ServiceSlug } from "@/components/public/services-data";
+import type { ServicePricing, ServiceSlug } from "@/components/public/services-data";
 
 /**
  * Centralized, typed catalog of every priced offer Outbound BD sells. This
@@ -232,4 +232,22 @@ export function getCatalogContactHref(entry: CatalogEntry): string {
     plan: entry.id,
   });
   return `/contact?${params.toString()}`;
+}
+
+/**
+ * The pricing teaser line on each /services/[slug] page. Read from the plan
+ * catalog so prices never drift: "every-plan" services start at the lowest
+ * plan price; "linkedin-plans" names only the plans that list LinkedIn.
+ */
+export function getServicePricingLine(pricing: ServicePricing): string {
+  if (pricing === "every-plan") {
+    return `Included in every managed plan from ${getStartingMonthlyPriceLabel()} a month.`;
+  }
+  const plans = MANAGED_PLANS.filter(
+    (plan): plan is ManagedPlan & { monthlyPriceCents: number } =>
+      plan.monthlyPriceCents !== null && plan.features.some((feature) => /linkedin/i.test(feature)),
+  );
+  const names = plans.map((plan) => plan.name).join(" and ");
+  const from = Math.min(...plans.map((plan) => plan.monthlyPriceCents));
+  return `Included in the ${names} plans from ${formatPriceCents(from)} a month.`;
 }

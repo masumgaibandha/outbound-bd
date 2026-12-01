@@ -1,77 +1,70 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 
-import { ArrowRightIcon } from "@/components/public/icons";
 import { Container } from "@/components/public/container";
 import { FinalCtaSection } from "@/components/public/final-cta-section";
-import { SectionHeading } from "@/components/public/section-heading";
 import { Section } from "@/components/public/section";
+import { ServiceCard } from "@/components/public/service-card";
 import { SERVICES } from "@/components/public/services-data";
 
 export const metadata: Metadata = {
   title: "Services",
   description:
-    "Cold email outreach, lead generation, email infrastructure, and email deliverability, managed end to end for B2B revenue teams.",
+    "Cold email outreach, lead generation, email infrastructure, email deliverability, and LinkedIn outreach, managed end to end for B2B revenue teams.",
   alternates: { canonical: "/services" },
 };
+
+/**
+ * Bento: from lg the first two cards share a row, then three share the next.
+ * Below lg it's a plain two-column grid.
+ */
+const CARD_SPANS = ["lg:col-span-3", "lg:col-span-3", "lg:col-span-2", "lg:col-span-2", "lg:col-span-2"];
 
 export default function ServicesIndexPage() {
   return (
     <>
-      <section className="hero-wash relative border-b border-hairline">
-        <Container className="max-w-4xl pt-16 pb-16 text-center sm:pt-20 sm:pb-20">
-          <p className="text-ink-muted text-xs font-semibold tracking-[0.18em] uppercase">
+      {/* Compact hero on plain canvas, like /results. */}
+      <section>
+        <Container className="max-w-3xl pt-16 pb-10 text-center sm:pt-20 sm:pb-12">
+          <p className="text-ink-muted flex items-center justify-center gap-3 text-xs font-semibold tracking-[0.18em] uppercase">
+            <span aria-hidden="true" className="bg-action h-px w-8 shrink-0" />
             Services
           </p>
-          <h1 className="font-heading text-ink type-section mt-4 text-balance">
-            Everything cold email needs to work, run as one program
+          <h1 className="font-heading text-ink type-hero mt-6 text-balance">
+            Everything outbound needs to work, run as one program
           </h1>
-          <p className="text-ink-muted mx-auto mt-5 max-w-2xl text-lg leading-relaxed text-pretty">
-            Targeting, infrastructure, copy, and deliverability are usually
-            split across separate vendors or tools. We run them together, so
-            nothing falls through the cracks between strategy and send.
+          <p className="text-ink-muted mx-auto mt-6 max-w-2xl text-lg leading-relaxed text-pretty">
+            Targeting, infrastructure, copy, deliverability and LinkedIn, run together by one specialist, so
+            nothing falls through the cracks.
           </p>
         </Container>
       </section>
 
-      <Section tone="canvas" labelledBy="services-index-heading">
-        <SectionHeading
-          eyebrow="Our services"
-          title="Four disciplines, one specialist"
-          align="left"
-        />
-
-        <ul className="mt-10 grid gap-6 sm:grid-cols-2">
+      <Section tone="canvas" labelledBy="services-list-heading" paddingClassName="pt-6 pb-20 md:pt-8 md:pb-28">
+        <h2 id="services-list-heading" className="sr-only">
+          Our services
+        </h2>
+        <ul className="grid gap-6 md:grid-cols-2 lg:grid-cols-6">
           {SERVICES.map((service, index) => (
-            <li key={service.slug} data-reveal>
-              <Link
-                href={`/services/${service.slug}`}
-                className="card-interactive border-hairline bg-surface group flex h-full flex-col border p-8"
-              >
-                <span className="text-ink-muted font-heading block text-sm" aria-hidden="true">
-                  {String(index + 1).padStart(2, "0")}
-                </span>
-                <h2 className="font-heading text-ink mt-3 text-2xl tracking-tight">
-                  {service.navLabel}
-                </h2>
-                <p className="text-ink-muted mt-3 flex-1 leading-relaxed">
-                  {service.shortDescription}
-                </p>
-                <span className="text-action group-hover:text-action-hover mt-6 inline-flex items-center gap-2 text-sm font-medium">
-                  Learn more
-                  <ArrowRightIcon
-                    width={16}
-                    height={16}
-                    className="transition-transform duration-200 group-hover:translate-x-1"
-                  />
-                </span>
-              </Link>
+            <li
+              key={service.slug}
+              data-reveal
+              className={`${CARD_SPANS[index] ?? "lg:col-span-2"} ${
+                // Odd count: the last card spans both columns at md.
+                index === SERVICES.length - 1 && SERVICES.length % 2 === 1 ? "md:col-span-2" : ""
+              }`}
+            >
+              <ServiceCard service={service} number={index + 1} headingLevel="h3" />
             </li>
           ))}
         </ul>
       </Section>
 
-      <FinalCtaSection />
+      <FinalCtaSection
+        heading="Not sure which service you need?"
+        description="Tell us about your ICP and goals on a 30-minute call. We'll tell you honestly which channel fits."
+        showSecondary={false}
+        emphasis
+      />
     </>
   );
 }

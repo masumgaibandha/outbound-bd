@@ -28,10 +28,9 @@ export type FaqEntry = {
   link?: { href: string; label: string };
 };
 
-// Single source of truth for FAQ content. The homepage teaser and individual
-// service pages pull specific entries from here (via getFaqsByIds) rather
-// than hardcoding their own copies, so the same question never has two
-// different answers in different places on the site.
+// Single source of truth for FAQ content. Other pages pull entries from here
+// rather than hardcoding their own copies, so the same question never has
+// two different answers in different places on the site.
 export const FAQS: FaqEntry[] = [
   {
     id: "services-whats-included",
@@ -161,18 +160,6 @@ export const FAQS: FaqEntry[] = [
     link: { href: "/case-studies/us-sporting-goods-cold-email", label: "Read the full case study" },
   },
 ];
-
-export function getFaqsByIds(
-  ids: string[],
-): { question: string; answer: string }[] {
-  return ids.map((id) => {
-    const entry = FAQS.find((faq) => faq.id === id);
-    if (!entry) {
-      throw new Error(`Unknown FAQ id: ${id}`);
-    }
-    return { question: entry.question, answer: entry.answer };
-  });
-}
 
 export function getFaqsByCategory(category: FaqCategoryId): FaqEntry[] {
   return FAQS.filter((faq) => faq.category === category);

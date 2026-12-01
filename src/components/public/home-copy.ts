@@ -2,6 +2,7 @@ import type { ColdEmailTitledItem } from "@/components/cold-email/cold-email-cop
 import { US_SPORTING_GOODS_CASE_STUDY } from "@/components/public/case-studies-data";
 import { founderStats } from "@/components/public/founder-stats";
 import { RESULTS_FOOTNOTE, VIEW_SCREENSHOT_LABEL } from "@/components/public/result-cards-data";
+import { SERVICES } from "@/components/public/services-data";
 
 // Homepage-only copy. No em or en dashes anywhere (see
 // tests/lib/agency-copy-no-dashes.test.ts).
@@ -122,13 +123,16 @@ export const HOME_PROOF_BAR = {
   },
 } as const;
 
-/** One short, evidence-backed result line per service card, keyed by slug. */
-export const HOME_SERVICE_RESULTS: Record<string, string> = {
-  "cold-email-outreach": "42 interested leads in 6 weeks for a US sporting goods brand",
-  "lead-generation": "4,800 coaches reached in a single campaign",
-  "email-infrastructure": "42 of 42 warm-up emails landed in the inbox",
-  "email-deliverability": "98.29% inbox placement in a 3,975 email test",
-};
+/** The homepage grid shows the four cold email services; LinkedIn lives on /services. */
+export const HOME_SERVICES = SERVICES.filter((service) => service.channel === "email");
+
+/**
+ * One short, evidence-backed result line per homepage service card, keyed by
+ * slug. Read from services-data.ts so /services and the homepage never drift.
+ */
+export const HOME_SERVICE_RESULTS: Record<string, string> = Object.fromEntries(
+  HOME_SERVICES.map((service) => [service.slug, service.resultLine]),
+);
 
 export const HOME_RESULTS = {
   eyebrow: "Results",
