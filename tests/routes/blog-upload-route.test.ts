@@ -10,6 +10,13 @@ vi.mock("next/headers", () => ({ headers: headersMock }));
 const putMock = vi.hoisted(() => vi.fn());
 vi.mock("@vercel/blob", () => ({ put: putMock }));
 
+const oidcTokenMock = vi.hoisted(() => vi.fn());
+vi.mock("@vercel/oidc", () => ({ getVercelOidcToken: oidcTokenMock }));
+
+const BLOG_STORE_ID = "store_blogPublic123";
+// The PRIVATE payments store's token. Blog uploads must never use it.
+const PAYMENTS_TOKEN = "vercel_blob_rw_paymentsPrivate_secret";
+
 import { POST } from "@/app/admin/blog/upload/route";
 import { detectImageType } from "@/lib/blog/image-upload";
 import { RATE_LIMIT_COLLECTION } from "@/lib/masterclass/rate-limit";
@@ -29,7 +36,9 @@ beforeEach(async () => {
   await connection.connection.db?.collection(RATE_LIMIT_COLLECTION).deleteMany({});
   vi.unstubAllEnvs();
   stubAgencyAdminEnv();
-  vi.stubEnv("BLOB_READ_WRITE_TOKEN", "vercel_blob_rw_test");
+  vi.stubEnv("BLOG_BLOB_STORE_ID", BLOG_STORE_ID);
+  vi.stubEnv("BLOB_READ_WRITE_TOKEN", PAYMENTS_TOKEN);
+  oidcTokenMock.mockResolvedValue("oidc-token-from-request");
   putMock.mockResolvedValue({ url: "https://store.public.blob.vercel-storage.com/blog/chart-abc.png" });
 });
 
@@ -37,6 +46,7 @@ afterEach(() => {
   vi.unstubAllEnvs();
   headersMock.mockReset();
   putMock.mockReset();
+  oidcTokenMock.mockReset();
 });
 
 afterAll(async () => {
@@ -45,7 +55,7 @@ afterAll(async () => {
 });
 
 describe("POST /admin/blog/upload", () => {
-  it("uploads a PNG to Vercel Blob under blog/ and returns its URL", async () => {
+  it("uploads a PNG to the public blog store via OIDC under blog/ and returns its URL", async () => {
     mockAdminRequestHeaders(headersMock);
     const response = await POST(uploadRequest(new File([PNG_BYTES], "My Chart.png", { type: "image/png" })));
 
@@ -54,8 +64,35 @@ describe("POST /admin/blog/upload", () => {
     expect(putMock).toHaveBeenCalledWith(
       "blog/my-chart.png",
       expect.any(Buffer),
-      expect.objectContaining({ access: "public", addRandomSuffix: true, contentType: "image/png" }),
+      expect.objectContaining({
+        access: "public",
+        storeId: BLOG_STORE_ID,
+        oidcToken: "oidc-token-from-request",
+        addRandomSuffix: true,
+        contentType: "image/png",
+      }),
     );
+    const options = putMock.mock.calls[0][2];
+    expect(options).not.toHaveProperty("token");
+    expect(JSON.stringify(options)).not.toContain(PAYMENTS_TOKEN);
+  });
+
+  it("never falls back to the payments store's BLOB_READ_WRITE_TOKEN when no OIDC token is available", async () => {
+    oidcTokenMock.mockRejectedValue(new Error("The 'x-vercel-oidc-token' header is missing from the request."));
+    mockAdminRequestHeaders(headersMock);
+    const response = await POST(uploadRequest(new File([PNG_BYTES], "a.png")));
+
+    expect(response.status).toBe(503);
+    expect((await response.json()).error).toContain("VERCEL_OIDC_TOKEN");
+    expect(putMock).not.toHaveBeenCalled();
+  });
+
+  it("treats an empty OIDC token as missing", async () => {
+    oidcTokenMock.mockResolvedValue("  ");
+    mockAdminRequestHeaders(headersMock);
+    const response = await POST(uploadRequest(new File([PNG_BYTES], "a.png")));
+    expect(response.status).toBe(503);
+    expect(putMock).not.toHaveBeenCalled();
   });
 
   it("rejects an unauthenticated request with 401", async () => {
@@ -72,12 +109,13 @@ describe("POST /admin/blog/upload", () => {
     expect(putMock).not.toHaveBeenCalled();
   });
 
-  it("returns 503 naming the env var when Blob storage isn't configured", async () => {
-    vi.stubEnv("BLOB_READ_WRITE_TOKEN", "");
+  it("returns 503 naming BLOG_BLOB_STORE_ID when the blog store isn't configured, even with the payments token set", async () => {
+    vi.stubEnv("BLOG_BLOB_STORE_ID", "");
     mockAdminRequestHeaders(headersMock);
     const response = await POST(uploadRequest(new File([PNG_BYTES], "a.png")));
     expect(response.status).toBe(503);
-    expect((await response.json()).error).toContain("BLOB_READ_WRITE_TOKEN");
+    expect((await response.json()).error).toContain("BLOG_BLOB_STORE_ID");
+    expect(putMock).not.toHaveBeenCalled();
   });
 
   it("rejects an SVG or HTML file even when it claims to be a PNG", async () => {

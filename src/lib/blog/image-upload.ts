@@ -1,17 +1,63 @@
 import "server-only";
 
 import { put } from "@vercel/blob";
+import { getVercelOidcToken } from "@vercel/oidc";
 
 import { slugify } from "@/lib/blog/slug";
 import { ALLOWED_IMAGE_TYPES, MAX_IMAGE_BYTES } from "@/lib/blog/validation";
 
 /**
- * Blog image uploads (covers and in-body images) to Vercel Blob. Requires
- * `BLOB_READ_WRITE_TOKEN` (added automatically when a Blob store is
- * connected to the Vercel project; copy it into `.env.local` for local dev).
+ * Blog image uploads (covers and in-body images) go to their own PUBLIC
+ * Vercel Blob store, connected to the project with the env prefix
+ * `BLOG_BLOB`. Auth is Vercel OIDC scoped to that store's id
+ * (`BLOG_BLOB_STORE_ID`); there is no read-write token for it.
+ *
+ * NEVER let this fall back to `BLOB_READ_WRITE_TOKEN`: that token belongs
+ * to the separate PRIVATE payments store (masterclass payment proofs).
+ * `put()` silently falls back to it whenever it can't find an OIDC token
+ * (see `resolveBlobAuth` in @vercel/blob), so this module resolves the
+ * OIDC token itself, refuses to upload without one, and always passes
+ * both `oidcToken` and `storeId` explicitly. With both given, the SDK
+ * never reads `BLOB_READ_WRITE_TOKEN`.
+ *
+ * On Vercel the OIDC token comes from the request (`x-vercel-oidc-token`).
+ * Locally it is `VERCEL_OIDC_TOKEN` from `vercel env pull`, refreshed with
+ * the Vercel CLI login when it expires.
  */
 
 export type AllowedImageType = (typeof ALLOWED_IMAGE_TYPES)[number];
+
+/** Thrown before any upload is attempted when the blog store can't be reached safely. `message` is safe to show to staff. */
+export class BlogBlobNotConfiguredError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "BlogBlobNotConfiguredError";
+  }
+}
+
+export function getBlogBlobStoreId(): string | null {
+  const storeId = process.env.BLOG_BLOB_STORE_ID?.trim();
+  return storeId ? storeId : null;
+}
+
+async function requireBlogBlobAuth(): Promise<{ storeId: string; oidcToken: string }> {
+  const storeId = getBlogBlobStoreId();
+  if (!storeId) {
+    throw new BlogBlobNotConfiguredError("Image uploads aren't configured. Set BLOG_BLOB_STORE_ID.");
+  }
+  let oidcToken = "";
+  try {
+    oidcToken = (await getVercelOidcToken()).trim();
+  } catch {
+    oidcToken = "";
+  }
+  if (!oidcToken) {
+    throw new BlogBlobNotConfiguredError(
+      "Image uploads need a Vercel OIDC token. Locally, run `vercel env pull` to get VERCEL_OIDC_TOKEN.",
+    );
+  }
+  return { storeId, oidcToken };
+}
 
 const EXTENSIONS: Record<AllowedImageType, string> = {
   "image/jpeg": "jpg",
@@ -20,10 +66,6 @@ const EXTENSIONS: Record<AllowedImageType, string> = {
   "image/gif": "gif",
   "image/avif": "avif",
 };
-
-export function isBlobStorageConfigured(): boolean {
-  return Boolean(process.env.BLOB_READ_WRITE_TOKEN);
-}
 
 function startsWith(bytes: Uint8Array, signature: number[], offset = 0): boolean {
   return signature.every((byte, index) => bytes[offset + index] === byte);
@@ -61,11 +103,19 @@ export async function checkImageFile(file: File): Promise<ImageCheckResult> {
   return { ok: true, type, bytes };
 }
 
-/** Stores the image under `blog/` with a random suffix (never overwrites) and returns its public URL. */
+/**
+ * Stores the image in the public blog store under `blog/` with a random
+ * suffix (never overwrites) and returns its public URL. Throws
+ * `BlogBlobNotConfiguredError` before uploading anything if the store id or
+ * OIDC token is missing.
+ */
 export async function uploadBlogImage(fileName: string, type: AllowedImageType, bytes: Uint8Array): Promise<string> {
+  const { storeId, oidcToken } = await requireBlogBlobAuth();
   const baseName = slugify(fileName.replace(/\.[^.]*$/, "")) || "image";
   const blob = await put(`blog/${baseName}.${EXTENSIONS[type]}`, Buffer.from(bytes), {
     access: "public",
+    storeId,
+    oidcToken,
     addRandomSuffix: true,
     contentType: type,
     cacheControlMaxAge: 60 * 60 * 24 * 365,
