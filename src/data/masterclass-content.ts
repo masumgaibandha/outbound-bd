@@ -3,8 +3,9 @@ import inboxPlacementTestResult2 from "@/assets/results/inbox-placement-test-res
 import instantlyCampaignResult2 from "@/assets/results/instantly-campaign-result-2.png";
 import instantlyResult98 from "@/assets/results/instantly-result_98.png";
 import instantly20250805 from "@/assets/results/instantly_2025-08-05.png";
+import { founderStats, founderUpwork } from "@/components/public/founder-stats";
 import { classDates } from "@/lib/masterclass/constants";
-import { formatClassDatesBn } from "@/lib/masterclass/format";
+import { formatClassDatesBn, toBengaliDigits } from "@/lib/masterclass/format";
 import type {
   CurriculumDay,
   FaqItem,
@@ -42,6 +43,18 @@ export const header = {
   ctaLabel: "রেজিস্ট্রেশন করুন",
 } as const;
 
+/* Upwork figures come from founder-stats.ts (the site's single source of
+   truth), shown here in Bengali digits, so they are never re-typed. */
+function founderStatBn(label: (typeof founderStats)[number]["label"]): string {
+  const stat = founderStats.find((entry) => entry.label === label);
+  if (!stat) throw new Error(`Missing founder stat: ${label}`);
+  return toBengaliDigits(stat.value);
+}
+
+const upworkJobsBn = founderStatBn("Upwork jobs");
+const upworkHoursBn = founderStatBn("Upwork hours");
+const upworkJobSuccessBn = toBengaliDigits(founderUpwork.jobSuccess);
+
 export const hero = {
   eyebrow: "প্রথমবারের মতো ২ দিনের LIVE মাস্টারক্লাস",
   headline:
@@ -49,7 +62,7 @@ export const hero = {
   description:
     "১১ বছরের হাতে-কলমে কাজের বাস্তব অভিজ্ঞতা এবং আন্তর্জাতিক ক্লায়েন্টদের সঙ্গে কাজের বাস্তব workflow থেকে শিখুন B2B Lead Generation, prospect list building, cold email infrastructure ও campaign setup।",
   credibilityLine:
-    "Top Rated Upwork Freelancer • $100K+ Earnings • ২৪৪টি কাজ • ২২,৩০২+ ঘণ্টা",
+    `Top Rated Upwork Freelancer • $100K+ Earnings • ${upworkJobsBn}টি কাজ • ${upworkHoursBn} ঘণ্টা`,
   /* No embedded price — components append `formatBDT(resolvePriceBDT())` after this label, so the number is never re-typed here. */
   primaryCtaLabel: "এখনই ভর্তি হোন",
   secondaryCta: "কী কী শিখবেন দেখুন",
@@ -69,9 +82,9 @@ export const offerDetails: readonly OfferDetail[] = [
 export const trustMetrics: readonly TrustMetric[] = [
   { value: "Top Rated", label: "Upwork স্ট্যাটাস" },
   { value: "$100K+", label: "Upwork lifetime earnings" },
-  { value: "২৪৪+", label: "সম্পন্ন প্রজেক্ট" },
-  { value: "২২,৩০২+", label: "কাজের ঘণ্টা" },
-  { value: "৯১%", label: "Job Success Score" },
+  { value: `${upworkJobsBn}+`, label: "সম্পন্ন প্রজেক্ট" },
+  { value: upworkHoursBn, label: "কাজের ঘণ্টা" },
+  { value: upworkJobSuccessBn, label: "Job Success Score" },
 ];
 
 export const expectationStory = {
