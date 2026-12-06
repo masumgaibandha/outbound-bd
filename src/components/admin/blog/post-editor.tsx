@@ -1,7 +1,16 @@
 "use client";
 
 import Image from "next/image";
-import { useActionState, useDeferredValue, useRef, useState, useTransition, type ReactNode } from "react";
+import {
+  startTransition,
+  useActionState,
+  useDeferredValue,
+  useRef,
+  useState,
+  useTransition,
+  type FormEvent,
+  type ReactNode,
+} from "react";
 
 import { createCategoryAction, savePostAction } from "@/app/admin/blog/actions";
 import { DeletePostButton } from "@/components/admin/blog/delete-post-button";
@@ -72,8 +81,11 @@ export function PostEditor({ postId, initialValues, categories: initialCategorie
   const [body, setBody] = useState(initialValues.body);
   const [metaTitle, setMetaTitle] = useState(initialValues.metaTitle);
   const [ogImageUrl, setOgImageUrl] = useState(initialValues.ogImageUrl);
-  // Every field is controlled: React resets a form's uncontrolled fields
-  // after its action runs, which would undo edits when a save is rejected.
+  // Every field is controlled, and the form saves through `onSubmit`, not
+  // `<form action>`: after a successful `action`, React calls the native
+  // `form.reset()`, which puts each controlled `<select>` back on its first
+  // option ("Draft", "Choose a category") while React state keeps the saved
+  // value. The next save then sent those, so a published post went to draft.
   const [status, setStatus] = useState(initialValues.status);
   const [publishedOn, setPublishedOn] = useState(initialValues.publishedOn);
   const [coverImageAlt, setCoverImageAlt] = useState(initialValues.coverImageAlt);
@@ -143,6 +155,12 @@ export function PostEditor({ postId, initialValues, categories: initialCategorie
     });
   }
 
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const formData = new FormData(event.currentTarget);
+    startTransition(() => formAction(formData));
+  }
+
   const message = state.message || notice;
   const messageOk = state.message ? state.ok : true;
 
@@ -180,7 +198,7 @@ export function PostEditor({ postId, initialValues, categories: initialCategorie
         {postId ? <span className="ml-auto text-xs text-gray-500">Preview shows the last saved version.</span> : null}
       </div>
 
-      <form id="post-form" action={formAction} className="mt-6 space-y-8">
+      <form id="post-form" onSubmit={submit} className="mt-6 space-y-8">
         <div className="grid gap-4 lg:grid-cols-2">
           <Field label="Title" htmlFor="title">
             <input
