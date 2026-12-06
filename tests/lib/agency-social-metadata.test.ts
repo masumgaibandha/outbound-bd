@@ -122,6 +122,21 @@ describe("/blog keeps the default social image", () => {
   });
 });
 
+describe("case study share image", () => {
+  const CASE_STUDY_DIR = "src/app/(public)/case-studies/us-sporting-goods-cold-email";
+
+  it("is a 1200x630 card of its own, while the page keeps the 4:3 thumbnail", async () => {
+    const ogImage = path.resolve(CASE_STUDY_DIR, "opengraph-image.png");
+    const thumbnail = path.resolve("public/case-studies/case-study-thumbnail.png");
+    const og = await sharp(ogImage).metadata();
+    expect([og.width, og.height]).toEqual([1200, 630]);
+    const thumb = await sharp(thumbnail).metadata();
+    expect(thumb.width! / thumb.height!).toBeCloseTo(4 / 3);
+    expect(sha256(ogImage)).not.toBe(sha256(thumbnail));
+    expect(existsSync(path.resolve(CASE_STUDY_DIR, "opengraph-image.alt.txt"))).toBe(true);
+  });
+});
+
 describe("static social images stay small", () => {
   function findSocialImages(dir: string): string[] {
     return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {

@@ -12,10 +12,12 @@ import { DarkBandDivider, Section } from "@/components/public/section";
 import { SectionHeading } from "@/components/public/section-heading";
 import { publicEnv } from "@/lib/public-env";
 
-// The Open Graph image is the sibling opengraph-image.png (a copy of
-// public/case-studies/case-study-thumbnail.png): file-based metadata always
-// overrides `openGraph.images`, and without its own file this route would
-// inherit the (public) group's generic one.
+// The Open Graph image is the sibling opengraph-image.png: a 1200x630
+// version of public/case-studies/case-study-thumbnail.png (the 4:3 card
+// the page itself shows) with the same stats. Update both if the stats
+// change. File-based metadata always overrides `openGraph.images`, and
+// without its own file this route would inherit the (public) group's
+// generic one.
 export const metadata: Metadata = {
   title: CASE_STUDY.metaTitle,
   description: CASE_STUDY.metaDescription,
