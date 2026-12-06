@@ -50,6 +50,24 @@ describe("/admin/content", () => {
     expect(screen.getByText(/Last saved/)).toBeInTheDocument();
   });
 
+  it("lists every block with its own edit link and status", async () => {
+    await SiteContent.create({ key: "pricing", data: (await import("@/lib/site-content/pricing")).PRICING_DEFAULT, version: 1 });
+    render(await AdminContentPage());
+    const items = screen.getAllByRole("listitem");
+    expect(items.map((item) => within(item).getAllByRole("link")[0].textContent)).toEqual([
+      "Founder stats",
+      "Testimonials",
+      "Pricing",
+    ]);
+    for (const [index, key] of ["founder-stats", "testimonials", "pricing"].entries()) {
+      expect(within(items[index]).getByRole("link", { name: "Edit" })).toHaveAttribute("href", `/admin/content/${key}`);
+    }
+    expect(within(items[0]).getByText("Default")).toBeInTheDocument();
+    expect(within(items[1]).getByText("Default")).toBeInTheDocument();
+    expect(within(items[2]).getByText("Edited")).toBeInTheDocument();
+    expect(screen.getByText(/only added[ ]+or removed in code/)).toBeInTheDocument();
+  });
+
   it("flags saved values that no longer pass validation", async () => {
     await SiteContent.create({ key: "founder-stats", data: { upworkJobs: "lots" }, version: 2 });
     render(await AdminContentPage());

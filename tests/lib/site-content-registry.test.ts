@@ -1,3 +1,6 @@
+import { existsSync } from "node:fs";
+import path from "node:path";
+
 import { describe, expect, it } from "vitest";
 
 import { founderStats, founderUpwork } from "@/components/public/founder-stats";
@@ -74,5 +77,15 @@ describe("founder-stats block", () => {
     const rest: Partial<typeof FOUNDER_STATS_DEFAULT> = { ...FOUNDER_STATS_DEFAULT };
     delete rest.upworkHours;
     expect(founderStatsContentSchema.safeParse(rest).success).toBe(false);
+  });
+});
+
+describe("admin coverage", () => {
+  it("lists the editable blocks in index order", () => {
+    expect(SITE_CONTENT_KEYS).toEqual(["founder-stats", "testimonials", "pricing"]);
+  });
+
+  it.each(SITE_CONTENT_KEYS)("%s has its own /admin/content editor page", (key) => {
+    expect(existsSync(path.join(process.cwd(), "src/app/admin/content", key, "page.tsx"))).toBe(true);
   });
 });

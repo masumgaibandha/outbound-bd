@@ -34,6 +34,10 @@ export default async function AdminContentPage() {
         Edit figures and copy shown on the public site. A block marked Default shows the values built into the
         code; saving it here overrides them until you reset it.
       </p>
+      <p className="mt-1 max-w-2xl text-sm text-gray-600">
+        Which testimonials, plans and one-time services exist is fixed in code: each has a fixed id and is only added
+        or removed in code. Their wording and prices are edited here.
+      </p>
 
       <ul className="mt-6 divide-y divide-gray-200 rounded-lg border border-gray-200 bg-white">
         {views.map((view) => {

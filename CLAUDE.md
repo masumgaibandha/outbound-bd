@@ -66,6 +66,9 @@ outside that group:
   payments, revenue): dashboard, `leads`, `clients` (+ `clients/new` for a
   standalone "Add client" not linked to a lead), `payments`, each with a
   list/detail/CSV-export shape (see the note at the end of this section)
+- `src/app/admin/content` — the site content editors: an index plus one
+  page per block (`founder-stats`, `testimonials`, `pricing`) and the
+  shared Server Actions in `actions.ts` (see Site content below)
 - `src/app/sitemap.ts`, `src/app/robots.ts` — SEO metadata routes
 - `src/lib` — `env.ts` (validated `MONGODB_URI`), `public-env.ts` (validated
   `NEXT_PUBLIC_APP_URL`), `mongoose.ts` (connection singleton),
@@ -74,7 +77,16 @@ outside that group:
   models), `contact-prefill.ts` (pure function resolving `?service=&plan=`
   query params into form prefill values), `pricing-catalog.ts`
   (managed-plan/one-time-offer data, independent from a `Client`'s own
-  `plan`/pricing — see below), `normalize-website.ts`
+  `plan`/pricing — see below; its constants are now the TS defaults of the
+  `pricing` content block), `normalize-website.ts`
+- `src/lib/site-content` — the editable content store: `registry.ts` (one
+  entry per block: title, Zod schema, TS default, public paths to refresh),
+  `get-site-content.ts` (the cached, never-throwing reader pages use),
+  `repository.ts` (server-only reads/writes with version checks),
+  `admin.ts` (editor view: values, version, Default/Edited/invalid), and one
+  file per block (`founder-stats.ts`, `testimonials.ts`, `pricing.ts`)
+  holding its schema, default and read helpers; `models/site-content.ts` is
+  the Mongoose model
 - `src/lib/masterclass` — registration/payment/admin logic: `env.ts` (the
   registration gate and all masterclass env accessors), `validation.ts`
   (Zod schemas), `turnstile.ts`, `rate-limit.ts`, `registrations-repository.ts`
@@ -184,6 +196,46 @@ dashboard is careful to distinguish **collected** revenue (from actual
 recurring revenue, not cash in hand) — the two are never the same number and
 the UI labels them accordingly.
 
+**Site content (`/admin/content`).** Founder stats, testimonials and
+pricing are database content with a TS fallback. Each block is one
+`SiteContent` document (`{key, data, version}`); the TS files
+(`site-content/founder-stats.ts`, `site-content/testimonials.ts`,
+`pricing-catalog.ts`) hold the defaults. Pages read a block with
+`getSiteContent(key)`, which never throws: it returns the TS default when
+`MONGODB_URI` is unset, nothing is saved, the saved data fails the block's
+schema, the DB errors, or the read is slow (5s; 30s during `next build`).
+Reads are cached with `unstable_cache` under the tag `site-content:<key>`,
+so public pages stay static (`○`/`●`); a save or reset calls `updateTag`
+and `revalidatePath` for every path in the block's registry `paths`. If a
+new page shows a block, add its path there or it will show stale values.
+Saves carry the version the editor loaded, so a stale tab gets a conflict
+instead of overwriting someone else's save. Editors use the same agency
+admin Basic Auth, and every action calls `authorizeAgencyAdminAction()`
+first.
+
+- **Ids stay in code.** Which testimonials, plans and one-time services
+  exist, their ids, and (for pricing) their order, kind, related service,
+  category and unit are code-only. Staff edit wording and prices, and can
+  reorder or hide testimonials, but can't add or remove entries. Saved lists
+  are aligned with the code ids on read (unknown ids dropped, missing ids
+  filled from the default), so adding or removing an entry in code never
+  invalidates saved content. The plan comparison table
+  (`PLAN_COMPARISON_ROWS`) and `MANAGED_OUTREACH_INCLUSIONS` are not
+  editable. Pricing money is integer cents, as under Money above.
+- **Editing a TS default doesn't change a saved block.** Once a block has
+  been saved from `/admin/content`, the site shows the saved values; a
+  change to the TS file only shows after that block is reset to defaults.
+- **Pass live data, don't read the constants.** Public pages get the live
+  catalog with `resolvePricing(await getSiteContent("pricing"))` and pass
+  it to the `pricing-catalog.ts` helpers, which take plans/offers as a
+  parameter. Don't import `MANAGED_PLANS` etc. into a public page directly.
+  (The admin "Add client" form's suggested monthly price still comes from
+  the code constants.)
+- **Adding a block:** a `site-content/<key>.ts` with schema and default, a
+  registry entry, `getSiteContent` reads in the pages, a save action, and
+  an editor page at `src/app/admin/content/<key>/page.tsx` (a registry
+  test fails without it).
+
 ## Commands
 
 ```bash
@@ -200,6 +252,14 @@ holds the **production** connection string (pulled via `vercel env pull`),
 so every DB-backed test file imports `tests/helpers/mongodb-memory-server.ts`
 first to point at an isolated in-memory instance instead. See that file's
 own comment for why import order matters here.
+
+The same production connection string means **local dev reads and writes
+production content**: saving or resetting a block from `/admin/content`
+under `npm run dev` changes the live site's data, and a local
+`npm run build` bakes in the live saved content. The production
+deployment's cached pages only pick up a locally saved change on its next
+deploy or the next save/reset made from the production admin. To try an
+editor locally, point `MONGODB_URI` at a separate database first.
 
 ## Brand
 
