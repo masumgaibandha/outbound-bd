@@ -1,0 +1,59 @@
+import type { z } from "zod";
+
+import { FOUNDER_STATS_DEFAULT, founderStatsContentSchema } from "@/lib/site-content/founder-stats";
+
+/**
+ * Every content block staff can edit from `/admin/content`. Each entry
+ * names its Zod schema (checked on every save and every read), its TS
+ * default (shown whenever there is no saved document, or the saved one
+ * fails the schema, or the database can't be read), and the public pages
+ * that show it, which a save refreshes.
+ *
+ * Client-safe (no server imports). To add a block: add an entry here, read
+ * it with `getSiteContent()` in the pages listed in `paths`, and add an
+ * editor under `/admin/content/<key>`.
+ */
+export interface SiteContentEntry<S extends z.ZodType> {
+  title: string;
+  description: string;
+  schema: S;
+  defaults: z.infer<S>;
+  /** Public paths that show this block. Saving or resetting it revalidates each one. */
+  paths: readonly string[];
+}
+
+function defineEntry<S extends z.ZodType>(entry: SiteContentEntry<S>): SiteContentEntry<S> {
+  return entry;
+}
+
+export const SITE_CONTENT_REGISTRY = {
+  "founder-stats": defineEntry({
+    title: "Founder stats",
+    description:
+      "Upwork jobs, hours, Job Success and years of experience, shown in the hero trust lines, the Upwork badges, the founder pages and the masterclass page.",
+    schema: founderStatsContentSchema,
+    defaults: FOUNDER_STATS_DEFAULT,
+    paths: [
+      "/",
+      "/about",
+      "/about/founder",
+      "/agencies",
+      "/cold-email",
+      "/masterclass/lead-generation-cold-email",
+    ],
+  }),
+};
+
+export type SiteContentKey = keyof typeof SITE_CONTENT_REGISTRY;
+export type SiteContentData<K extends SiteContentKey> = z.infer<(typeof SITE_CONTENT_REGISTRY)[K]["schema"]>;
+
+export const SITE_CONTENT_KEYS = Object.keys(SITE_CONTENT_REGISTRY) as SiteContentKey[];
+
+export function isSiteContentKey(value: unknown): value is SiteContentKey {
+  return typeof value === "string" && Object.hasOwn(SITE_CONTENT_REGISTRY, value);
+}
+
+/** The cache tag for a block. Saving or resetting it calls `updateTag()` with this. */
+export function siteContentTag(key: SiteContentKey): string {
+  return `site-content:${key}`;
+}
