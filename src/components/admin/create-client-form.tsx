@@ -6,28 +6,22 @@ import { useRouter } from "next/navigation";
 import { createClientAction, type ClientActionResult } from "@/app/admin/clients/actions";
 import { CLIENT_PLAN_LABELS } from "@/lib/agency-admin/clients-labels";
 import { CLIENT_PLAN_VALUES, type ClientPlan } from "@/lib/agency-admin/clients-validation";
-import { MANAGED_PLANS, type ManagedPlanId } from "@/lib/pricing-catalog";
+import type { SuggestedMonthlyCents } from "@/lib/agency-admin/suggested-monthly-price";
 
 const initialState: ClientActionResult = { ok: true, message: "" };
 
-/** `LAUNCH`/`GROWTH`/`SCALE` map onto the published catalog price as a convenience DEFAULT for the monthly-amount field — the operator can still type any agreed price over it, since the actual client relationship may differ from the public rate card. `CUSTOM` has no catalog counterpart. */
-const CATALOG_PLAN_ID_BY_CLIENT_PLAN: Partial<Record<ClientPlan, ManagedPlanId>> = {
-  LAUNCH: "launch",
-  GROWTH: "growth",
-  SCALE: "scale",
-};
-
-function suggestedMonthlyDollars(plan: ClientPlan): string {
-  const catalogId = CATALOG_PLAN_ID_BY_CLIENT_PLAN[plan];
-  if (!catalogId) return "";
-  const catalogPlan = MANAGED_PLANS.find((entry) => entry.id === catalogId);
-  if (!catalogPlan || catalogPlan.monthlyPriceCents === null) return "";
-  return (catalogPlan.monthlyPriceCents / 100).toFixed(2);
+/** The suggested price is a convenience DEFAULT for the monthly-amount field — the operator can still type any agreed price over it, since the actual client relationship may differ from the public rate card. `CUSTOM` has no catalog counterpart. */
+function suggestedMonthlyDollars(plan: ClientPlan, suggested: SuggestedMonthlyCents): string {
+  const cents = suggested[plan];
+  if (cents === undefined) return "";
+  return (cents / 100).toFixed(2);
 }
 
 export interface CreateClientFormProps {
   /** `null` for the standalone "Add client" form; a lead id for the WON-lead conversion form. */
   sourceInquiryId: string | null;
+  /** Monthly price per plan from the live pricing content (see `suggestedMonthlyCentsByPlan`). */
+  suggestedMonthlyCents: SuggestedMonthlyCents;
   defaultName?: string;
   defaultCompany?: string;
   defaultEmail?: string;
@@ -38,6 +32,7 @@ export interface CreateClientFormProps {
 
 export function CreateClientForm({
   sourceInquiryId,
+  suggestedMonthlyCents,
   defaultName = "",
   defaultCompany = "",
   defaultEmail = "",
@@ -112,7 +107,9 @@ export function CreateClientForm({
           name="plan"
           required
           defaultValue=""
-          onChange={(event) => setMonthlyAmount(suggestedMonthlyDollars(event.target.value as ClientPlan))}
+          onChange={(event) =>
+            setMonthlyAmount(suggestedMonthlyDollars(event.target.value as ClientPlan, suggestedMonthlyCents))
+          }
           className="w-full rounded-md border border-gray-300 px-2 py-1.5 text-sm"
         >
           <option value="" disabled>

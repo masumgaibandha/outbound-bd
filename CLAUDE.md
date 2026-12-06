@@ -229,8 +229,9 @@ first.
   catalog with `resolvePricing(await getSiteContent("pricing"))` and pass
   it to the `pricing-catalog.ts` helpers, which take plans/offers as a
   parameter. Don't import `MANAGED_PLANS` etc. into a public page directly.
-  (The admin "Add client" form's suggested monthly price still comes from
-  the code constants.)
+  The admin "Add client" form does the same: `/admin/clients/new` and the
+  lead detail page pass `suggestedMonthlyCentsByPlan(managedPlans)`
+  (`src/lib/agency-admin/suggested-monthly-price.ts`) to the form.
 - **Adding a block:** a `site-content/<key>.ts` with schema and default, a
   registry entry, `getSiteContent` reads in the pages, a save action, and
   an editor page at `src/app/admin/content/<key>/page.tsx` (a registry

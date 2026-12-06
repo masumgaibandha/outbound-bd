@@ -17,6 +17,13 @@ vi.mock("next/navigation", async (importOriginal) => {
   return { ...actual, useRouter: () => ({ push: vi.fn() }) };
 });
 
+// The create form's suggested prices come from the pricing content block;
+// the TS default stands in for it here (unstable_cache needs a Next runtime).
+vi.mock("@/lib/site-content/get-site-content", async () => {
+  const { PRICING_DEFAULT } = await import("@/lib/site-content/pricing");
+  return { getSiteContent: vi.fn(async () => PRICING_DEFAULT) };
+});
+
 import { connectToDatabase } from "@/lib/mongoose";
 import { Client } from "@/lib/models/client";
 import { Inquiry } from "@/lib/models/inquiry";

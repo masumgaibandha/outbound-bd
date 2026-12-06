@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { CreateClientForm } from "@/components/admin/create-client-form";
+import type { SuggestedMonthlyCents } from "@/lib/agency-admin/suggested-monthly-price";
 import type { InquiryStatus } from "@/lib/models/inquiry";
 
 /**
@@ -21,6 +22,7 @@ export function ClientLinkOrCreateForm({
   defaultCompany,
   defaultEmail,
   defaultWebsite,
+  suggestedMonthlyCents,
 }: {
   leadId: string;
   leadStatus: InquiryStatus;
@@ -29,6 +31,7 @@ export function ClientLinkOrCreateForm({
   defaultCompany: string;
   defaultEmail: string;
   defaultWebsite: string;
+  suggestedMonthlyCents: SuggestedMonthlyCents;
 }) {
   if (existingClientId) {
     return (
@@ -49,6 +52,7 @@ export function ClientLinkOrCreateForm({
     <div className="mt-3">
       <CreateClientForm
         sourceInquiryId={leadId}
+        suggestedMonthlyCents={suggestedMonthlyCents}
         defaultName={defaultName}
         defaultCompany={defaultCompany}
         defaultEmail={defaultEmail}

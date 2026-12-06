@@ -18,7 +18,10 @@ import {
   teamSizeLabel,
 } from "@/lib/agency-admin/labels";
 import { findLeadById } from "@/lib/agency-admin/leads-repository";
+import { suggestedMonthlyCentsByPlan } from "@/lib/agency-admin/suggested-monthly-price";
 import { leadIdSchema } from "@/lib/agency-admin/validation";
+import { getSiteContent } from "@/lib/site-content/get-site-content";
+import { resolvePricing } from "@/lib/site-content/pricing";
 
 export const metadata: Metadata = {
   title: "Lead detail",
@@ -49,6 +52,7 @@ export default async function AdminLeadDetailPage({ params }: AdminLeadDetailPag
   if (!lead) notFound();
 
   const existingClient = await findClientBySourceInquiryId(idResult.data);
+  const { managedPlans } = resolvePricing(await getSiteContent("pricing"));
 
   const statusHistory = [...lead.statusHistory].reverse();
   const notes = [...lead.notes].reverse();
@@ -151,6 +155,7 @@ export default async function AdminLeadDetailPage({ params }: AdminLeadDetailPag
           defaultCompany={lead.company ?? ""}
           defaultEmail={lead.email}
           defaultWebsite={lead.website}
+          suggestedMonthlyCents={suggestedMonthlyCentsByPlan(managedPlans)}
         />
       </section>
 
