@@ -110,3 +110,32 @@ describe("agency metadata canonical origin", () => {
     vi.unstubAllEnvs();
   });
 });
+
+describe("/blog keeps the default social image", () => {
+  // blog/page.tsx sets its own `openGraph`, which replaces the (public)
+  // group's file-based image, so the segment needs its own copy.
+  it("has a byte-identical copy of the agency default next to its page", () => {
+    const blogImage = path.resolve("src/app/(public)/blog/opengraph-image.png");
+    expect(existsSync(blogImage)).toBe(true);
+    expect(sha256(blogImage)).toBe(sha256(AGENCY_OG_IMAGE));
+    expect(existsSync(path.resolve("src/app/(public)/blog/opengraph-image.alt.txt"))).toBe(true);
+  });
+});
+
+describe("static social images stay small", () => {
+  function findSocialImages(dir: string): string[] {
+    return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) return findSocialImages(full);
+      return /^(opengraph|twitter)-image\.(png|jpe?g)$/.test(entry.name) ? [full] : [];
+    });
+  }
+
+  it("keeps every opengraph/twitter image file under 300 KB", () => {
+    const images = findSocialImages(path.resolve("src/app"));
+    expect(images.length).toBeGreaterThan(0);
+    for (const image of images) {
+      expect(readFileSync(image).byteLength, image).toBeLessThanOrEqual(300 * 1024);
+    }
+  });
+});
