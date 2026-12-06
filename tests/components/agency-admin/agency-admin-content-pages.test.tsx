@@ -1,0 +1,89 @@
+// @vitest-environment jsdom
+// Must be the first import — points MONGODB_URI at an isolated in-memory
+// instance. Auth is enforced by the shared `/admin` layout.
+import { mongod } from "../../helpers/mongodb-memory-server";
+
+import { render, screen, within } from "@testing-library/react";
+import mongoose from "mongoose";
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+
+// The editor imports the Server Actions module, which imports next/cache.
+vi.mock("next/cache", () => ({ revalidatePath: vi.fn(), updateTag: vi.fn(), unstable_cache: vi.fn() }));
+
+import FounderStatsContentPage from "@/app/admin/content/founder-stats/page";
+import AdminContentPage from "@/app/admin/content/page";
+import { SiteContent } from "@/lib/models/site-content";
+import { connectToDatabase } from "@/lib/mongoose";
+import { FOUNDER_STATS_DEFAULT } from "@/lib/site-content/founder-stats";
+
+const EDITED = { ...FOUNDER_STATS_DEFAULT, upworkJobs: "301", upworkJobSuccess: "99%" };
+
+beforeAll(async () => {
+  await connectToDatabase();
+  await SiteContent.init();
+});
+
+afterEach(async () => {
+  await SiteContent.deleteMany({});
+});
+
+afterAll(async () => {
+  await mongoose.disconnect();
+  await mongod.stop();
+});
+
+describe("/admin/content", () => {
+  it("lists the founder stats block as Default when nothing is saved", async () => {
+    render(await AdminContentPage());
+    const item = screen.getByRole("listitem");
+    expect(within(item).getByRole("link", { name: "Founder stats" }).getAttribute("href")).toBe("/admin/content/founder-stats");
+    expect(within(item).getByText("Default")).toBeInTheDocument();
+    expect(within(item).queryByText(/Last saved/)).not.toBeInTheDocument();
+  });
+
+  it("marks a saved block as Edited with its save time", async () => {
+    await SiteContent.create({ key: "founder-stats", data: EDITED, version: 3 });
+    render(await AdminContentPage());
+    expect(screen.getByText("Edited")).toBeInTheDocument();
+    expect(screen.getByText(/Last saved/)).toBeInTheDocument();
+  });
+
+  it("flags saved values that no longer pass validation", async () => {
+    await SiteContent.create({ key: "founder-stats", data: { upworkJobs: "lots" }, version: 2 });
+    render(await AdminContentPage());
+    expect(screen.getByText("Saved values invalid")).toBeInTheDocument();
+  });
+});
+
+describe("/admin/content/founder-stats", () => {
+  it("shows the defaults, version 0, and no Reset when nothing is saved", async () => {
+    render(await FounderStatsContentPage());
+    expect(screen.getByLabelText("Upwork jobs")).toHaveValue(FOUNDER_STATS_DEFAULT.upworkJobs);
+    expect(screen.getByLabelText("Upwork Job Success")).toHaveValue(FOUNDER_STATS_DEFAULT.upworkJobSuccess);
+    expect(document.querySelector('input[name="version"]')).toHaveValue("0");
+    expect(screen.getByRole("button", { name: "Reset to default" })).toBeDisabled();
+    expect(screen.getByText("Showing defaults")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "/" })).toHaveAttribute("target", "_blank");
+    expect(screen.getByRole("link", { name: "/masterclass/lead-generation-cold-email" })).toBeInTheDocument();
+  });
+
+  it("loads the saved values and version, with the default shown as a hint", async () => {
+    await SiteContent.create({ key: "founder-stats", data: EDITED, version: 4 });
+    render(await FounderStatsContentPage());
+    expect(screen.getByLabelText("Upwork jobs")).toHaveValue("301");
+    expect(screen.getByText(/Default: 276/)).toBeInTheDocument();
+    expect(document.querySelector('input[name="version"]')).toHaveValue("4");
+    expect(screen.getByRole("button", { name: "Reset to default" })).toBeEnabled();
+    expect(screen.getByText("Saved version 4")).toBeInTheDocument();
+    expect(screen.getByText(/Top Rated on Upwork · 99% Job Success · 301 jobs/)).toBeInTheDocument();
+  });
+
+  it("warns when the saved values are invalid and edits from the defaults at that version", async () => {
+    await SiteContent.create({ key: "founder-stats", data: { upworkJobs: "lots" }, version: 2 });
+    render(await FounderStatsContentPage());
+    expect(screen.getByRole("alert")).toHaveTextContent(/no longer pass validation/);
+    expect(screen.getByLabelText("Upwork jobs")).toHaveValue(FOUNDER_STATS_DEFAULT.upworkJobs);
+    expect(document.querySelector('input[name="version"]')).toHaveValue("2");
+    expect(screen.getByRole("button", { name: "Reset to default" })).toBeEnabled();
+  });
+});
