@@ -53,10 +53,14 @@ const initialState = { ok: true, message: "" };
 
 const inputClass = "w-full rounded-md border border-gray-300 bg-white px-2 py-1.5 text-sm";
 
-/** Uploads one image through `/admin/blog/upload` and returns its public URL. */
-async function uploadImage(file: File): Promise<string> {
+/**
+ * Uploads one image through `/admin/blog/upload` and returns its public URL.
+ * The server resizes and compresses covers and OG images (`purpose`).
+ */
+async function uploadImage(file: File, purpose: "cover" | "body" | "og"): Promise<string> {
   const formData = new FormData();
   formData.set("file", file);
+  formData.set("purpose", purpose);
   const response = await fetch("/admin/blog/upload", { method: "POST", body: formData });
   const data = (await response.json().catch(() => ({}))) as { url?: string; error?: string };
   if (!response.ok || !data.url) throw new Error(data.error ?? "Upload failed.");
@@ -107,7 +111,7 @@ export function PostEditor({ postId, initialValues, categories: initialCategorie
     setUploading(target);
     setUploadMessage("");
     try {
-      const url = await uploadImage(file);
+      const url = await uploadImage(file, target);
       if (target === "cover") setCoverImageUrl(url);
       if (target === "og") setOgImageUrl(url);
       if (target === "body") insertIntoBody(`![${altFromFileName(file.name)}](${url})`);
@@ -429,7 +433,7 @@ export function PostEditor({ postId, initialValues, categories: initialCategorie
                 className={inputClass}
               />
             </Field>
-            <Field label="OG image URL" htmlFor="ogImageUrl" hint="Defaults to the cover image.">
+            <Field label="OG image URL" htmlFor="ogImageUrl" hint="Defaults to the cover image. Uploads are cropped to 1200x630.">
               <div className="flex gap-2">
                 <input
                   id="ogImageUrl"
