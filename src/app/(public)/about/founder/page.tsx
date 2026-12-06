@@ -15,6 +15,7 @@ import {
   FOUNDER_TECHNICAL,
 } from "@/components/public/founder-page-copy";
 import { FounderSection } from "@/components/public/founder-section";
+import { UPWORK_JOB_SUCCESS_LABEL } from "@/components/public/founder-stats";
 import { ArrowRightIcon, ArrowUpRightIcon, UsersIcon } from "@/components/public/icons";
 import { MarketplaceLogo } from "@/components/public/marketplace-links";
 import { ProofBarSection } from "@/components/public/proof-bar-section";
@@ -27,7 +28,7 @@ import { getFeaturedTestimonials } from "@/components/public/testimonials-sectio
 export const metadata: Metadata = {
   title: "About the Founder",
   description:
-    "Abdullah Al Masum, founder of Outbound BD: 10+ years in B2B lead generation and cold email outreach, Top Rated on Upwork and Fiverr, based in Bangladesh and working with clients worldwide.",
+    `Abdullah Al Masum, founder of Outbound BD: 10+ years in B2B lead generation and cold email outreach, Top Rated on Upwork (${UPWORK_JOB_SUCCESS_LABEL}) and Fiverr, based in Bangladesh and working with clients worldwide.`,
   alternates: { canonical: "/about/founder" },
 };
 

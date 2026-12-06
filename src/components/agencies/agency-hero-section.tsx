@@ -5,7 +5,7 @@ import { HERO_ID } from "@/components/agencies/agency-anchors";
 import { AgencyBookACallButton } from "@/components/agencies/agency-book-a-call-button";
 import { AgencyScrollToFormLink } from "@/components/agencies/agency-scroll-to-form-link";
 import { Container } from "@/components/public/container";
-import { founderStats } from "@/components/public/founder-stats";
+import { founderStats, UPWORK_JOB_SUCCESS_LABEL } from "@/components/public/founder-stats";
 import { CheckIcon } from "@/components/public/icons";
 
 function statValue(label: string): string {
@@ -103,7 +103,7 @@ export function AgencyHeroSection({
             </div>
 
             <p className="text-ink-muted mt-6 text-sm">
-              Top Rated on Upwork · {jobs} jobs · {hours} hours · {years} years
+              Top Rated on Upwork · {UPWORK_JOB_SUCCESS_LABEL} · {jobs} jobs · {hours} hours · {years} years
             </p>
           </div>
 

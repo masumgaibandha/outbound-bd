@@ -1,4 +1,4 @@
-import { founderStats } from "@/components/public/founder-stats";
+import { founderStats, UPWORK_JOB_SUCCESS_LABEL } from "@/components/public/founder-stats";
 import { INBOX_PLACEMENT_VALUE } from "@/components/public/home-copy";
 import {
   FIVERR_PROFILE_URL,
@@ -17,7 +17,7 @@ export const FOUNDER_STORY = {
   paragraphs: [
     "I have spent more than ten years in B2B lead generation and cold email outreach: prospect research, email infrastructure, deliverability, copywriting, campaign management and reply handling. Outbound BD runs all of it as one connected program, not pieces handed off to separate freelancers or tools.",
     "I also spent 15+ years managing education programs with international organizations, including Plan International and RTI International. That work taught me to plan carefully, measure everything and report honestly. I run every client campaign the same way.",
-    "I am Top Rated on Upwork and Fiverr, so my track record and client reviews are public and easy to check.",
+    `I am Top Rated on Upwork (${UPWORK_JOB_SUCCESS_LABEL}) and Fiverr, so my track record and client reviews are public and easy to check.`,
     "I work from Bangladesh with clients in the US, UK, Europe and Australia. Calls are scheduled in your time zone, not mine.",
   ],
 } as const;
@@ -80,7 +80,7 @@ export const FOUNDER_PROFILES = {
     {
       platform: "Upwork",
       href: UPWORK_PROFILE_URL,
-      body: "Top Rated profile with job history and client reviews.",
+      body: `Top Rated profile with ${UPWORK_JOB_SUCCESS_LABEL}, job history and client reviews.`,
     },
     {
       platform: "Fiverr",

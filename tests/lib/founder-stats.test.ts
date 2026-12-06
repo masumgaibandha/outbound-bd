@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { founderStats } from "@/components/public/founder-stats";
+import { founderStats, founderUpwork, UPWORK_JOB_SUCCESS_LABEL } from "@/components/public/founder-stats";
 
 describe("founderStats (centralized founder-credibility data)", () => {
   it("is defined in exactly one place and reflects the verified Upwork figures", () => {
@@ -19,6 +19,11 @@ describe("founderStats (centralized founder-credibility data)", () => {
     expect(rendered).not.toContain("$150k");
     expect(rendered).not.toContain("awaiting confirmation");
     expect(rendered).not.toContain("pending");
+  });
+
+  it("keeps Job Success out of the stats strips and shows the verified 100%", () => {
+    expect(founderUpwork.jobSuccess).toBe("100%");
+    expect(UPWORK_JOB_SUCCESS_LABEL).toBe("100% Job Success");
   });
 
   it("does not show the Job Success Score (91%) unless explicitly requested", () => {

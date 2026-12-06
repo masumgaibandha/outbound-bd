@@ -2,7 +2,7 @@ import Image from "next/image";
 import type { CSSProperties } from "react";
 
 import { HOME_PROOF_BAR } from "@/components/public/home-copy";
-import { FiverrBadge, UpworkTopRatedBadge } from "@/components/public/marketplace-links";
+import { FiverrBadge, UpworkJobSuccessBadge, UpworkTopRatedBadge } from "@/components/public/marketplace-links";
 
 type Tool = (typeof HOME_PROOF_BAR.tools)[number];
 
@@ -109,6 +109,9 @@ export function ProofBarSection({ showBadges = true }: { showBadges?: boolean })
           <ul className="flex flex-wrap items-center justify-center gap-3" aria-label="Marketplace profiles">
             <li>
               <UpworkTopRatedBadge label={HOME_PROOF_BAR.badges.upwork} />
+            </li>
+            <li>
+              <UpworkJobSuccessBadge label={HOME_PROOF_BAR.badges.upworkJobSuccess} />
             </li>
             <li>
               <FiverrBadge label={HOME_PROOF_BAR.badges.fiverr} />

@@ -1,5 +1,6 @@
 import Image from "next/image";
 
+import { UPWORK_JOB_SUCCESS_LABEL } from "@/components/public/founder-stats";
 import { ArrowUpRightIcon } from "@/components/public/icons";
 import {
   EXTERNAL_LINK_PROPS,
@@ -102,6 +103,21 @@ export function UpworkTopRatedBadge({
 }
 
 /**
+ * "100% Job Success": shown next to the Top Rated badge in the exact same
+ * pill style (our terracotta, white text, white Upwork logo), linking to
+ * the same profile so the figure is checkable. Never Upwork green.
+ */
+export function UpworkJobSuccessBadge({
+  label = UPWORK_JOB_SUCCESS_LABEL,
+  surface = "light",
+}: {
+  label?: string;
+  surface?: Surface;
+}) {
+  return <UpworkTopRatedBadge label={label} surface={surface} />;
+}
+
+/**
  * Fiverr: an outline pill. Light sections: 1px Ink border, Ink text, black
  * logo; on hover it fills Ink with white text and the white logo. Dark
  * sections: the inverse (light border and white logo, filling light on
@@ -126,8 +142,8 @@ export function FiverrBadge({ label = "Fiverr", surface = "light" }: { label?: s
 /**
  * Links out to the founder's own public marketplace profile so the stats
  * next to it are independently checkable: a citation, not a partnership
- * or endorsement. Never pair this with earnings or Job Success Score; see
- * founder-stats.ts for why those are excluded. Used on light sections only,
+ * or endorsement. Never pair this with earnings; see founder-stats.ts for
+ * why that is excluded (Job Success is shown via UpworkJobSuccessBadge). Used on light sections only,
  * so the icon is the black logo.
  */
 function MarketplaceProofLink({ platform, className = "" }: { platform: Marketplace; className?: string }) {

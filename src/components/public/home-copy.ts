@@ -1,6 +1,6 @@
 import type { ColdEmailTitledItem } from "@/components/cold-email/cold-email-copy";
 import { US_SPORTING_GOODS_CASE_STUDY } from "@/components/public/case-studies-data";
-import { founderStats } from "@/components/public/founder-stats";
+import { founderStats, UPWORK_JOB_SUCCESS_LABEL } from "@/components/public/founder-stats";
 import { RESULTS_FOOTNOTE, VIEW_SCREENSHOT_LABEL } from "@/components/public/result-cards-data";
 import { SERVICES } from "@/components/public/services-data";
 
@@ -19,7 +19,7 @@ export const HOME_HERO = {
   subtext:
     "I build and run your full outbound system: inboxes, verified leads, copy and reply handling. All tools included.",
   // Numbers come from founder-stats.ts, never restated here.
-  trustLine: `Top Rated on Upwork · ${founderStat("Upwork jobs")} jobs · ${founderStat("Years of outreach experience")} years in cold outreach`,
+  trustLine: `Top Rated on Upwork · ${UPWORK_JOB_SUCCESS_LABEL} · ${founderStat("Upwork jobs")} jobs · ${founderStat("Years of outreach experience")} years in cold outreach`,
   photoCaption: "Abdullah Al Masum, Founder",
 } as const;
 
@@ -122,6 +122,7 @@ export const HOME_PROOF_BAR = {
   ],
   badges: {
     upwork: "Top Rated on Upwork",
+    upworkJobSuccess: UPWORK_JOB_SUCCESS_LABEL,
     fiverr: "Fiverr",
   },
 } as const;

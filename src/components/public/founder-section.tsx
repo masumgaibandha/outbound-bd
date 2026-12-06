@@ -2,7 +2,7 @@ import Image from "next/image";
 
 import founderAbout from "../../../public/images/founder/founder-about.png";
 import { Container } from "@/components/public/container";
-import { UpworkTopRatedBadge } from "@/components/public/marketplace-links";
+import { UpworkJobSuccessBadge, UpworkTopRatedBadge } from "@/components/public/marketplace-links";
 
 /**
  * /about/founder hero: the wide founder-about photo first. From xl up
@@ -27,8 +27,9 @@ export function FounderSection() {
               Founder, Outbound BD, based in Bangladesh, serving B2B clients
               globally
             </p>
-            <div className="mt-4">
+            <div className="mt-4 flex flex-wrap gap-2">
               <UpworkTopRatedBadge />
+              <UpworkJobSuccessBadge />
             </div>
           </div>
 

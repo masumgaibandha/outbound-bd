@@ -16,14 +16,25 @@
  *   the profile, so one can't be verified. Do not add a number, and do not
  *   show placeholder/"awaiting confirmation" text to visitors — just omit
  *   the stat entirely until the founder supplies a real, confirmed figure.
- * - Job Success Score (91%): visible on the profile but intentionally
- *   excluded per instruction — add it back only if explicitly requested.
+ *
+ * Job Success Score: excluded while it was 91%; added on 2026-12-06 at the
+ * founder's explicit request once the profile reached 100%. It lives in
+ * `founderUpwork` below, not in `founderStats`, so the stats strips keep
+ * their existing figures; it is shown next to every "Top Rated on Upwork".
  */
 export const founderStats = [
   { value: "10+", label: "Years of outreach experience" },
   { value: "276", label: "Upwork jobs" },
   { value: "22,000+", label: "Upwork hours" },
 ] as const;
+
+/** Upwork profile facts shown beside the Top Rated badge, not in the stats strips. */
+export const founderUpwork = {
+  jobSuccess: "100%",
+} as const;
+
+/** "100% Job Success": the label shown next to every "Top Rated on Upwork". */
+export const UPWORK_JOB_SUCCESS_LABEL = `${founderUpwork.jobSuccess} Job Success`;
 
 export const founderStatsQualifier =
   "Figures are from the founder's individual Upwork track record, verified against the live profile.";
