@@ -10,6 +10,7 @@ import { AgencyProofSection } from "@/components/agencies/agency-proof-section";
 import { AgencyStickyCta } from "@/components/agencies/agency-sticky-cta";
 import { Section } from "@/components/public/section";
 import { SectionHeading } from "@/components/public/section-heading";
+import { getSiteContent } from "@/lib/site-content/get-site-content";
 
 export const metadata: Metadata = {
   title: "White-Label Cold Email for Agencies",
@@ -18,10 +19,12 @@ export const metadata: Metadata = {
   alternates: { canonical: "/agencies" },
 };
 
-export default function AgenciesLandingPage() {
+export default async function AgenciesLandingPage() {
+  const stats = await getSiteContent("founder-stats");
+
   return (
     <>
-      <AgencyHeroSection />
+      <AgencyHeroSection stats={stats} />
       <AgencyMathSection />
 
       {/* scroll-mt clears the sticky AgenciesHeader (h-16 / md:h-20). */}

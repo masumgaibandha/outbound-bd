@@ -1,32 +1,33 @@
-import { founderStats, UPWORK_JOB_SUCCESS_LABEL } from "@/components/public/founder-stats";
 import { INBOX_PLACEMENT_VALUE } from "@/components/public/home-copy";
 import {
   FIVERR_PROFILE_URL,
   LINKEDIN_PROFILE_URL,
   UPWORK_PROFILE_URL,
 } from "@/components/public/site-config";
+import { type FounderStatsContent, founderStatsList, upworkJobSuccessLabel } from "@/lib/site-content/founder-stats";
 
 // /about/founder copy, first person. No em or en dashes anywhere (see
 // tests/lib/agency-copy-no-dashes.test.ts). Numbers are never typed here:
-// they come from founder-stats.ts (verified Upwork profile) and home-copy.ts
-// (evidence screenshots).
+// they come from the founder-stats block (verified Upwork profile; TS
+// default in founder-stats.ts) and home-copy.ts (evidence screenshots).
 
-export const FOUNDER_STORY = {
-  eyebrow: "My story",
-  heading: "Over a decade in cold outreach",
-  paragraphs: [
-    "I have spent more than ten years in B2B lead generation and cold email outreach: prospect research, email infrastructure, deliverability, copywriting, campaign management and reply handling. Outbound BD runs all of it as one connected program, not pieces handed off to separate freelancers or tools.",
-    "I also spent 15+ years managing education programs with international organizations, including Plan International and RTI International. That work taught me to plan carefully, measure everything and report honestly. I run every client campaign the same way.",
-    `I am Top Rated on Upwork (${UPWORK_JOB_SUCCESS_LABEL}) and Fiverr, so my track record and client reviews are public and easy to check.`,
-    "I work from Bangladesh with clients in the US, UK, Europe and Australia. Calls are scheduled in your time zone, not mine.",
-  ],
-} as const;
+export function founderStory(stats: FounderStatsContent) {
+  return {
+    eyebrow: "My story",
+    heading: "Over a decade in cold outreach",
+    paragraphs: [
+      "I have spent more than ten years in B2B lead generation and cold email outreach: prospect research, email infrastructure, deliverability, copywriting, campaign management and reply handling. Outbound BD runs all of it as one connected program, not pieces handed off to separate freelancers or tools.",
+      "I also spent 15+ years managing education programs with international organizations, including Plan International and RTI International. That work taught me to plan carefully, measure everything and report honestly. I run every client campaign the same way.",
+      `I am Top Rated on Upwork (${upworkJobSuccessLabel(stats)}) and Fiverr, so my track record and client reviews are public and easy to check.`,
+      "I work from Bangladesh with clients in the US, UK, Europe and Australia. Calls are scheduled in your time zone, not mine.",
+    ],
+  } as const;
+}
 
 /** Founder stats strip: the three verified Upwork figures plus inbox placement. */
-export const FOUNDER_PAGE_STATS = [
-  ...founderStats,
-  { value: INBOX_PLACEMENT_VALUE, label: "Inbox placement" },
-] as const;
+export function founderPageStats(stats: FounderStatsContent) {
+  return [...founderStatsList(stats), { value: INBOX_PLACEMENT_VALUE, label: "Inbox placement" }] as const;
+}
 
 export const FOUNDER_HOW_I_WORK = {
   eyebrow: "How I work",
@@ -68,25 +69,27 @@ export const FOUNDER_PROOF = {
   testimonialsLabel: "Read all testimonials",
 } as const;
 
-export const FOUNDER_PROFILES = {
-  eyebrow: "Profiles",
-  heading: "Check my work for yourself",
-  items: [
-    {
-      platform: "LinkedIn",
-      href: LINKEDIN_PROFILE_URL,
-      body: "My professional background and a direct way to reach me.",
-    },
-    {
-      platform: "Upwork",
-      href: UPWORK_PROFILE_URL,
-      body: `Top Rated profile with ${UPWORK_JOB_SUCCESS_LABEL}, job history and client reviews.`,
-    },
-    {
-      platform: "Fiverr",
-      href: FIVERR_PROFILE_URL,
-      body: "Top Rated seller profile with client reviews.",
-    },
-  ],
-  linkLabel: "View profile",
-} as const;
+export function founderProfiles(stats: FounderStatsContent) {
+  return {
+    eyebrow: "Profiles",
+    heading: "Check my work for yourself",
+    items: [
+      {
+        platform: "LinkedIn",
+        href: LINKEDIN_PROFILE_URL,
+        body: "My professional background and a direct way to reach me.",
+      },
+      {
+        platform: "Upwork",
+        href: UPWORK_PROFILE_URL,
+        body: `Top Rated profile with ${upworkJobSuccessLabel(stats)}, job history and client reviews.`,
+      },
+      {
+        platform: "Fiverr",
+        href: FIVERR_PROFILE_URL,
+        body: "Top Rated seller profile with client reviews.",
+      },
+    ],
+    linkLabel: "View profile",
+  } as const;
+}

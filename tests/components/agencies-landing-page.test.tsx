@@ -103,8 +103,8 @@ describe("/agencies math section", () => {
     }
   });
 
-  it("renders the catalog-derived figures on the page", () => {
-    render(<AgenciesLandingPage />);
+  it("renders the catalog-derived figures on the page", async () => {
+    render(await AgenciesLandingPage());
     const lowest = lowestCatalogMonthlyCents();
     const figures = screen.getAllByTestId("agency-math-figure").map((el) => el.textContent);
 
@@ -157,8 +157,8 @@ describe("/agencies Book a call button", () => {
 });
 
 describe("/agencies page structure", () => {
-  it("wraps the lead form in the #get-details section", () => {
-    const { container } = render(<AgenciesLandingPage />);
+  it("wraps the lead form in the #get-details section", async () => {
+    const { container } = render(await AgenciesLandingPage());
     const section = container.querySelector(`section#${GET_DETAILS_ID}`);
     expect(section).not.toBeNull();
     expect(section?.querySelector("form#lead-form")).not.toBeNull();
@@ -170,8 +170,8 @@ describe("/agencies page structure", () => {
     ).toBeInTheDocument();
   });
 
-  it("points every Get the details button at the form section", () => {
-    render(<AgenciesLandingPage />);
+  it("points every Get the details button at the form section", async () => {
+    render(await AgenciesLandingPage());
     const links = screen.getAllByRole("link", { name: "Get the details", hidden: true });
     // Hero, final CTA, sticky mobile bar.
     expect(links).toHaveLength(3);
@@ -181,7 +181,7 @@ describe("/agencies page structure", () => {
   });
 
   it("smooth-scrolls to the form on click", async () => {
-    const { container } = render(<AgenciesLandingPage />);
+    const { container } = render(await AgenciesLandingPage());
     const heroLink = screen.getAllByRole("link", { name: "Get the details" })[0];
     const section = container.querySelector(`#${GET_DETAILS_ID}`) as HTMLElement;
     const scrollSpy = vi.spyOn(section, "scrollIntoView");
@@ -191,23 +191,23 @@ describe("/agencies page structure", () => {
     expect(scrollSpy).toHaveBeenCalledWith({ behavior: "smooth", block: "start" });
   });
 
-  it("drops the old comparison and pricing sections", () => {
-    render(<AgenciesLandingPage />);
+  it("drops the old comparison and pricing sections", async () => {
+    render(await AgenciesLandingPage());
     expect(screen.queryByText("Cold email is not email marketing")).toBeNull();
     expect(screen.queryByText("Simple pricing per client campaign")).toBeNull();
     expect(screen.getByText("Isn't this just email marketing?")).toBeInTheDocument();
   });
 
-  it("shows the Instantly screenshot with the shared one-line factual caption", () => {
-    render(<AgenciesLandingPage />);
+  it("shows the Instantly screenshot with the shared one-line factual caption", async () => {
+    render(await AgenciesLandingPage());
     expect(
       screen.getByText("5.6K sent, 2.7% reply rate, 25 opportunities over about three months."),
     ).toBeInTheDocument();
     expect(screen.getAllByRole("button", { name: /^Enlarge screenshot: Instantly campaign report/ })).toHaveLength(1);
   });
 
-  it("says under the screenshot that platform dollar values are hidden", () => {
-    render(<AgenciesLandingPage />);
+  it("says under the screenshot that platform dollar values are hidden", async () => {
+    render(await AgenciesLandingPage());
     const note = screen.getByTestId("agency-dollar-note");
     expect(note).toHaveTextContent("Platform dollar values hidden because they are not verified revenue.");
     expect(note).not.toHaveClass("italic");
@@ -219,7 +219,7 @@ describe("/agencies page structure", () => {
     const shared = campaignEvidence.find((item) => item.id === "instantly-2025-08-05")!;
     expect(shared.note).toBeUndefined();
 
-    const { container } = render(<AgenciesLandingPage />);
+    const { container } = render(await AgenciesLandingPage());
     await userEvent.click(screen.getByRole("button", { name: /^Enlarge screenshot:/ }));
     const dialog = screen.getByRole("dialog");
     expect(within(dialog).getByText(shared.caption)).toBeInTheDocument();
@@ -233,20 +233,20 @@ describe("/agencies sticky mobile CTA", () => {
     return screen.getByTestId("agency-sticky-cta");
   }
 
-  function setup() {
-    const { container } = render(<AgenciesLandingPage />);
+  async function setup() {
+    const { container } = render(await AgenciesLandingPage());
     const observer = FakeIntersectionObserver.instances.at(-1)!;
     const el = (id: string) => container.querySelector(`#${id}`)!;
     return { observer, hero: el(HERO_ID), form: el(GET_DETAILS_ID), finalCta: el(FINAL_CTA_ID) };
   }
 
-  it("observes the hero, the form section and the final CTA", () => {
-    const { observer, hero, form, finalCta } = setup();
+  it("observes the hero, the form section and the final CTA", async () => {
+    const { observer, hero, form, finalCta } = await setup();
     expect(observer.targets).toEqual([hero, form, finalCta]);
   });
 
-  it("starts hidden and stays hidden while the hero is on screen", () => {
-    const { observer, hero } = setup();
+  it("starts hidden and stays hidden while the hero is on screen", async () => {
+    const { observer, hero } = await setup();
     expect(sticky()).toHaveAttribute("data-hidden", "true");
     expect(sticky()).toHaveAttribute("inert");
 
@@ -259,8 +259,8 @@ describe("/agencies sticky mobile CTA", () => {
     expect(sticky()).toHaveAttribute("data-hidden", "true");
   });
 
-  it("hides while the form section is on screen", () => {
-    const { observer, hero, form } = setup();
+  it("hides while the form section is on screen", async () => {
+    const { observer, hero, form } = await setup();
     act(() => observer.trigger(hero, false, -600));
     expect(sticky()).toHaveAttribute("data-hidden", "false");
 
@@ -270,8 +270,8 @@ describe("/agencies sticky mobile CTA", () => {
     expect(sticky()).toHaveAttribute("data-hidden", "false");
   });
 
-  it("stays hidden once the final CTA is reached or passed", () => {
-    const { observer, hero, finalCta } = setup();
+  it("stays hidden once the final CTA is reached or passed", async () => {
+    const { observer, hero, finalCta } = await setup();
     act(() => observer.trigger(hero, false, -600));
 
     act(() => observer.trigger(finalCta, true));

@@ -72,8 +72,8 @@ afterEach(() => {
 });
 
 describe("/cold-email page copy and structure", () => {
-  it("renders the hero copy, both hero buttons and the trust line", () => {
-    render(<ColdEmailLandingPage />);
+  it("renders the hero copy, both hero buttons and the trust line", async () => {
+    render(await ColdEmailLandingPage());
     const hero = document.getElementById(HERO_ID)!;
     const scope = within(hero);
 
@@ -96,15 +96,15 @@ describe("/cold-email page copy and structure", () => {
   it("fires a Contact pixel event from Book a call, never Lead", async () => {
     const fbq: FbqMock = vi.fn();
     (window as { fbq?: FbqMock }).fbq = fbq;
-    render(<ColdEmailLandingPage />);
+    render(await ColdEmailLandingPage());
 
     await userEvent.click(within(document.getElementById(HERO_ID)!).getByRole("link", { name: "Book a call" }));
     expect(fbq).toHaveBeenCalledWith("track", "Contact");
     expect(fbq).not.toHaveBeenCalledWith("track", "Lead", expect.anything(), expect.anything());
   });
 
-  it("renders the four Sound familiar? cards, each with a title and body, and the closing line", () => {
-    render(<ColdEmailLandingPage />);
+  it("renders the four Sound familiar? cards, each with a title and body, and the closing line", async () => {
+    render(await ColdEmailLandingPage());
     const section = screen.getByRole("region", { name: "Sound familiar?" });
     const scope = within(section);
     expect(scope.queryByText("Who this works for")).not.toBeInTheDocument();
@@ -124,8 +124,8 @@ describe("/cold-email page copy and structure", () => {
     expect(section.querySelectorAll("li svg")).toHaveLength(0);
   });
 
-  it("renders the four numbered Why most cold email fails blocks, subtext and closing line", () => {
-    render(<ColdEmailLandingPage />);
+  it("renders the four numbered Why most cold email fails blocks, subtext and closing line", async () => {
+    render(await ColdEmailLandingPage());
     const scope = within(screen.getByRole("region", { name: "Why most cold email fails" }));
     expect(
       scope.getByText(
@@ -151,22 +151,22 @@ describe("/cold-email page copy and structure", () => {
     ).toBeInTheDocument();
   });
 
-  it("renders how it works and the business-worded checklist", () => {
-    render(<ColdEmailLandingPage />);
+  it("renders how it works and the business-worded checklist", async () => {
+    render(await ColdEmailLandingPage());
     expect(screen.getByText("We agree who to target.")).toBeInTheDocument();
     expect(screen.getByText("You get replies.")).toBeInTheDocument();
     expect(screen.getByText("Verified lead lists matched to your ideal customer")).toBeInTheDocument();
     expect(screen.queryByText("Verified lead lists matched to the client's ideal customer")).not.toBeInTheDocument();
   });
 
-  it("has no pricing or margin section", () => {
-    render(<ColdEmailLandingPage />);
+  it("has no pricing or margin section", async () => {
+    render(await ColdEmailLandingPage());
     expect(screen.queryAllByTestId("agency-math-figure")).toHaveLength(0);
     expect(screen.queryByText(/\/month/)).not.toBeInTheDocument();
   });
 
-  it("wraps the form in #get-details with its own heading, and ends with the final CTA", () => {
-    render(<ColdEmailLandingPage />);
+  it("wraps the form in #get-details with its own heading, and ends with the final CTA", async () => {
+    render(await ColdEmailLandingPage());
     const formSection = document.getElementById(GET_DETAILS_ID)!;
     expect(within(formSection).getByRole("heading", { name: "Tell me about your business" })).toBeInTheDocument();
     expect(within(formSection).getByText("Takes 30 seconds. I reply within one business day.")).toBeInTheDocument();
@@ -180,8 +180,8 @@ describe("/cold-email page copy and structure", () => {
     expect(screen.getByTestId("agency-sticky-cta")).toBeInTheDocument();
   });
 
-  it("shows the six FAQ questions in order", () => {
-    render(<ColdEmailLandingPage />);
+  it("shows the six FAQ questions in order", async () => {
+    render(await ColdEmailLandingPage());
     const questions = Array.from(document.querySelectorAll("summary")).map((node) => node.textContent);
     expect(questions).toEqual([
       "Isn't this just email marketing?",
@@ -199,8 +199,8 @@ describe("/cold-email proof section", () => {
     return document.getElementById(COLD_EMAIL_PROOF_ID)!;
   }
 
-  it("puts the sections in order: hero, sound familiar, proof, why it fails, form, how it works, FAQ", () => {
-    render(<ColdEmailLandingPage />);
+  it("puts the sections in order: hero, sound familiar, proof, why it fails, form, how it works, FAQ", async () => {
+    render(await ColdEmailLandingPage());
     const headings = Array.from(document.querySelectorAll("h1, h2")).map((node) => node.textContent);
     expect(headings).toEqual([
       "More sales conversations, without chasing leads yourself.",
@@ -213,8 +213,8 @@ describe("/cold-email proof section", () => {
     ]);
   });
 
-  it("renders the four labelled screenshots plus the feedback image, each with its alt text", () => {
-    render(<ColdEmailLandingPage />);
+  it("renders the four labelled screenshots plus the feedback image, each with its alt text", async () => {
+    render(await ColdEmailLandingPage());
     const scope = within(proofSection());
 
     expect(scope.getByText("Every screenshot below is from a live client campaign.")).toBeInTheDocument();
@@ -237,16 +237,16 @@ describe("/cold-email proof section", () => {
     expect(scope.getByRole("heading", { name: "What clients say" })).toBeInTheDocument();
   });
 
-  it("bolds the figures inside the captions", () => {
-    render(<ColdEmailLandingPage />);
+  it("bolds the figures inside the captions", async () => {
+    render(await ColdEmailLandingPage());
     const bold = Array.from(proofSection().querySelectorAll("figcaption strong")).map((node) => node.textContent);
     for (const figure of ["5.6K", "2.7%", "25", "3,907", "3,975", "127,149", "140", "42"]) {
       expect(bold).toContain(figure);
     }
   });
 
-  it("says once, under the screenshots, that platform dollar values are hidden", () => {
-    render(<ColdEmailLandingPage />);
+  it("says once, under the screenshots, that platform dollar values are hidden", async () => {
+    render(await ColdEmailLandingPage());
     const note = within(proofSection()).getByTestId("cold-email-dollar-note");
     expect(note).toHaveTextContent("Platform dollar values hidden because they are not verified revenue.");
     expect(note).not.toHaveClass("italic");
@@ -254,8 +254,8 @@ describe("/cold-email proof section", () => {
     expect(grid.compareDocumentPosition(note)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   });
 
-  it("captions never mention an open rate and carry no italic note", () => {
-    render(<ColdEmailLandingPage />);
+  it("captions never mention an open rate and carry no italic note", async () => {
+    render(await ColdEmailLandingPage());
     const captions = proofSection().querySelectorAll("figcaption");
     for (const caption of Array.from(captions)) {
       expect(caption.textContent).not.toMatch(/open rate|83\.9%/i);
@@ -263,8 +263,8 @@ describe("/cold-email proof section", () => {
     }
   });
 
-  it("links to the Upwork, Fiverr and LinkedIn profiles from site-config, in a new tab", () => {
-    render(<ColdEmailLandingPage />);
+  it("links to the Upwork, Fiverr and LinkedIn profiles from site-config, in a new tab", async () => {
+    render(await ColdEmailLandingPage());
     const scope = within(proofSection());
     const upwork = scope.getByRole("link", { name: "See the full Upwork profile" });
     const fiverr = scope.getByRole("link", { name: "See the Fiverr profile" });
@@ -304,7 +304,7 @@ describe("/cold-email proof section", () => {
   });
 
   it("opens a screenshot in the shared lightbox, steps to the next one, and closes it", async () => {
-    render(<ColdEmailLandingPage />);
+    render(await ColdEmailLandingPage());
     const user = userEvent.setup();
     const [first, second] = COLD_EMAIL_PROOF_ITEMS;
 
@@ -322,7 +322,7 @@ describe("/cold-email proof section", () => {
   });
 
   it("opens the feedback image in its own single-item lightbox", async () => {
-    render(<ColdEmailLandingPage />);
+    render(await ColdEmailLandingPage());
     await userEvent.click(
       screen.getByRole("button", { name: `Enlarge screenshot: ${COLD_EMAIL_FEEDBACK_ITEM.alt}` }),
     );

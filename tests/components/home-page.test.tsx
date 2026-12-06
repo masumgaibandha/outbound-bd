@@ -17,7 +17,7 @@ import HomePage from "@/app/(public)/page";
 import {
   HOME_FINAL_CTA,
   HOME_HERO,
-  HOME_HERO_METRICS,
+  homeHeroMetrics,
   HOME_PROOF_BAR,
   HOME_RESULTS,
   HOME_SERVICE_RESULTS,
@@ -32,6 +32,7 @@ import {
 } from "@/components/public/site-config";
 import { testimonials } from "@/components/public/testimonials-data";
 import { getStartingMonthlyPriceLabel } from "@/lib/pricing-catalog";
+import { FOUNDER_STATS_DEFAULT } from "@/lib/site-content/founder-stats";
 
 function section(id: string): HTMLElement {
   const el = document.getElementById(id);
@@ -40,8 +41,8 @@ function section(id: string): HTMLElement {
 }
 
 describe("homepage", () => {
-  it("renders exactly the approved sections, in order", () => {
-    const { container } = render(<HomePage />);
+  it("renders exactly the approved sections, in order", async () => {
+    const { container } = render(await HomePage());
     const sections = Array.from(container.querySelectorAll(":scope > section"));
 
     expect(sections).toHaveLength(9);
@@ -58,8 +59,8 @@ describe("homepage", () => {
     expect(within(sections[8] as HTMLElement).getByRole("link", { name: STRATEGY_CALL_LABEL })).toBeInTheDocument();
   });
 
-  it("alternates into dark Ink bands for Results, Testimonials and the final CTA", () => {
-    const { container } = render(<HomePage />);
+  it("alternates into dark Ink bands for Results, Testimonials and the final CTA", async () => {
+    const { container } = render(await HomePage());
     const sections = Array.from(container.querySelectorAll(":scope > section"));
     const dark = sections.filter((s) => s.className.includes("bg-ink")).map((s) => s.id || "final-cta");
     expect(dark).toEqual(["results", "testimonials", "final-cta"]);
@@ -68,13 +69,13 @@ describe("homepage", () => {
     }
   });
 
-  it("does not render the masterclass announcement banner", () => {
-    render(<HomePage />);
+  it("does not render the masterclass announcement banner", async () => {
+    render(await HomePage());
     expect(screen.queryByRole("region", { name: "Masterclass announcement" })).not.toBeInTheDocument();
   });
 
-  it("hero shows the approved copy in a solid Ink headline with no wash", () => {
-    render(<HomePage />);
+  it("hero shows the approved copy in a solid Ink headline with no wash", async () => {
+    render(await HomePage());
     const hero = document.querySelector("section") as HTMLElement;
     const scope = within(hero);
     expect(scope.getByText(HOME_HERO.eyebrow)).toBeInTheDocument();
@@ -87,7 +88,7 @@ describe("homepage", () => {
   });
 
   it("hero keeps the booking call primary and scrolls the secondary button to Results", async () => {
-    render(<HomePage />);
+    render(await HomePage());
     const hero = document.querySelector("section") as HTMLElement;
     const scope = within(hero);
     expect(scope.getByRole("link", { name: STRATEGY_CALL_LABEL })).toHaveAttribute("href", STRATEGY_CALL_HREF);
@@ -102,8 +103,8 @@ describe("homepage", () => {
     expect(scrollIntoView).toHaveBeenCalledWith({ behavior: "smooth", block: "start" });
   });
 
-  it("hero has one photo with a caption and nothing on top of it, then one metrics strip", () => {
-    render(<HomePage />);
+  it("hero has one photo with a caption and nothing on top of it, then one metrics strip", async () => {
+    render(await HomePage());
     const hero = document.querySelector("section") as HTMLElement;
     const scope = within(hero);
     // One photo; the only other images are the small logos in the profile links.
@@ -123,7 +124,7 @@ describe("homepage", () => {
       "22,000+",
     ]);
     expect(Array.from(hero.querySelectorAll("dl dt")).map((dt) => dt.textContent)).toEqual(
-      HOME_HERO_METRICS.map((metric) => metric.label),
+      homeHeroMetrics(FOUNDER_STATS_DEFAULT).map((metric) => metric.label),
     );
     expect(scope.getByRole("link", { name: /View verified Upwork profile/ })).toHaveAttribute("href", UPWORK_PROFILE_URL);
     const fiverr = scope.getByRole("link", { name: /View verified Fiverr profile/ });
@@ -135,8 +136,8 @@ describe("homepage", () => {
     expect(fiverr.querySelector("img")?.className).toContain("h-[18px]");
   });
 
-  it("proof bar shows each tool once to assistive tech, as a logo or a text wordmark, in a looping marquee", () => {
-    render(<HomePage />);
+  it("proof bar shows each tool once to assistive tech, as a logo or a text wordmark, in a looping marquee", async () => {
+    render(await HomePage());
     const bar = section("tools");
     const [visible, copy] = Array.from(bar.querySelectorAll(".animate-tools-marquee > ul"));
     expect(copy).toHaveAttribute("aria-hidden", "true");
@@ -158,8 +159,8 @@ describe("homepage", () => {
     expect(bar.textContent).not.toMatch(/partner|endorse|certified|official/i);
   });
 
-  it("proof bar badges use the site's own colours, with black or white platform logos only", () => {
-    render(<HomePage />);
+  it("proof bar badges use the site's own colours, with black or white platform logos only", async () => {
+    render(await HomePage());
     const scope = within(section("tools"));
     const upwork = scope.getByRole("link", { name: /Top Rated on Upwork/ });
     expect(upwork).toHaveAttribute("href", UPWORK_PROFILE_URL);
@@ -184,14 +185,14 @@ describe("homepage", () => {
     ]);
   });
 
-  it("uses no platform green anywhere: no Upwork or Fiverr green colours or logo files", () => {
-    const { container } = render(<HomePage />);
+  it("uses no platform green anywhere: no Upwork or Fiverr green colours or logo files", async () => {
+    const { container } = render(await HomePage());
     expect(container.innerHTML).not.toMatch(/14A800|108A00|1dbf73/i);
     expect(container.querySelector("img[src*='upwork-com-logo'], img[src$='/fiverr-icon.svg']")).toBeNull();
   });
 
-  it("service cards keep title, description and Learn more, plus one evidence-backed result line", () => {
-    render(<HomePage />);
+  it("service cards keep title, description and Learn more, plus one evidence-backed result line", async () => {
+    render(await HomePage());
     const cards = within(section("services")).getAllByRole("link", { name: /Learn more/ });
     expect(cards).toHaveLength(4);
     for (const card of cards) {
@@ -202,8 +203,8 @@ describe("homepage", () => {
     }
   });
 
-  it("the why cold email fails section covers all six points", () => {
-    render(<HomePage />);
+  it("the why cold email fails section covers all six points", async () => {
+    render(await HomePage());
     const scope = within(section("why-cold-email-fails"));
     expect(scope.getByRole("heading", { level: 2, name: HOME_WHY_FAILS.heading })).toBeInTheDocument();
     expect(scope.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual(
@@ -211,8 +212,8 @@ describe("homepage", () => {
     );
   });
 
-  it("results render five designed cards, each with a screenshot link, and one footnote", () => {
-    render(<HomePage />);
+  it("results render five designed cards, each with a screenshot link, and one footnote", async () => {
+    render(await HomePage());
     const results = section("results");
     const scope = within(results);
 
@@ -240,7 +241,7 @@ describe("homepage", () => {
 
   it("'View original screenshot' opens the evidence lightbox on that card's source screenshot", async () => {
     const user = userEvent.setup();
-    render(<HomePage />);
+    render(await HomePage());
     const buttons = within(section("results")).getAllByRole("button", { name: HOME_RESULTS.viewScreenshotLabel });
 
     await user.click(buttons[1]!);
@@ -252,8 +253,8 @@ describe("homepage", () => {
     expect(within(dialog).getByText("2 of 5")).toBeInTheDocument();
   });
 
-  it("testimonials show three verified 5-star reviews in full, with source-based footers", () => {
-    render(<HomePage />);
+  it("testimonials show three verified 5-star reviews in full, with source-based footers", async () => {
+    render(await HomePage());
     const scope = section("testimonials");
     expect(within(scope).getByRole("heading", { level: 2, name: HOME_TESTIMONIALS.heading })).toBeInTheDocument();
     expect(within(scope).getByText(HOME_TESTIMONIALS.subtext)).toBeInTheDocument();
@@ -286,8 +287,8 @@ describe("homepage", () => {
     expect(within(scope).queryByText(/Verified client feedback from Abdullah Al Masum/)).not.toBeInTheDocument();
   });
 
-  it("pricing is a concise overview whose starting price is read from the catalog", () => {
-    render(<HomePage />);
+  it("pricing is a concise overview whose starting price is read from the catalog", async () => {
+    render(await HomePage());
     const pricing = section("pricing");
     const scope = within(pricing);
     expect(scope.getByTestId("home-pricing-starting")).toHaveTextContent(
@@ -301,8 +302,8 @@ describe("homepage", () => {
     expect(scope.queryByRole("heading", { level: 3 })).not.toBeInTheDocument();
   });
 
-  it("final CTA is a single booking action under the new heading", () => {
-    const { container } = render(<HomePage />);
+  it("final CTA is a single booking action under the new heading", async () => {
+    const { container } = render(await HomePage());
     const cta = Array.from(container.querySelectorAll(":scope > section")).at(-1) as HTMLElement;
     const scope = within(cta);
     expect(scope.getByRole("heading", { level: 2, name: HOME_FINAL_CTA.heading })).toBeInTheDocument();

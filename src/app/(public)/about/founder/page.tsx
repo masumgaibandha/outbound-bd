@@ -8,14 +8,13 @@ import { DarkTestimonialCard } from "@/components/public/dark-testimonial-card";
 import { FinalCtaSection } from "@/components/public/final-cta-section";
 import {
   FOUNDER_HOW_I_WORK,
-  FOUNDER_PAGE_STATS,
-  FOUNDER_PROFILES,
+  founderPageStats,
+  founderProfiles,
   FOUNDER_PROOF,
-  FOUNDER_STORY,
+  founderStory,
   FOUNDER_TECHNICAL,
 } from "@/components/public/founder-page-copy";
 import { FounderSection } from "@/components/public/founder-section";
-import { UPWORK_JOB_SUCCESS_LABEL } from "@/components/public/founder-stats";
 import { ArrowRightIcon, ArrowUpRightIcon, UsersIcon } from "@/components/public/icons";
 import { MarketplaceLogo } from "@/components/public/marketplace-links";
 import { ProofBarSection } from "@/components/public/proof-bar-section";
@@ -24,18 +23,22 @@ import { SectionHeading } from "@/components/public/section-heading";
 import { EXTERNAL_LINK_PROPS } from "@/components/public/site-config";
 import { StatsStrip } from "@/components/public/stats-strip";
 import { getFeaturedTestimonials } from "@/components/public/testimonials-section";
+import { getSiteContent } from "@/lib/site-content/get-site-content";
+import { upworkJobSuccessLabel } from "@/lib/site-content/founder-stats";
 
-export const metadata: Metadata = {
-  title: "About the Founder",
-  description:
-    `Abdullah Al Masum, founder of Outbound BD: 10+ years in B2B lead generation and cold email outreach, Top Rated on Upwork (${UPWORK_JOB_SUCCESS_LABEL}) and Fiverr, based in Bangladesh and working with clients worldwide.`,
-  alternates: { canonical: "/about/founder" },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const stats = await getSiteContent("founder-stats");
+  return {
+    title: "About the Founder",
+    description: `Abdullah Al Masum, founder of Outbound BD: 10+ years in B2B lead generation and cold email outreach, Top Rated on Upwork (${upworkJobSuccessLabel(stats)}) and Fiverr, based in Bangladesh and working with clients worldwide.`,
+    alternates: { canonical: "/about/founder" },
+  };
+}
 
 const darkLinkClass =
   "text-on-dark hover:text-action-dark focus-visible:outline-action-dark inline-flex items-center gap-2 rounded-sm text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-4";
 
-function ProfileIcon({ platform }: { platform: (typeof FOUNDER_PROFILES.items)[number]["platform"] }) {
+function ProfileIcon({ platform }: { platform: ReturnType<typeof founderProfiles>["items"][number]["platform"] }) {
   return (
     <span aria-hidden="true" className="bg-canvas-alt text-ink grid size-11 place-items-center rounded-full">
       {platform === "LinkedIn" ? (
@@ -48,8 +51,11 @@ function ProfileIcon({ platform }: { platform: (typeof FOUNDER_PROFILES.items)[n
   );
 }
 
-export default function FounderPage() {
+export default async function FounderPage() {
   const testimonials = getFeaturedTestimonials();
+  const stats = await getSiteContent("founder-stats");
+  const story = founderStory(stats);
+  const profiles = founderProfiles(stats);
 
   return (
     <>
@@ -64,23 +70,23 @@ export default function FounderPage() {
       </Container>
 
       {/* 1. Hero: the wide photo with the heading on the wall. */}
-      <FounderSection />
+      <FounderSection stats={stats} />
 
       {/* 2-3. Short story, then the shared stats strip. */}
       <Section tone="canvas" labelledBy="story-heading" paddingClassName="pt-12 pb-20 md:pt-16 md:pb-24">
         <div className="grid gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16">
           <div id="story-heading">
-            <SectionHeading eyebrow={FOUNDER_STORY.eyebrow} title={FOUNDER_STORY.heading} align="left" />
+            <SectionHeading eyebrow={story.eyebrow} title={story.heading} align="left" />
           </div>
           <div className="space-y-5 lg:pt-10" data-reveal>
-            {FOUNDER_STORY.paragraphs.map((paragraph) => (
+            {story.paragraphs.map((paragraph) => (
               <p key={paragraph} className="text-ink-muted text-lg leading-relaxed text-pretty">
                 {paragraph}
               </p>
             ))}
           </div>
         </div>
-        <StatsStrip stats={FOUNDER_PAGE_STATS} className="mt-14 md:mt-16" />
+        <StatsStrip stats={founderPageStats(stats)} className="mt-14 md:mt-16" />
       </Section>
 
       {/* 4. How I work */}
@@ -194,10 +200,10 @@ export default function FounderPage() {
       {/* 8. Profiles */}
       <Section tone="canvas" compact labelledBy="profiles-heading">
         <div id="profiles-heading">
-          <SectionHeading eyebrow={FOUNDER_PROFILES.eyebrow} title={FOUNDER_PROFILES.heading} align="left" />
+          <SectionHeading eyebrow={profiles.eyebrow} title={profiles.heading} align="left" />
         </div>
         <ul className="mt-12 grid gap-5 md:grid-cols-3">
-          {FOUNDER_PROFILES.items.map((profile) => (
+          {profiles.items.map((profile) => (
             <li key={profile.platform} data-reveal>
               <a
                 href={profile.href}
@@ -208,7 +214,7 @@ export default function FounderPage() {
                 <span className="font-heading text-ink mt-5 text-xl font-bold tracking-tight">{profile.platform}</span>
                 <span className="text-ink-muted mt-2 flex-1 text-sm leading-relaxed">{profile.body}</span>
                 <span className="text-action group-hover:text-action-hover mt-6 inline-flex items-center gap-1.5 text-sm font-semibold">
-                  {FOUNDER_PROFILES.linkLabel}
+                  {profiles.linkLabel}
                   <ArrowUpRightIcon width={14} height={14} aria-hidden="true" />
                   <span className="sr-only">(opens in a new tab)</span>
                 </span>

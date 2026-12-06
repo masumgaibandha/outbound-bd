@@ -1,8 +1,8 @@
 import { MasterclassSection } from "@/components/masterclass/MasterclassSection";
-import { trustMetrics } from "@/data/masterclass-content";
+import type { TrustMetric } from "@/types/masterclass";
 
-/** Ported from the MasumDev masterclass source. */
-export function TrustMetrics() {
+/** Ported from the MasumDev masterclass source. `metrics` comes from `trustMetrics(stats)`. */
+export function TrustMetrics({ metrics }: { metrics: readonly TrustMetric[] }) {
   return (
     <MasterclassSection
       id="trust-metrics"
@@ -14,7 +14,7 @@ export function TrustMetrics() {
         সংক্ষিপ্ত পরিসংখ্যান
       </h2>
       <dl className="grid grid-cols-2 gap-x-6 gap-y-6 sm:grid-cols-5">
-        {trustMetrics.map((metric) => (
+        {metrics.map((metric) => (
           <div key={metric.label}>
             <dt className="sr-only">{metric.label}</dt>
             <dd>

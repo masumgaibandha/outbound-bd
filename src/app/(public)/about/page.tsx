@@ -6,6 +6,7 @@ import { FounderTeaser } from "@/components/public/founder-teaser";
 import { DarkBandDivider, Section } from "@/components/public/section";
 import { SectionHeading } from "@/components/public/section-heading";
 import { WhySection } from "@/components/public/why-section";
+import { getSiteContent } from "@/lib/site-content/get-site-content";
 
 export const metadata: Metadata = {
   title: "About",
@@ -14,7 +15,9 @@ export const metadata: Metadata = {
   alternates: { canonical: "/about" },
 };
 
-export default function AboutPage() {
+export default async function AboutPage() {
+  const stats = await getSiteContent("founder-stats");
+
   return (
     <>
       <AboutHero />
@@ -36,7 +39,7 @@ export default function AboutPage() {
       </Section>
 
       <WhySection />
-      <FounderTeaser />
+      <FounderTeaser stats={stats} />
       <DarkBandDivider />
       <FinalCtaSection
         heading="Ready to talk about your outbound program?"

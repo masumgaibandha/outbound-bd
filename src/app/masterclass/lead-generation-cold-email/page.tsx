@@ -14,13 +14,20 @@ import { ResultsProof } from "@/components/masterclass/ResultsProof";
 import { StickyMobileCta } from "@/components/masterclass/StickyMobileCta";
 import { TrustMetrics } from "@/components/masterclass/TrustMetrics";
 import { Workflow } from "@/components/masterclass/Workflow";
-import { curriculumDays, curriculumNote, masterclassMeta } from "@/data/masterclass-content";
+import {
+  curriculumDays,
+  curriculumNote,
+  masterclassCredibilityLine,
+  masterclassMeta,
+  trustMetrics,
+} from "@/data/masterclass-content";
 import {
   currency,
   earlyBirdPriceBDT,
   regularPriceBDT,
   resolvePriceBDT,
 } from "@/lib/masterclass/constants";
+import { getSiteContent } from "@/lib/site-content/get-site-content";
 
 /*
  * This page has no dynamic request data (no cookies/headers/searchParams
@@ -39,8 +46,9 @@ import {
  */
 export const revalidate = 300;
 
-export default function MasterclassSalesPage() {
+export default async function MasterclassSalesPage() {
   const [dayOne, dayTwo] = curriculumDays;
+  const stats = await getSiteContent("founder-stats");
   /* Computed once per render, passed down — every price on this page traces back to this single call. */
   const priceBDT = resolvePriceBDT();
   const isEarlyBird = priceBDT === earlyBirdPriceBDT;
@@ -68,8 +76,8 @@ export default function MasterclassSalesPage() {
 
       {/* Bottom padding reserves room for the fixed mobile CTA bar below `md`. */}
       <main id="main" className="pb-24 md:pb-0">
-        <Hero priceBDT={priceBDT} />
-        <TrustMetrics />
+        <Hero priceBDT={priceBDT} credibilityLine={masterclassCredibilityLine(stats)} />
+        <TrustMetrics metrics={trustMetrics(stats)} />
         <ExpectationStory />
         <Outcomes />
         <CurriculumDaySection day={dayOne} tone="canvas" />

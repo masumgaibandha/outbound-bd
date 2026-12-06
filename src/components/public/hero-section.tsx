@@ -5,8 +5,9 @@ import { ButtonLink } from "@/components/public/button";
 import { Container } from "@/components/public/container";
 import {
   HOME_HERO,
-  HOME_HERO_METRICS,
   HOME_HERO_SECONDARY_CTA,
+  homeHeroMetrics,
+  homeHeroTrustLine,
 } from "@/components/public/home-copy";
 import { MarketplaceProofLinks } from "@/components/public/marketplace-links";
 import { ScrollToSectionLink } from "@/components/public/scroll-to-section-link";
@@ -16,14 +17,15 @@ import {
   STRATEGY_CALL_LINK_PROPS,
 } from "@/components/public/site-config";
 import { StatsStrip } from "@/components/public/stats-strip";
+import type { FounderStatsContent } from "@/lib/site-content/founder-stats";
 
 /**
  * Calm homepage hero: one message, one photo, one action. Plain canvas
  * background, solid Ink headline, the founder photo with nothing on top of
  * it, then a single metrics strip. All copy and numbers live in
- * home-copy.ts / founder-stats.ts.
+ * home-copy.ts / the founder-stats block (`stats`, read by the page).
  */
-export function HeroSection() {
+export function HeroSection({ stats }: { stats: FounderStatsContent }) {
   return (
     <section className="relative">
       <Container className="pt-12 pb-14 md:pt-16 md:pb-16 lg:pt-14">
@@ -54,7 +56,7 @@ export function HeroSection() {
               </ScrollToSectionLink>
             </div>
 
-            <p className="text-ink-muted mt-6 text-sm">{HOME_HERO.trustLine}</p>
+            <p className="text-ink-muted mt-6 text-sm">{homeHeroTrustLine(stats)}</p>
           </div>
 
           {/* 17rem on phones keeps the photo smaller than the headline in the
@@ -85,7 +87,7 @@ export function HeroSection() {
           </figure>
         </div>
 
-        <StatsStrip stats={HOME_HERO_METRICS} className="mt-14 md:mt-16" />
+        <StatsStrip stats={homeHeroMetrics(stats)} className="mt-14 md:mt-16" />
 
         <div className="mt-5">
           <MarketplaceProofLinks />

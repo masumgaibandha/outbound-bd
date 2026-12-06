@@ -1,6 +1,5 @@
 import Image from "next/image";
 
-import { UPWORK_JOB_SUCCESS_LABEL } from "@/components/public/founder-stats";
 import { ArrowUpRightIcon } from "@/components/public/icons";
 import {
   EXTERNAL_LINK_PROPS,
@@ -105,13 +104,14 @@ export function UpworkTopRatedBadge({
 /**
  * "100% Job Success": shown next to the Top Rated badge in the exact same
  * pill style (our terracotta, white text, white Upwork logo), linking to
- * the same profile so the figure is checkable. Never Upwork green.
+ * the same profile so the figure is checkable. Never Upwork green. The
+ * caller passes `upworkJobSuccessLabel(stats)` from the founder-stats block.
  */
 export function UpworkJobSuccessBadge({
-  label = UPWORK_JOB_SUCCESS_LABEL,
+  label,
   surface = "light",
 }: {
-  label?: string;
+  label: string;
   surface?: Surface;
 }) {
   return <UpworkTopRatedBadge label={label} surface={surface} />;

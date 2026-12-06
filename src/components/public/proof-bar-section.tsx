@@ -3,6 +3,7 @@ import type { CSSProperties } from "react";
 
 import { HOME_PROOF_BAR } from "@/components/public/home-copy";
 import { FiverrBadge, UpworkJobSuccessBadge, UpworkTopRatedBadge } from "@/components/public/marketplace-links";
+import { type FounderStatsContent, upworkJobSuccessLabel } from "@/lib/site-content/founder-stats";
 
 type Tool = (typeof HOME_PROOF_BAR.tools)[number];
 
@@ -69,7 +70,12 @@ function ToolList({ copy }: { copy: boolean }) {
  * becomes a static, wrapped row. The founder page reuses it with
  * `showBadges={false}`, since it links the marketplace profiles elsewhere.
  */
-export function ProofBarSection({ showBadges = true }: { showBadges?: boolean }) {
+/** The marketplace badges need the founder stats; without badges they are not used. */
+type ProofBarProps = { showBadges?: true; stats: FounderStatsContent } | { showBadges: false; stats?: never };
+
+export function ProofBarSection(props: ProofBarProps) {
+  const jobSuccessLabel = props.showBadges === false ? null : upworkJobSuccessLabel(props.stats);
+  const showBadges = jobSuccessLabel !== null;
   return (
     <section
       id="tools"
@@ -111,7 +117,7 @@ export function ProofBarSection({ showBadges = true }: { showBadges?: boolean })
               <UpworkTopRatedBadge label={HOME_PROOF_BAR.badges.upwork} />
             </li>
             <li>
-              <UpworkJobSuccessBadge label={HOME_PROOF_BAR.badges.upworkJobSuccess} />
+              <UpworkJobSuccessBadge label={jobSuccessLabel} />
             </li>
             <li>
               <FiverrBadge label={HOME_PROOF_BAR.badges.fiverr} />

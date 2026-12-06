@@ -3,9 +3,9 @@ import inboxPlacementTestResult2 from "@/assets/results/inbox-placement-test-res
 import instantlyCampaignResult2 from "@/assets/results/instantly-campaign-result-2.png";
 import instantlyResult98 from "@/assets/results/instantly-result_98.png";
 import instantly20250805 from "@/assets/results/instantly_2025-08-05.png";
-import { founderStats, founderUpwork } from "@/components/public/founder-stats";
 import { classDates } from "@/lib/masterclass/constants";
 import { formatClassDatesBn, toBengaliDigits } from "@/lib/masterclass/format";
+import type { FounderStatsContent } from "@/lib/site-content/founder-stats";
 import type {
   CurriculumDay,
   FaqItem,
@@ -43,17 +43,22 @@ export const header = {
   ctaLabel: "রেজিস্ট্রেশন করুন",
 } as const;
 
-/* Upwork figures come from founder-stats.ts (the site's single source of
-   truth), shown here in Bengali digits, so they are never re-typed. */
-function founderStatBn(label: (typeof founderStats)[number]["label"]): string {
-  const stat = founderStats.find((entry) => entry.label === label);
-  if (!stat) throw new Error(`Missing founder stat: ${label}`);
-  return toBengaliDigits(stat.value);
+/* Upwork figures come from the founder-stats block (read by the page; TS
+   default in founder-stats.ts), shown here in Bengali digits, so they are
+   never re-typed. */
+function founderStatsBn(stats: FounderStatsContent) {
+  return {
+    upworkJobsBn: toBengaliDigits(stats.upworkJobs),
+    upworkHoursBn: toBengaliDigits(stats.upworkHours),
+    upworkJobSuccessBn: toBengaliDigits(stats.upworkJobSuccess),
+  };
 }
 
-const upworkJobsBn = founderStatBn("Upwork jobs");
-const upworkHoursBn = founderStatBn("Upwork hours");
-const upworkJobSuccessBn = toBengaliDigits(founderUpwork.jobSuccess);
+/** The hero's credibility line under the description. */
+export function masterclassCredibilityLine(stats: FounderStatsContent): string {
+  const { upworkJobsBn, upworkHoursBn } = founderStatsBn(stats);
+  return `Top Rated Upwork Freelancer • $100K+ Earnings • ${upworkJobsBn}টি কাজ • ${upworkHoursBn} ঘণ্টা`;
+}
 
 export const hero = {
   eyebrow: "প্রথমবারের মতো ২ দিনের LIVE মাস্টারক্লাস",
@@ -61,8 +66,6 @@ export const hero = {
     "রাতারাতি লাখ টাকার গল্প নয়, হাতে-কলমে শিখুন Lead Generation ও Cold Email Outreach",
   description:
     "১১ বছরের হাতে-কলমে কাজের বাস্তব অভিজ্ঞতা এবং আন্তর্জাতিক ক্লায়েন্টদের সঙ্গে কাজের বাস্তব workflow থেকে শিখুন B2B Lead Generation, prospect list building, cold email infrastructure ও campaign setup।",
-  credibilityLine:
-    `Top Rated Upwork Freelancer • $100K+ Earnings • ${upworkJobsBn}টি কাজ • ${upworkHoursBn} ঘণ্টা`,
   /* No embedded price — components append `formatBDT(resolvePriceBDT())` after this label, so the number is never re-typed here. */
   primaryCtaLabel: "এখনই ভর্তি হোন",
   secondaryCta: "কী কী শিখবেন দেখুন",
@@ -79,13 +82,16 @@ export const offerDetails: readonly OfferDetail[] = [
 ];
 
 /* Same figures as the hero credibility line, restated as a scannable strip. */
-export const trustMetrics: readonly TrustMetric[] = [
-  { value: "Top Rated", label: "Upwork স্ট্যাটাস" },
-  { value: "$100K+", label: "Upwork lifetime earnings" },
-  { value: `${upworkJobsBn}+`, label: "সম্পন্ন প্রজেক্ট" },
-  { value: upworkHoursBn, label: "কাজের ঘণ্টা" },
-  { value: upworkJobSuccessBn, label: "Job Success Score" },
-];
+export function trustMetrics(stats: FounderStatsContent): readonly TrustMetric[] {
+  const { upworkJobsBn, upworkHoursBn, upworkJobSuccessBn } = founderStatsBn(stats);
+  return [
+    { value: "Top Rated", label: "Upwork স্ট্যাটাস" },
+    { value: "$100K+", label: "Upwork lifetime earnings" },
+    { value: `${upworkJobsBn}+`, label: "সম্পন্ন প্রজেক্ট" },
+    { value: upworkHoursBn, label: "কাজের ঘণ্টা" },
+    { value: upworkJobSuccessBn, label: "Job Success Score" },
+  ];
+}
 
 export const expectationStory = {
   label: "শুরুতেই স্পষ্ট কথা",

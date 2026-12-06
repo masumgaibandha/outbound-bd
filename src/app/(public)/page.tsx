@@ -10,6 +10,7 @@ import { ProcessSection } from "@/components/public/process-section";
 import { ProofBarSection } from "@/components/public/proof-bar-section";
 import { ServicesSection } from "@/components/public/services-section";
 import { TestimonialsSection } from "@/components/public/testimonials-section";
+import { getSiteContent } from "@/lib/site-content/get-site-content";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/" },
@@ -17,11 +18,13 @@ export const metadata: Metadata = {
 
 // Light and dark bands alternate from Results down: Results, Testimonials
 // and the final CTA are full-width dark Ink bands with a dot-grid texture.
-export default function HomePage() {
+export default async function HomePage() {
+  const stats = await getSiteContent("founder-stats");
+
   return (
     <>
-      <HeroSection />
-      <ProofBarSection />
+      <HeroSection stats={stats} />
+      <ProofBarSection stats={stats} />
       <ServicesSection />
       <HomeWhyFailsSection />
       <HomeResultsSection />

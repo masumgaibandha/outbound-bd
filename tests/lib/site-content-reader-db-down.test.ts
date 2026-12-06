@@ -11,7 +11,11 @@ const readMock = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/site-content/repository", () => ({ readSiteContentData: readMock }));
 
 import { FOUNDER_STATS_DEFAULT } from "@/lib/site-content/founder-stats";
-import { SITE_CONTENT_READ_TIMEOUT_MS, getSiteContent } from "@/lib/site-content/get-site-content";
+import {
+  SITE_CONTENT_BUILD_READ_TIMEOUT_MS,
+  SITE_CONTENT_READ_TIMEOUT_MS,
+  getSiteContent,
+} from "@/lib/site-content/get-site-content";
 
 let consoleError: ReturnType<typeof vi.spyOn>;
 
@@ -44,6 +48,28 @@ describe("getSiteContent when the database is down", () => {
       expect.stringContaining('Could not read "founder-stats"'),
       expect.objectContaining({ message: `Timed out after ${SITE_CONTENT_READ_TIMEOUT_MS}ms` }),
     );
+  });
+
+  it("waits longer during next build, where no visitor is waiting", async () => {
+    vi.useFakeTimers();
+    vi.stubEnv("NEXT_PHASE", "phase-production-build");
+    const saved = { ...FOUNDER_STATS_DEFAULT, upworkJobs: "300" };
+    readMock.mockReturnValue(
+      new Promise((resolve) => setTimeout(() => resolve(saved), SITE_CONTENT_READ_TIMEOUT_MS + 1_000)),
+    );
+    const result = getSiteContent("founder-stats");
+    await vi.advanceTimersByTimeAsync(SITE_CONTENT_READ_TIMEOUT_MS + 1_000);
+    expect(await result).toEqual(saved);
+    expect(consoleError).not.toHaveBeenCalled();
+  });
+
+  it("still gives up during next build after the build timeout", async () => {
+    vi.useFakeTimers();
+    vi.stubEnv("NEXT_PHASE", "phase-production-build");
+    readMock.mockReturnValue(new Promise(() => {}));
+    const result = getSiteContent("founder-stats");
+    await vi.advanceTimersByTimeAsync(SITE_CONTENT_BUILD_READ_TIMEOUT_MS);
+    expect(await result).toEqual(FOUNDER_STATS_DEFAULT);
   });
 
   it("returns the saved block when the read answers just before the timeout", async () => {

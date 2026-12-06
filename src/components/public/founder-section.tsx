@@ -3,6 +3,7 @@ import Image from "next/image";
 import founderAbout from "../../../public/images/founder/founder-about.png";
 import { Container } from "@/components/public/container";
 import { UpworkJobSuccessBadge, UpworkTopRatedBadge } from "@/components/public/marketplace-links";
+import { type FounderStatsContent, upworkJobSuccessLabel } from "@/lib/site-content/founder-stats";
 
 /**
  * /about/founder hero: the wide founder-about photo first. From xl up
@@ -11,7 +12,7 @@ import { UpworkJobSuccessBadge, UpworkTopRatedBadge } from "@/components/public/
  * is in normal flow above the photo, full width. The story, stats and the
  * rest of the page follow as their own sections (see the page file).
  */
-export function FounderSection() {
+export function FounderSection({ stats }: { stats: FounderStatsContent }) {
   return (
     <section className="relative pt-6 pb-4 sm:pt-8 sm:pb-6">
       <Container>
@@ -29,7 +30,7 @@ export function FounderSection() {
             </p>
             <div className="mt-4 flex flex-wrap gap-2">
               <UpworkTopRatedBadge />
-              <UpworkJobSuccessBadge />
+              <UpworkJobSuccessBadge label={upworkJobSuccessLabel(stats)} />
             </div>
           </div>
 

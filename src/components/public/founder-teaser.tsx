@@ -2,12 +2,12 @@ import Image from "next/image";
 import Link from "next/link";
 
 import founderHero from "../../../public/images/founder/founder-hero.png";
-import { UPWORK_JOB_SUCCESS_LABEL } from "@/components/public/founder-stats";
 import { ArrowRightIcon } from "@/components/public/icons";
 import { Section } from "@/components/public/section";
+import { type FounderStatsContent, upworkJobSuccessLabel } from "@/lib/site-content/founder-stats";
 
 /** /about link to /about/founder: photo plus a short intro, on a dark Ink band. */
-export function FounderTeaser() {
+export function FounderTeaser({ stats }: { stats: FounderStatsContent }) {
   return (
     <Section tone="dark" labelledBy="founder-teaser-heading" className="dot-grid">
       <div className="grid items-center gap-10 md:grid-cols-[auto_1fr] md:gap-14">
@@ -37,7 +37,7 @@ export function FounderTeaser() {
           </h2>
           <p className="text-on-dark-muted mt-5 max-w-xl text-base leading-relaxed text-pretty md:text-lg">
             10+ years in B2B lead generation and cold email outreach, Top Rated
-            on Upwork with {UPWORK_JOB_SUCCESS_LABEL}, based in Bangladesh and working with clients worldwide.
+            on Upwork with {upworkJobSuccessLabel(stats)}, based in Bangladesh and working with clients worldwide.
             He runs every campaign himself.
           </p>
           <Link

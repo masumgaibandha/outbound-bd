@@ -4,6 +4,12 @@
  * the numbers here once and every surface stays consistent — never restate
  * a figure inline in a component.
  *
+ * These are the TS defaults of the `founder-stats` content block. Staff can
+ * override the values from /admin/content/founder-stats (stored in
+ * MongoDB); pages read the live values with
+ * `getSiteContent("founder-stats")` and fall back to these. See
+ * src/lib/site-content/.
+ *
  * VERIFIED 2026-09-01 against the founder's public Upwork profile; jobs count
  * updated to 276 on 2026-11-30
  * (https://www.upwork.com/freelancers/~01a5eccfaf40a8a065?viewMode=1):
@@ -32,9 +38,6 @@ export const founderStats = [
 export const founderUpwork = {
   jobSuccess: "100%",
 } as const;
-
-/** "100% Job Success": the label shown next to every "Top Rated on Upwork". */
-export const UPWORK_JOB_SUCCESS_LABEL = `${founderUpwork.jobSuccess} Job Success`;
 
 export const founderStatsQualifier =
   "Figures are from the founder's individual Upwork track record, verified against the live profile.";

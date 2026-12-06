@@ -9,6 +9,8 @@ import portrait from "@/assets/founder/abdullah-al-masum-portrait.webp";
 
 interface HeroProps {
   priceBDT: number;
+  /** From `masterclassCredibilityLine(stats)`: the founder-stats block, read by the page. */
+  credibilityLine: string;
 }
 
 /**
@@ -17,7 +19,7 @@ interface HeroProps {
  * Ported from the MasumDev masterclass source; reuses this repo's own
  * founder portrait asset instead of duplicating a new one.
  */
-export function Hero({ priceBDT }: HeroProps) {
+export function Hero({ priceBDT, credibilityLine }: HeroProps) {
   return (
     <section aria-labelledby="masterclass-hero-heading" className="relative">
       <div
@@ -44,7 +46,7 @@ export function Hero({ priceBDT }: HeroProps) {
             </p>
 
             <p className="text-ink border-hairline bg-surface mt-6 inline-block rounded-full border px-4 py-2 text-xs font-medium md:text-sm">
-              {hero.credibilityLine}
+              {credibilityLine}
             </p>
 
             <div className="mt-8 flex flex-wrap items-center gap-3">

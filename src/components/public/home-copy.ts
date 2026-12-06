@@ -1,27 +1,24 @@
 import type { ColdEmailTitledItem } from "@/components/cold-email/cold-email-copy";
 import { US_SPORTING_GOODS_CASE_STUDY } from "@/components/public/case-studies-data";
-import { founderStats, UPWORK_JOB_SUCCESS_LABEL } from "@/components/public/founder-stats";
 import { RESULTS_FOOTNOTE, VIEW_SCREENSHOT_LABEL } from "@/components/public/result-cards-data";
 import { SERVICES } from "@/components/public/services-data";
+import { type FounderStatsContent, founderStatsList, upworkJobSuccessLabel } from "@/lib/site-content/founder-stats";
 
 // Homepage-only copy. No em or en dashes anywhere (see
 // tests/lib/agency-copy-no-dashes.test.ts).
-
-function founderStat(label: (typeof founderStats)[number]["label"]): string {
-  const stat = founderStats.find((entry) => entry.label === label);
-  if (!stat) throw new Error(`Missing founder stat: ${label}`);
-  return stat.value;
-}
 
 export const HOME_HERO = {
   eyebrow: "Cold email and LinkedIn outreach for B2B teams",
   heading: "Cold email that reaches the inbox and books sales meetings.",
   subtext:
     "I build and run your full outbound system: inboxes, verified leads, copy and reply handling. All tools included.",
-  // Numbers come from founder-stats.ts, never restated here.
-  trustLine: `Top Rated on Upwork · ${UPWORK_JOB_SUCCESS_LABEL} · ${founderStat("Upwork jobs")} jobs · ${founderStat("Years of outreach experience")} years in cold outreach`,
   photoCaption: "Abdullah Al Masum, Founder",
 } as const;
+
+/** Hero trust line. Numbers come from the founder-stats block, never restated here. */
+export function homeHeroTrustLine(stats: FounderStatsContent): string {
+  return `Top Rated on Upwork · ${upworkJobSuccessLabel(stats)} · ${stats.upworkJobs} jobs · ${stats.yearsOfExperience} years in cold outreach`;
+}
 
 /** Smooth-scrolls to the Results section on the same page. */
 export const HOME_HERO_SECONDARY_CTA = {
@@ -84,14 +81,17 @@ export const HOME_PRICING = {
 export const INBOX_PLACEMENT_VALUE = "98.3%";
 
 /** The one metrics strip directly under the hero. */
-export const HOME_HERO_METRICS = [
-  { value: INBOX_PLACEMENT_VALUE, label: "inbox placement" },
-  // public/case-studies/campaign_results_clean.png: 42 leads marked positive, Oct 16 to Nov 27.
-  { value: "42", label: "interested leads in 6 weeks" },
-  // founder-stats.ts (verified Upwork profile).
-  { value: founderStat("Upwork jobs"), label: "Upwork jobs" },
-  { value: founderStat("Upwork hours"), label: "Upwork hours" },
-] as const;
+export function homeHeroMetrics(stats: FounderStatsContent) {
+  const [, upworkJobs, upworkHours] = founderStatsList(stats);
+  return [
+    { value: INBOX_PLACEMENT_VALUE, label: "inbox placement" },
+    // public/case-studies/campaign_results_clean.png: 42 leads marked positive, Oct 16 to Nov 27.
+    { value: "42", label: "interested leads in 6 weeks" },
+    // The founder-stats block (verified Upwork profile).
+    upworkJobs,
+    upworkHours,
+  ] as const;
+}
 
 /**
  * Proof bar under the hero. Logo files in public/logos/tools/ come from
@@ -122,7 +122,6 @@ export const HOME_PROOF_BAR = {
   ],
   badges: {
     upwork: "Top Rated on Upwork",
-    upworkJobSuccess: UPWORK_JOB_SUCCESS_LABEL,
     fiverr: "Fiverr",
   },
 } as const;

@@ -13,13 +13,25 @@ import { readSiteContentData } from "@/lib/site-content/repository";
 /** A read slower than this counts as "database down": the page gets the TS default. */
 export const SITE_CONTENT_READ_TIMEOUT_MS = 5_000;
 
+/**
+ * During `next build` no visitor is waiting, and every build worker opens
+ * its own cold database connection at once (5s was not enough locally).
+ * A timed-out read there would bake the TS default into a static page, so
+ * the build gets far longer.
+ */
+export const SITE_CONTENT_BUILD_READ_TIMEOUT_MS = 30_000;
+
+function readTimeoutMs(): number {
+  return process.env.NEXT_PHASE === "phase-production-build"
+    ? SITE_CONTENT_BUILD_READ_TIMEOUT_MS
+    : SITE_CONTENT_READ_TIMEOUT_MS;
+}
+
 async function readWithTimeout(key: SiteContentKey): Promise<unknown> {
+  const timeoutMs = readTimeoutMs();
   let timer: ReturnType<typeof setTimeout> | undefined;
   const timeout = new Promise<never>((_, reject) => {
-    timer = setTimeout(
-      () => reject(new Error(`Timed out after ${SITE_CONTENT_READ_TIMEOUT_MS}ms`)),
-      SITE_CONTENT_READ_TIMEOUT_MS,
-    );
+    timer = setTimeout(() => reject(new Error(`Timed out after ${timeoutMs}ms`)), timeoutMs);
   });
   try {
     return await Promise.race([readSiteContentData(key), timeout]);

@@ -17,6 +17,7 @@ import {
 } from "@/components/cold-email/cold-email-copy";
 import { Section } from "@/components/public/section";
 import { SectionHeading } from "@/components/public/section-heading";
+import { getSiteContent } from "@/lib/site-content/get-site-content";
 
 export const metadata: Metadata = {
   title: "Cold Email Outreach, Done for You",
@@ -33,10 +34,12 @@ export const metadata: Metadata = {
  * on the deeper canvas-alt tone, form and FAQ on cream, and proof on its own
  * gold tint. The hero is compact so its four points fit a laptop viewport.
  */
-export default function ColdEmailLandingPage() {
+export default async function ColdEmailLandingPage() {
+  const stats = await getSiteContent("founder-stats");
+
   return (
     <>
-      <AgencyHeroSection copy={COLD_EMAIL_HERO_COPY} compact />
+      <AgencyHeroSection stats={stats} copy={COLD_EMAIL_HERO_COPY} compact />
       <ColdEmailFamiliarSection />
       <ColdEmailProofSection />
       <ColdEmailWhyFailsSection />

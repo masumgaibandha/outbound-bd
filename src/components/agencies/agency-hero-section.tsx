@@ -5,12 +5,8 @@ import { HERO_ID } from "@/components/agencies/agency-anchors";
 import { AgencyBookACallButton } from "@/components/agencies/agency-book-a-call-button";
 import { AgencyScrollToFormLink } from "@/components/agencies/agency-scroll-to-form-link";
 import { Container } from "@/components/public/container";
-import { founderStats, UPWORK_JOB_SUCCESS_LABEL } from "@/components/public/founder-stats";
 import { CheckIcon } from "@/components/public/icons";
-
-function statValue(label: string): string {
-  return founderStats.find((stat) => stat.label === label)?.value ?? "";
-}
+import { type FounderStatsContent, upworkJobSuccessLabel } from "@/lib/site-content/founder-stats";
 
 export interface AgencyHeroCopy {
   eyebrow: string;
@@ -33,7 +29,8 @@ const AGENCIES_HERO_COPY: AgencyHeroCopy = {
 
 /**
  * Copy is fixed, exact wording from the round's own instructions, so do not
- * reword it here. Numbers in the trust line come from founder-stats.ts,
+ * reword it here. Numbers in the trust line come from the founder-stats
+ * block (`stats`, read by the page; TS default in founder-stats.ts),
  * never restated as a literal here (see that file's own "single source of
  * truth" doc comment). Portrait pattern mirrors the homepage `HeroSection`.
  * Other landing pages (e.g. /cold-email) pass their own `copy`; the
@@ -42,15 +39,17 @@ const AGENCIES_HERO_COPY: AgencyHeroCopy = {
  * is off by default, so /agencies is unchanged.
  */
 export function AgencyHeroSection({
+  stats,
   copy = AGENCIES_HERO_COPY,
   compact = false,
 }: {
+  stats: FounderStatsContent;
   copy?: AgencyHeroCopy;
   compact?: boolean;
 }) {
-  const jobs = statValue("Upwork jobs");
-  const hours = statValue("Upwork hours");
-  const years = statValue("Years of outreach experience");
+  const jobs = stats.upworkJobs;
+  const hours = stats.upworkHours;
+  const years = stats.yearsOfExperience;
 
   return (
     <section id={HERO_ID} className="relative">
@@ -103,7 +102,7 @@ export function AgencyHeroSection({
             </div>
 
             <p className="text-ink-muted mt-6 text-sm">
-              Top Rated on Upwork · {UPWORK_JOB_SUCCESS_LABEL} · {jobs} jobs · {hours} hours · {years} years
+              Top Rated on Upwork · {upworkJobSuccessLabel(stats)} · {jobs} jobs · {hours} hours · {years} years
             </p>
           </div>
 
