@@ -23,6 +23,8 @@ import {
   STRATEGY_CALL_LINK_PROPS,
 } from "@/components/public/site-config";
 import { getServicePricingLine, PLAN_TOOLS_INCLUDED_NOTE } from "@/lib/pricing-catalog";
+import { getSiteContent } from "@/lib/site-content/get-site-content";
+import { resolvePricing } from "@/lib/site-content/pricing";
 
 type ServicePageProps = {
   params: Promise<{ slug: string }>;
@@ -157,6 +159,7 @@ function ProofSection({ service }: { service: ServiceDefinition }) {
 export default async function ServicePage({ params }: ServicePageProps) {
   const { slug } = await params;
   const service = getServiceBySlug(slug);
+  const { managedPlans } = resolvePricing(await getSiteContent("pricing"));
 
   if (!service) {
     notFound();
@@ -308,7 +311,7 @@ export default async function ServicePage({ params }: ServicePageProps) {
               id="pricing-teaser-heading"
               className="font-heading text-ink mt-4 text-2xl leading-snug font-bold tracking-tight text-balance md:text-3xl"
             >
-              {getServicePricingLine(service.pricing)}
+              {getServicePricingLine(service.pricing, managedPlans)}
             </h2>
             {service.channel === "email" ? (
               <p className="text-ink-muted mt-2 text-sm">{PLAN_TOOLS_INCLUDED_NOTE}</p>

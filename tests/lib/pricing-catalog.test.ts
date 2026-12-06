@@ -35,7 +35,7 @@ describe("ONE_TIME_OFFERS — current offers", () => {
 
 describe("getStartingMonthlyPriceLabel", () => {
   it("reads the lowest numeric monthly price, excluding any null (Contact for price) tier", () => {
-    expect(getStartingMonthlyPriceLabel()).toBe("$500");
+    expect(getStartingMonthlyPriceLabel(MANAGED_PLANS)).toBe("$500");
   });
 });
 

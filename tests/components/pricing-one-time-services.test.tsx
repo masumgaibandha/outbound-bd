@@ -19,7 +19,7 @@ function renderAllCategories() {
         <OneTimeOfferSection
           key={category.id}
           label={category.label}
-          offers={getOneTimeOffersByCategory(category.id)}
+          offers={getOneTimeOffersByCategory(category.id, ONE_TIME_OFFERS)}
         />
       ))}
     </div>,
@@ -89,7 +89,7 @@ describe("OneTimeOfferSection (/pricing, Need just one piece done?)", () => {
     const user = userEvent.setup();
     renderAllCategories();
     const renderedOrder = ONE_TIME_CATEGORIES.flatMap((category) =>
-      getOneTimeOffersByCategory(category.id),
+      getOneTimeOffersByCategory(category.id, ONE_TIME_OFFERS),
     );
     for (const offer of renderedOrder) {
       await user.tab();

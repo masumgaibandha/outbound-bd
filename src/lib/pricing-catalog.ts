@@ -8,6 +8,15 @@ import type { ServicePricing, ServiceSlug } from "@/components/public/services-d
  * starting points confirmed during scoping, not live purchasable prices.
  * All money is stored in integer cents to avoid floating-point rounding
  * issues.
+ *
+ * The constants below are the TS defaults of the `pricing` content block:
+ * names, prices, setup fees, taglines, features and notes can be edited
+ * from /admin/content/pricing (src/lib/site-content/pricing.ts). Pages
+ * read the live catalog with `resolvePricing(await getSiteContent("pricing"))`
+ * and pass it to the helpers below, which therefore take the plans or
+ * offers as a parameter instead of reading these constants. Ids, kinds,
+ * related services, categories, units, MANAGED_OUTREACH_INCLUSIONS and
+ * PLAN_COMPARISON_ROWS stay code-only.
  */
 
 export type ServiceInterest = ServiceSlug | "not-sure";
@@ -166,14 +175,15 @@ export const ONE_TIME_OFFERS: OneTimeOffer[] = [
 
 export const CATALOG: CatalogEntry[] = [...MANAGED_PLANS, ...ONE_TIME_OFFERS];
 
-export function getCatalogEntryById(id: string): CatalogEntry | undefined {
-  return CATALOG.find((entry) => entry.id === id);
+export function getCatalogEntryById(id: string, catalog: readonly CatalogEntry[]): CatalogEntry | undefined {
+  return catalog.find((entry) => entry.id === id);
 }
 
 export function getOneTimeOffersByCategory(
   category: OneTimeCategoryId,
+  offers: readonly OneTimeOffer[],
 ): OneTimeOffer[] {
-  return ONE_TIME_OFFERS.filter((offer) => offer.category === category);
+  return offers.filter((offer) => offer.category === category);
 }
 
 /** Formats integer cents as a whole-dollar USD string, e.g. 39900 -> "$399". */
@@ -213,16 +223,16 @@ export function getCatalogPrefillNote(entry: CatalogEntry): string {
  * `monthlyPriceCents: null` ("Contact for price") is excluded from the
  * comparison, same as it's excluded from display everywhere else.
  */
-export function getStartingMonthlyPriceCents(): number {
-  const numericPrices = MANAGED_PLANS.map((plan) => plan.monthlyPriceCents).filter(
+export function getStartingMonthlyPriceCents(plans: readonly ManagedPlan[]): number {
+  const numericPrices = plans.map((plan) => plan.monthlyPriceCents).filter(
     (cents): cents is number => cents !== null,
   );
   return Math.min(...numericPrices);
 }
 
 /** `getStartingMonthlyPriceCents()`, formatted for "Plans start at X/month" copy. */
-export function getStartingMonthlyPriceLabel(): string {
-  return formatPriceCents(getStartingMonthlyPriceCents());
+export function getStartingMonthlyPriceLabel(plans: readonly ManagedPlan[]): string {
+  return formatPriceCents(getStartingMonthlyPriceCents(plans));
 }
 
 /** Builds the validated /contact query string for a catalog entry's
@@ -240,11 +250,11 @@ export function getCatalogContactHref(entry: CatalogEntry): string {
  * catalog so prices never drift: "every-plan" services start at the lowest
  * plan price; "linkedin-plans" names only the plans that list LinkedIn.
  */
-export function getServicePricingLine(pricing: ServicePricing): string {
+export function getServicePricingLine(pricing: ServicePricing, managedPlans: readonly ManagedPlan[]): string {
   if (pricing === "every-plan") {
-    return `Included in every managed plan from ${getStartingMonthlyPriceLabel()} a month.`;
+    return `Included in every managed plan from ${getStartingMonthlyPriceLabel(managedPlans)} a month.`;
   }
-  const plans = MANAGED_PLANS.filter(
+  const plans = managedPlans.filter(
     (plan): plan is ManagedPlan & { monthlyPriceCents: number } =>
       plan.monthlyPriceCents !== null && plan.features.some((feature) => /linkedin/i.test(feature)),
   );

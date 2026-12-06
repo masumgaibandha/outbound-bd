@@ -4,6 +4,7 @@ import {
   formatPriceCents,
   getStartingMonthlyPriceCents,
   PLAN_TOOLS_INCLUDED_NOTE,
+  type ManagedPlan,
 } from "@/lib/pricing-catalog";
 
 /** The illustrative client price from this page's own copy. Only the
@@ -11,9 +12,9 @@ import {
  * catalog, and the margin is plain integer-cents subtraction. */
 export const EXAMPLE_CLIENT_CHARGE_CENTS = 150_000;
 
-export function getAgencyMathFigures() {
+export function getAgencyMathFigures(plans: readonly ManagedPlan[]) {
   const clientChargeCents = EXAMPLE_CLIENT_CHARGE_CENTS;
-  const agencyPaysCents = getStartingMonthlyPriceCents();
+  const agencyPaysCents = getStartingMonthlyPriceCents(plans);
   const agencyKeepsCents = clientChargeCents - agencyPaysCents;
 
   return [
@@ -23,8 +24,9 @@ export function getAgencyMathFigures() {
   ] as const;
 }
 
-export function AgencyMathSection() {
-  const figures = getAgencyMathFigures();
+/** `plans`: the live managed plans the page read from the pricing content block. */
+export function AgencyMathSection({ plans }: { plans: readonly ManagedPlan[] }) {
+  const figures = getAgencyMathFigures(plans);
 
   return (
     <Section tone="canvasAlt" labelledBy="agency-math-heading">

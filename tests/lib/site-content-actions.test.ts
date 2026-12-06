@@ -16,7 +16,12 @@ vi.mock("next/cache", () => ({
   unstable_cache: (fn: () => Promise<unknown>) => fn,
 }));
 
-import { resetSiteContentAction, saveFounderStatsAction, saveTestimonialsAction } from "@/app/admin/content/actions";
+import {
+  resetSiteContentAction,
+  saveFounderStatsAction,
+  savePricingAction,
+  saveTestimonialsAction,
+} from "@/app/admin/content/actions";
 import { NOT_AUTHORIZED_MESSAGE, ORIGIN_REJECTED_MESSAGE } from "@/lib/agency-admin/messages";
 import { RATE_LIMIT_COLLECTION } from "@/lib/masterclass/rate-limit";
 import { SiteContent } from "@/lib/models/site-content";
@@ -24,6 +29,7 @@ import { connectToDatabase } from "@/lib/mongoose";
 import { FOUNDER_STATS_DEFAULT, type FounderStatsContent } from "@/lib/site-content/founder-stats";
 import { getSiteContent } from "@/lib/site-content/get-site-content";
 import { SITE_CONTENT_REGISTRY } from "@/lib/site-content/registry";
+import { PRICING_DEFAULT, type PricingContent } from "@/lib/site-content/pricing";
 import { TESTIMONIALS_DEFAULT, type TestimonialsContent } from "@/lib/site-content/testimonials";
 import { basicAuthHeader, mockAdminRequestHeaders, stubAgencyAdminEnv } from "../helpers/agency-admin-request";
 
@@ -201,7 +207,7 @@ describe("resetSiteContentAction", () => {
 
   it("refuses an unknown block or a bad version", async () => {
     mockAdminRequestHeaders(headersMock);
-    expect(await resetSiteContentAction("pricing", 0)).toEqual({ ok: false, message: "Unknown content block." });
+    expect(await resetSiteContentAction("case-studies", 0)).toEqual({ ok: false, message: "Unknown content block." });
     expect(await resetSiteContentAction("__proto__", 0)).toEqual({ ok: false, message: "Unknown content block." });
     expect((await resetSiteContentAction(KEY, 1.5)).ok).toBe(false);
     expectNoRefresh();
@@ -281,3 +287,73 @@ describe("saveTestimonialsAction", () => {
   });
 });
 
+
+describe("savePricingAction", () => {
+  function pricingForm(content: unknown, version = 0) {
+    const formData = new FormData();
+    formData.set("content", JSON.stringify(content));
+    formData.set("version", String(version));
+    return formData;
+  }
+
+  function editedPricing(): PricingContent {
+    const content = structuredClone(PRICING_DEFAULT);
+    content.plans[0].monthlyPriceCents = 45_000;
+    content.plans[0].name = "Starter";
+    content.terms = ["Edited term."];
+    return content;
+  }
+
+  it("saves, refreshes every pricing page including each service page, and the site then shows it", async () => {
+    mockAdminRequestHeaders(headersMock);
+    const result = await savePricingAction(pricingForm(editedPricing()));
+
+    expect(result).toMatchObject({ ok: true, version: 1, values: editedPricing() });
+    expect(updateTagMock).toHaveBeenCalledWith("site-content:pricing");
+    for (const path of ["/", "/pricing", "/agencies", "/contact", "/services/cold-email-outreach"]) {
+      expect(revalidatePathMock).toHaveBeenCalledWith(path);
+    }
+    expect(revalidatePathMock).toHaveBeenCalledWith("/admin/content/pricing");
+    expect(await getSiteContent("pricing")).toEqual(editedPricing());
+  });
+
+  it("keys field errors by path and saves nothing", async () => {
+    mockAdminRequestHeaders(headersMock);
+    const invalid = editedPricing();
+    invalid.plans[1].setupPriceCents = 12.5;
+    invalid.plans[2].features = [];
+    const result = await savePricingAction(pricingForm(invalid));
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.fieldErrors).toEqual({
+      "plans.1.setupPriceCents": "Use whole cents",
+      "plans.2.features": "Add at least one feature",
+    });
+    expect(await SiteContent.countDocuments()).toBe(0);
+    expectNoRefresh();
+  });
+
+  it("refuses to leave the site without any monthly price", async () => {
+    mockAdminRequestHeaders(headersMock);
+    const allContact = editedPricing();
+    for (const plan of allContact.plans) plan.monthlyPriceCents = null;
+    const result = await savePricingAction(pricingForm(allContact));
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.fieldErrors?.plans).toMatch(/At least one plan needs a monthly price/);
+  });
+
+  it("refuses wrong credentials, cross-origin requests and a stale version", async () => {
+    mockAdminRequestHeaders(headersMock, { authorization: basicAuthHeader("qa-agency-admin", "wrong") });
+    expect(await savePricingAction(pricingForm(editedPricing()))).toEqual({ ok: false, message: NOT_AUTHORIZED_MESSAGE });
+    mockAdminRequestHeaders(headersMock, { origin: "https://evil.example" });
+    expect(await savePricingAction(pricingForm(editedPricing()))).toEqual({ ok: false, message: ORIGIN_REJECTED_MESSAGE });
+    expect(await SiteContent.countDocuments()).toBe(0);
+
+    mockAdminRequestHeaders(headersMock);
+    await savePricingAction(pricingForm(editedPricing()));
+    const stale = await savePricingAction(pricingForm(PRICING_DEFAULT, 0));
+    expect(stale.message).toMatch(/Someone saved this content/);
+    expect(await getSiteContent("pricing")).toEqual(editedPricing());
+  });
+});

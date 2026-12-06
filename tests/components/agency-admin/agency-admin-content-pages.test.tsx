@@ -12,6 +12,7 @@ vi.mock("next/cache", () => ({ revalidatePath: vi.fn(), updateTag: vi.fn(), unst
 
 import FounderStatsContentPage from "@/app/admin/content/founder-stats/page";
 import AdminContentPage from "@/app/admin/content/page";
+import PricingContentPage from "@/app/admin/content/pricing/page";
 import TestimonialsContentPage from "@/app/admin/content/testimonials/page";
 import { SiteContent } from "@/lib/models/site-content";
 import { connectToDatabase } from "@/lib/mongoose";
@@ -105,5 +106,25 @@ describe("/admin/content/testimonials", () => {
     render(await TestimonialsContentPage());
     expect(within(screen.getByRole("listitem", { name: "Testimonial 1" })).getByText(items[0].id)).toBeInTheDocument();
     expect(screen.getByText("Saved version 5")).toBeInTheDocument();
+  });
+});
+
+describe("/admin/content/pricing", () => {
+  it("shows the fixed plans with their prices in dollars, and notes the comparison table is not edited here", async () => {
+    render(await PricingContentPage());
+    expect(screen.getByRole("heading", { level: 1, name: "Pricing" })).toBeInTheDocument();
+    expect(screen.getAllByRole("group", { name: /^Plan / })).toHaveLength(3);
+    expect(within(screen.getByRole("group", { name: "Plan scale" })).getByLabelText("Monthly price ($)")).toHaveValue("2000");
+    expect(screen.getByText(/comparison table on .pricing/)).toBeInTheDocument();
+  });
+
+  it("loads saved prices at their version", async () => {
+    const { PRICING_DEFAULT } = await import("@/lib/site-content/pricing");
+    const data = structuredClone(PRICING_DEFAULT);
+    data.plans[0].monthlyPriceCents = 45_050;
+    await SiteContent.create({ key: "pricing", data, version: 7 });
+    render(await PricingContentPage());
+    expect(within(screen.getByRole("group", { name: "Plan launch" })).getByLabelText("Monthly price ($)")).toHaveValue("450.50");
+    expect(screen.getByText("Saved version 7")).toBeInTheDocument();
   });
 });

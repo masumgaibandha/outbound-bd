@@ -31,7 +31,7 @@ import {
   UPWORK_PROFILE_URL,
 } from "@/components/public/site-config";
 import { testimonials } from "@/components/public/testimonials-data";
-import { getStartingMonthlyPriceLabel } from "@/lib/pricing-catalog";
+import { MANAGED_PLANS, getStartingMonthlyPriceLabel } from "@/lib/pricing-catalog";
 import { FOUNDER_STATS_DEFAULT } from "@/lib/site-content/founder-stats";
 
 function section(id: string): HTMLElement {
@@ -292,7 +292,7 @@ describe("homepage", () => {
     const pricing = section("pricing");
     const scope = within(pricing);
     expect(scope.getByTestId("home-pricing-starting")).toHaveTextContent(
-      `Managed programs from ${getStartingMonthlyPriceLabel()} a month`,
+      `Managed programs from ${getStartingMonthlyPriceLabel(MANAGED_PLANS)} a month`,
     );
     expect(scope.getByText("Domains, inboxes and sending tools included. No extra tool bills.")).toBeInTheDocument();
     expect(scope.queryByText(/not included/)).not.toBeInTheDocument();

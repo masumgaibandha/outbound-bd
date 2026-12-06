@@ -11,6 +11,7 @@ import { ProofBarSection } from "@/components/public/proof-bar-section";
 import { ServicesSection } from "@/components/public/services-section";
 import { TestimonialsSection } from "@/components/public/testimonials-section";
 import { getSiteContent } from "@/lib/site-content/get-site-content";
+import { resolvePricing } from "@/lib/site-content/pricing";
 import { visibleTestimonials } from "@/lib/site-content/testimonials";
 
 export const metadata: Metadata = {
@@ -20,9 +21,10 @@ export const metadata: Metadata = {
 // Light and dark bands alternate from Results down: Results, Testimonials
 // and the final CTA are full-width dark Ink bands with a dot-grid texture.
 export default async function HomePage() {
-  const [stats, testimonials] = await Promise.all([
+  const [stats, testimonials, pricing] = await Promise.all([
     getSiteContent("founder-stats"),
     getSiteContent("testimonials"),
+    getSiteContent("pricing"),
   ]);
 
   return (
@@ -34,7 +36,7 @@ export default async function HomePage() {
       <HomeResultsSection />
       <ProcessSection compact />
       <TestimonialsSection testimonials={visibleTestimonials(testimonials)} />
-      <PricingTeaserSection />
+      <PricingTeaserSection plans={resolvePricing(pricing).managedPlans} />
       <FinalCtaSection heading={HOME_FINAL_CTA.heading} showSecondary={false} emphasis />
     </>
   );

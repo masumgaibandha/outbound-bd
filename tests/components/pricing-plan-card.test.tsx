@@ -62,7 +62,7 @@ describe("PricingPlanCard", () => {
 
 describe("ComparePlansTable", () => {
   it("renders one column per plan and one row per comparison row, with values from the catalog", () => {
-    render(<ComparePlansTable />);
+    render(<ComparePlansTable plans={MANAGED_PLANS} />);
     const table = screen.getByRole("table");
     expect(within(table).getAllByRole("columnheader").map((th) => th.textContent)).toEqual([
       "Feature",
@@ -84,7 +84,7 @@ describe("ComparePlansTable", () => {
   });
 
   it("scrolls sideways below lg and sticks its header under the site header from lg", () => {
-    render(<ComparePlansTable />);
+    render(<ComparePlansTable plans={MANAGED_PLANS} />);
     const region = screen.getByRole("region", { name: "Compare plans" });
     expect(region.className).toContain("overflow-x-auto");
     expect(region.className).toContain("lg:overflow-visible");

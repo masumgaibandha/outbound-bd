@@ -10,21 +10,25 @@ import { Section } from "@/components/public/section";
 import { CheckIcon } from "@/components/public/icons";
 import {
   MANAGED_OUTREACH_INCLUSIONS,
-  MANAGED_PLANS,
   ONE_TIME_CATEGORIES,
-  PRICING_PLAN_NOTES,
-  PRICING_TERMS,
   getOneTimeOffersByCategory,
   getStartingMonthlyPriceLabel,
 } from "@/lib/pricing-catalog";
+import { getSiteContent } from "@/lib/site-content/get-site-content";
+import { resolvePricing } from "@/lib/site-content/pricing";
 
-export const metadata: Metadata = {
-  title: "Pricing",
-  description: `Outbound BD pricing: fully managed outbound programs from ${getStartingMonthlyPriceLabel()} a month, with domains, inboxes and sending tools included, plus one-time deliverability and infrastructure setup services.`,
-  alternates: { canonical: "/pricing" },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { managedPlans } = resolvePricing(await getSiteContent("pricing"));
+  return {
+    title: "Pricing",
+    description: `Outbound BD pricing: fully managed outbound programs from ${getStartingMonthlyPriceLabel(managedPlans)} a month, with domains, inboxes and sending tools included, plus one-time deliverability and infrastructure setup services.`,
+    alternates: { canonical: "/pricing" },
+  };
+}
 
-export default function PricingPage() {
+export default async function PricingPage() {
+  const { managedPlans, oneTimeOffers, planNotes, terms } = resolvePricing(await getSiteContent("pricing"));
+
   return (
     <>
       {/* Compact on purpose: the top of the plan cards must be visible on a
@@ -56,7 +60,7 @@ export default function PricingPage() {
         {/* Top padding from lg leaves room for the taller Growth card, which
             grows upward by the same amount (see pricing-plan-card.tsx). */}
         <ul className="grid items-stretch gap-6 lg:grid-cols-3 lg:gap-5 lg:pt-6">
-          {MANAGED_PLANS.map((plan) => (
+          {managedPlans.map((plan) => (
             <li key={plan.id} className="flex h-full">
               <PricingPlanCard plan={plan} />
             </li>
@@ -64,7 +68,7 @@ export default function PricingPage() {
         </ul>
 
         <div className="mx-auto mt-8 max-w-2xl space-y-2 text-center" data-testid="pricing-plan-notes">
-          {PRICING_PLAN_NOTES.map((note) => (
+          {planNotes.map((note) => (
             <p key={note} className="text-ink text-sm leading-relaxed">
               {note}
             </p>
@@ -72,7 +76,7 @@ export default function PricingPage() {
         </div>
 
         <div className="mt-14">
-          <ComparePlansTable />
+          <ComparePlansTable plans={managedPlans} />
         </div>
 
         <div className="border-hairline bg-surface mt-8 border p-5 text-left">
@@ -80,7 +84,7 @@ export default function PricingPage() {
             Terms
           </h3>
           <ul className="mt-4 space-y-2.5">
-            {PRICING_TERMS.map((term) => (
+            {terms.map((term) => (
               <li key={term} className="text-ink flex items-start gap-2.5 text-sm">
                 <CheckIcon width={16} height={16} className="text-action mt-0.5 shrink-0" />
                 {term}
@@ -121,7 +125,7 @@ export default function PricingPage() {
             <OneTimeOfferSection
               key={category.id}
               label={category.label}
-              offers={getOneTimeOffersByCategory(category.id)}
+              offers={getOneTimeOffersByCategory(category.id, oneTimeOffers)}
             />
           ))}
         </div>

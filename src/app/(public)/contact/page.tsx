@@ -18,6 +18,8 @@ import {
   UPWORK_PROFILE_URL,
 } from "@/components/public/site-config";
 import { resolveContactPrefill } from "@/lib/contact-prefill";
+import { getSiteContent } from "@/lib/site-content/get-site-content";
+import { resolvePricing } from "@/lib/site-content/pricing";
 
 export const metadata: Metadata = {
   title: "Contact",
@@ -69,10 +71,11 @@ function EyebrowHeading({ children }: { children: string }) {
 
 export default async function ContactPage({ searchParams }: ContactPageProps) {
   const params = await searchParams;
-  const { initialService, initialGoals, selectedPlanName } = resolveContactPrefill({
-    plan: firstValue(params.plan),
-    service: firstValue(params.service),
-  });
+  const { managedPlans, oneTimeOffers } = resolvePricing(await getSiteContent("pricing"));
+  const { initialService, initialGoals, selectedPlanName } = resolveContactPrefill(
+    { plan: firstValue(params.plan), service: firstValue(params.service) },
+    [...managedPlans, ...oneTimeOffers],
+  );
 
   return (
     <section className="bg-canvas">

@@ -92,7 +92,7 @@ afterEach(() => {
 
 describe("/agencies math section", () => {
   it("computes every figure from the pricing catalog in integer cents", () => {
-    const [charge, pays, keeps] = getAgencyMathFigures();
+    const [charge, pays, keeps] = getAgencyMathFigures(MANAGED_PLANS);
     const lowest = lowestCatalogMonthlyCents();
 
     expect(charge.cents).toBe(EXAMPLE_CLIENT_CHARGE_CENTS);

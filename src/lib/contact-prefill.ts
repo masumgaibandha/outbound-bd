@@ -1,5 +1,5 @@
 import { SERVICE_INTEREST_OPTIONS } from "@/lib/inquiry-schema";
-import { getCatalogEntryById, getCatalogPrefillNote } from "@/lib/pricing-catalog";
+import { getCatalogEntryById, getCatalogPrefillNote, type CatalogEntry } from "@/lib/pricing-catalog";
 
 export type ContactPrefillParams = {
   plan?: string;
@@ -18,12 +18,14 @@ export type ContactPrefillResult = {
  * authoritative for both the service and the prefill note, so a mismatched
  * `service` param can't contradict it. Kept as a pure function (no
  * searchParams/Next types) so it's testable without rendering the page.
+ * `catalog` is the live catalog (plans and offers) the page read from the
+ * pricing content block, so the prefill note quotes the current price.
  */
-export function resolveContactPrefill({
-  plan,
-  service,
-}: ContactPrefillParams): ContactPrefillResult {
-  const planEntry = plan ? getCatalogEntryById(plan) : undefined;
+export function resolveContactPrefill(
+  { plan, service }: ContactPrefillParams,
+  catalog: readonly CatalogEntry[],
+): ContactPrefillResult {
+  const planEntry = plan ? getCatalogEntryById(plan, catalog) : undefined;
   const isServiceValid = SERVICE_INTEREST_OPTIONS.some(
     (option) => option.value === service,
   );

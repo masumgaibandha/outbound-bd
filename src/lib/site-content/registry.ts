@@ -1,6 +1,8 @@
 import type { z } from "zod";
 
 import { FOUNDER_STATS_DEFAULT, founderStatsContentSchema } from "@/lib/site-content/founder-stats";
+import { SERVICES } from "@/components/public/services-data";
+import { PRICING_DEFAULT, pricingContentSchema } from "@/lib/site-content/pricing";
 import { TESTIMONIALS_DEFAULT, testimonialsContentSchema } from "@/lib/site-content/testimonials";
 
 /**
@@ -50,6 +52,14 @@ export const SITE_CONTENT_REGISTRY = {
     schema: testimonialsContentSchema,
     defaults: TESTIMONIALS_DEFAULT,
     paths: ["/", "/about/founder", "/testimonials", "/results", "/agencies"],
+  }),
+  pricing: defineEntry({
+    title: "Pricing",
+    description:
+      "Managed plan names, monthly prices, setup fees, taglines and features; one-time service names and prices; the notes and terms under the plans. Plans and services can't be added or removed here.",
+    schema: pricingContentSchema,
+    defaults: PRICING_DEFAULT,
+    paths: ["/", "/pricing", "/agencies", "/contact", ...SERVICES.map((service) => `/services/${service.slug}`)],
   }),
 };
 

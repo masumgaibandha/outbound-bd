@@ -1,16 +1,18 @@
 import { FEATURED_PLAN_ID } from "@/components/public/pricing-plan-card";
-import { formatPriceCents, MANAGED_PLANS, PLAN_COMPARISON_ROWS } from "@/lib/pricing-catalog";
+import { formatPriceCents, PLAN_COMPARISON_ROWS, type ManagedPlan } from "@/lib/pricing-catalog";
 
 /**
  * "Compare plans" table under the plan cards on /pricing. Every value comes
- * from PLAN_COMPARISON_ROWS in the pricing catalog.
+ * from PLAN_COMPARISON_ROWS in the pricing catalog (code-only); the column
+ * headers' names and prices come from `plans`, the live catalog the page
+ * read from the pricing content block.
  *
  * Below lg the table scrolls sideways inside its wrapper, with the row
  * labels pinned left. From lg the wrapper stops being a scroll container
  * (`lg:overflow-visible`), which is what lets the header row stick under the
  * site header (h-20) while the page scrolls.
  */
-export function ComparePlansTable() {
+export function ComparePlansTable({ plans }: { plans: readonly ManagedPlan[] }) {
   return (
     <div data-reveal>
       <h3 id="compare-plans-heading" className="font-heading text-ink text-2xl font-bold tracking-tight md:text-3xl">
@@ -33,7 +35,7 @@ export function ComparePlansTable() {
               >
                 <span className="sr-only">Feature</span>
               </th>
-              {MANAGED_PLANS.map((plan, index) => {
+              {plans.map((plan, index) => {
                 const featured = plan.id === FEATURED_PLAN_ID;
                 return (
                   <th
@@ -41,7 +43,7 @@ export function ComparePlansTable() {
                     scope="col"
                     className={`border-hairline z-10 border-b px-5 py-4 align-bottom lg:sticky lg:top-20 ${
                       featured ? "bg-canvas-alt" : "bg-surface"
-                    } ${index === MANAGED_PLANS.length - 1 ? "rounded-tr-2xl" : ""}`}
+                    } ${index === plans.length - 1 ? "rounded-tr-2xl" : ""}`}
                   >
                     {featured ? (
                       <span className="text-action block text-[0.6875rem] font-semibold tracking-[0.14em] uppercase">
@@ -73,7 +75,7 @@ export function ComparePlansTable() {
                   >
                     {row.label}
                   </th>
-                  {MANAGED_PLANS.map((plan) => {
+                  {plans.map((plan) => {
                     const featured = plan.id === FEATURED_PLAN_ID;
                     return (
                       <td

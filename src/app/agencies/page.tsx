@@ -11,6 +11,7 @@ import { AgencyStickyCta } from "@/components/agencies/agency-sticky-cta";
 import { Section } from "@/components/public/section";
 import { SectionHeading } from "@/components/public/section-heading";
 import { getSiteContent } from "@/lib/site-content/get-site-content";
+import { resolvePricing } from "@/lib/site-content/pricing";
 import { visibleTestimonials } from "@/lib/site-content/testimonials";
 
 export const metadata: Metadata = {
@@ -21,15 +22,16 @@ export const metadata: Metadata = {
 };
 
 export default async function AgenciesLandingPage() {
-  const [stats, testimonials] = await Promise.all([
+  const [stats, testimonials, pricing] = await Promise.all([
     getSiteContent("founder-stats"),
     getSiteContent("testimonials"),
+    getSiteContent("pricing"),
   ]);
 
   return (
     <>
       <AgencyHeroSection stats={stats} />
-      <AgencyMathSection />
+      <AgencyMathSection plans={resolvePricing(pricing).managedPlans} />
 
       {/* scroll-mt clears the sticky AgenciesHeader (h-16 / md:h-20). */}
       <Section
