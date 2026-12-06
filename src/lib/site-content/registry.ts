@@ -1,6 +1,7 @@
 import type { z } from "zod";
 
 import { FOUNDER_STATS_DEFAULT, founderStatsContentSchema } from "@/lib/site-content/founder-stats";
+import { TESTIMONIALS_DEFAULT, testimonialsContentSchema } from "@/lib/site-content/testimonials";
 
 /**
  * Every content block staff can edit from `/admin/content`. Each entry
@@ -41,6 +42,14 @@ export const SITE_CONTENT_REGISTRY = {
       "/cold-email",
       "/masterclass/lead-generation-cold-email",
     ],
+  }),
+  testimonials: defineEntry({
+    title: "Testimonials",
+    description:
+      "Client reviews from Upwork and Fiverr: quote, context line, source, verified 5-star rating, order, and whether each one is shown.",
+    schema: testimonialsContentSchema,
+    defaults: TESTIMONIALS_DEFAULT,
+    paths: ["/", "/about/founder", "/testimonials", "/results", "/agencies"],
   }),
 };
 

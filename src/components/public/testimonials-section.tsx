@@ -4,17 +4,20 @@ import { DarkTestimonialCard } from "@/components/public/dark-testimonial-card";
 import { HOME_TESTIMONIALS } from "@/components/public/home-copy";
 import { SectionHeading } from "@/components/public/section-heading";
 import { Section } from "@/components/public/section";
-import { testimonials, type Testimonial } from "@/components/public/testimonials-data";
+import type { Testimonial } from "@/components/public/testimonials-data";
+import { pickTestimonials } from "@/lib/site-content/testimonials";
 
-/** The three featured reviews (homepage and founder page), in HOME_TESTIMONIALS order. */
-export function getFeaturedTestimonials(): Testimonial[] {
-  return HOME_TESTIMONIALS.ids
-    .map((id) => testimonials.find((testimonial) => testimonial.id === id))
-    .filter((testimonial): testimonial is Testimonial => testimonial !== undefined);
+/**
+ * The three featured reviews (homepage and founder page), in HOME_TESTIMONIALS
+ * order, from the visible testimonials the page read from the content store.
+ * A hidden one is simply left out.
+ */
+export function getFeaturedTestimonials(testimonials: readonly Testimonial[]): Testimonial[] {
+  return pickTestimonials(testimonials, HOME_TESTIMONIALS.ids);
 }
 
-export function TestimonialsSection() {
-  const featured = getFeaturedTestimonials();
+export function TestimonialsSection({ testimonials }: { testimonials: readonly Testimonial[] }) {
+  const featured = getFeaturedTestimonials(testimonials);
 
   return (
     <Section id="testimonials" tone="dark" labelledBy="testimonials-heading" className="dot-grid">

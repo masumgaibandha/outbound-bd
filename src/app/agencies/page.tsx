@@ -11,6 +11,7 @@ import { AgencyStickyCta } from "@/components/agencies/agency-sticky-cta";
 import { Section } from "@/components/public/section";
 import { SectionHeading } from "@/components/public/section-heading";
 import { getSiteContent } from "@/lib/site-content/get-site-content";
+import { visibleTestimonials } from "@/lib/site-content/testimonials";
 
 export const metadata: Metadata = {
   title: "White-Label Cold Email for Agencies",
@@ -20,7 +21,10 @@ export const metadata: Metadata = {
 };
 
 export default async function AgenciesLandingPage() {
-  const stats = await getSiteContent("founder-stats");
+  const [stats, testimonials] = await Promise.all([
+    getSiteContent("founder-stats"),
+    getSiteContent("testimonials"),
+  ]);
 
   return (
     <>
@@ -48,7 +52,7 @@ export default async function AgenciesLandingPage() {
       </Section>
 
       <AgencyHowItWorksSection />
-      <AgencyProofSection />
+      <AgencyProofSection testimonials={visibleTestimonials(testimonials)} />
       <AgencyFaqSection />
       <AgencyStickyCta />
     </>

@@ -16,7 +16,7 @@ vi.mock("next/cache", () => ({
   unstable_cache: (fn: () => Promise<unknown>) => fn,
 }));
 
-import { resetSiteContentAction, saveFounderStatsAction } from "@/app/admin/content/actions";
+import { resetSiteContentAction, saveFounderStatsAction, saveTestimonialsAction } from "@/app/admin/content/actions";
 import { NOT_AUTHORIZED_MESSAGE, ORIGIN_REJECTED_MESSAGE } from "@/lib/agency-admin/messages";
 import { RATE_LIMIT_COLLECTION } from "@/lib/masterclass/rate-limit";
 import { SiteContent } from "@/lib/models/site-content";
@@ -24,6 +24,7 @@ import { connectToDatabase } from "@/lib/mongoose";
 import { FOUNDER_STATS_DEFAULT, type FounderStatsContent } from "@/lib/site-content/founder-stats";
 import { getSiteContent } from "@/lib/site-content/get-site-content";
 import { SITE_CONTENT_REGISTRY } from "@/lib/site-content/registry";
+import { TESTIMONIALS_DEFAULT, type TestimonialsContent } from "@/lib/site-content/testimonials";
 import { basicAuthHeader, mockAdminRequestHeaders, stubAgencyAdminEnv } from "../helpers/agency-admin-request";
 
 const KEY = "founder-stats" as const;
@@ -217,3 +218,66 @@ describe("resetSiteContentAction", () => {
     expect(await SiteContent.countDocuments()).toBe(1);
   });
 });
+
+describe("saveTestimonialsAction", () => {
+  function testimonialsForm(content: unknown, version = 0) {
+    const formData = new FormData();
+    formData.set("content", typeof content === "string" ? content : JSON.stringify(content));
+    formData.set("version", String(version));
+    return formData;
+  }
+
+  const reordered: TestimonialsContent = {
+    items: [...TESTIMONIALS_DEFAULT.items].reverse().map((item, index) => (index === 0 ? { ...item, hidden: true } : item)),
+  };
+
+  it("saves the edited list, refreshes the testimonial pages, and the site then shows it", async () => {
+    mockAdminRequestHeaders(headersMock);
+    const result = await saveTestimonialsAction(testimonialsForm(reordered));
+
+    expect(result).toMatchObject({ ok: true, version: 1, values: reordered });
+    expect(updateTagMock).toHaveBeenCalledWith("site-content:testimonials");
+    for (const path of SITE_CONTENT_REGISTRY.testimonials.paths) expect(revalidatePathMock).toHaveBeenCalledWith(path);
+    expect(revalidatePathMock).toHaveBeenCalledWith("/admin/content/testimonials");
+    expect(await getSiteContent("testimonials")).toEqual(reordered);
+  });
+
+  it("keys field errors by list position", async () => {
+    mockAdminRequestHeaders(headersMock);
+    const invalid = { items: TESTIMONIALS_DEFAULT.items.map((item, index) => (index === 2 ? { ...item, quote: " " } : item)) };
+    const result = await saveTestimonialsAction(testimonialsForm(invalid));
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.fieldErrors).toEqual({ "items.2.quote": "Enter the quote" });
+    expect(await SiteContent.countDocuments()).toBe(0);
+    expectNoRefresh();
+  });
+
+  it("rejects malformed JSON and a stale version", async () => {
+    mockAdminRequestHeaders(headersMock);
+    expect(await saveTestimonialsAction(testimonialsForm("{not json"))).toMatchObject({ ok: false });
+    expect(await SiteContent.countDocuments()).toBe(0);
+
+    await saveTestimonialsAction(testimonialsForm(reordered));
+    const stale = await saveTestimonialsAction(testimonialsForm(TESTIMONIALS_DEFAULT, 0));
+    expect(stale.message).toMatch(/Someone saved this content/);
+    expect(await getSiteContent("testimonials")).toEqual(reordered);
+  });
+
+  it("refuses wrong credentials and cross-origin requests", async () => {
+    mockAdminRequestHeaders(headersMock, { authorization: basicAuthHeader("qa-agency-admin", "wrong") });
+    expect(await saveTestimonialsAction(testimonialsForm(reordered))).toEqual({ ok: false, message: NOT_AUTHORIZED_MESSAGE });
+    mockAdminRequestHeaders(headersMock, { origin: "https://evil.example" });
+    expect(await saveTestimonialsAction(testimonialsForm(reordered))).toEqual({ ok: false, message: ORIGIN_REJECTED_MESSAGE });
+    expect(await SiteContent.countDocuments()).toBe(0);
+    expectNoRefresh();
+  });
+
+  it("resets to the TS default", async () => {
+    mockAdminRequestHeaders(headersMock);
+    await saveTestimonialsAction(testimonialsForm(reordered));
+    expect(await resetSiteContentAction("testimonials", 1)).toMatchObject({ ok: true, version: 0, values: TESTIMONIALS_DEFAULT });
+    expect(await getSiteContent("testimonials")).toEqual(TESTIMONIALS_DEFAULT);
+  });
+});
+

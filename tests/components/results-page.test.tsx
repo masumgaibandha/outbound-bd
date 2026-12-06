@@ -27,8 +27,8 @@ function section(id: string): HTMLElement {
 }
 
 describe("/results page", () => {
-  it("has a plain hero with the approved heading and subtext", () => {
-    render(<ResultsPage />);
+  it("has a plain hero with the approved heading and subtext", async () => {
+    render(await ResultsPage());
     const hero = screen.getByRole("heading", { level: 1, name: "Real results from real campaigns" });
     expect(hero.closest("section")).not.toHaveClass("hero-wash");
     expect(
@@ -36,8 +36,8 @@ describe("/results page", () => {
     ).toBeInTheDocument();
   });
 
-  it("renders sections in order: case study, evidence, testimonials, feature your results, final CTA", () => {
-    const { container } = render(<ResultsPage />);
+  it("renders sections in order: case study, evidence, testimonials, feature your results, final CTA", async () => {
+    const { container } = render(await ResultsPage());
     const ids = Array.from(container.querySelectorAll(":scope > section[id]")).map((s) => s.id);
     expect(ids).toEqual(["case-studies", "evidence", "testimonials", "feature-your-results"]);
     const sections = container.querySelectorAll(":scope > section");
@@ -50,8 +50,8 @@ describe("/results page", () => {
     );
   });
 
-  it("features the published case study first, never the old placeholder section", () => {
-    render(<ResultsPage />);
+  it("features the published case study first, never the old placeholder section", async () => {
+    render(await ResultsPage());
     expect(screen.queryByText("Added as engagements complete")).not.toBeInTheDocument();
     expect(screen.queryByText("Placeholder")).not.toBeInTheDocument();
     expect(screen.queryByText("N/A")).not.toBeInTheDocument();
@@ -69,8 +69,8 @@ describe("/results page", () => {
     }
   });
 
-  it("evidence is a dark band of designed cards, one per evidence item, with one footnote", () => {
-    render(<ResultsPage />);
+  it("evidence is a dark band of designed cards, one per evidence item, with one footnote", async () => {
+    render(await ResultsPage());
     const evidence = section("evidence");
     const scope = within(evidence);
 
@@ -103,7 +103,7 @@ describe("/results page", () => {
 
   it("'View original screenshot' opens the evidence lightbox on that card's screenshot", async () => {
     const user = userEvent.setup();
-    render(<ResultsPage />);
+    render(await ResultsPage());
     const buttons = within(section("evidence")).getAllByRole("button", { name: VIEW_SCREENSHOT_LABEL });
 
     await user.click(buttons[4]!);
@@ -113,8 +113,8 @@ describe("/results page", () => {
     expect(within(dialog).getByText(`5 of ${campaignEvidence.length}`)).toBeInTheDocument();
   });
 
-  it("testimonials show all six reviews on dark cards, with stars only where the rating is confirmed", () => {
-    render(<ResultsPage />);
+  it("testimonials show all six reviews on dark cards, with stars only where the rating is confirmed", async () => {
+    render(await ResultsPage());
     const scope = within(section("testimonials"));
     expect(scope.getByRole("heading", { level: 2, name: "What clients say" })).toBeInTheDocument();
     expect(scope.getByText("Real reviews from Upwork and Fiverr, copied word for word.")).toBeInTheDocument();
@@ -133,8 +133,8 @@ describe("/results page", () => {
     });
   });
 
-  it("keeps the 'Have a campaign we ran together?' section with one button", () => {
-    render(<ResultsPage />);
+  it("keeps the 'Have a campaign we ran together?' section with one button", async () => {
+    render(await ResultsPage());
     const scope = within(section("feature-your-results"));
     expect(scope.getByRole("heading", { level: 2, name: "Have a campaign we ran together?" })).toBeInTheDocument();
     const links = scope.getAllByRole("link");

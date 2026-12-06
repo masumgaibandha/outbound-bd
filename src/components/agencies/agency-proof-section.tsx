@@ -4,7 +4,7 @@ import { DOLLAR_VALUES_NOTE } from "@/components/public/result-cards-data";
 import { Section } from "@/components/public/section";
 import { SectionHeading } from "@/components/public/section-heading";
 import { TestimonialCard } from "@/components/public/testimonial-card";
-import { testimonials } from "@/components/public/testimonials-data";
+import type { Testimonial } from "@/components/public/testimonials-data";
 
 export const AGENCY_EVIDENCE_ID = "instantly-2025-08-05";
 
@@ -19,12 +19,13 @@ const evidence: CampaignEvidenceItem = sourceEvidence;
 // Two existing, verified testimonials most relevant to an agency audience:
 // multi-domain/multi-client setup, and inbox-health/open-rate numbers.
 // Transcribed verbatim in testimonials-data.ts; nothing reworded here.
-const featuredTestimonialIds = ["upwork-multiple-domains", "upwork-cold-email-campaigns"];
-const featuredTestimonials = testimonials.filter((testimonial) =>
-  featuredTestimonialIds.includes(testimonial.id),
-);
+// Shown in the saved order; a hidden one is left out.
+export const AGENCY_FEATURED_TESTIMONIAL_IDS = ["upwork-multiple-domains", "upwork-cold-email-campaigns"];
 
-export function AgencyProofSection() {
+/** `testimonials`: the visible testimonials the page read from the content store. */
+export function AgencyProofSection({ testimonials }: { testimonials: readonly Testimonial[] }) {
+  const featuredTestimonials = testimonials.filter((testimonial) => AGENCY_FEATURED_TESTIMONIAL_IDS.includes(testimonial.id));
+
   return (
     <Section tone="canvas" labelledBy="agency-proof-heading">
       <div id="agency-proof-heading">

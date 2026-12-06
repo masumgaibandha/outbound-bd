@@ -12,6 +12,7 @@ vi.mock("next/cache", () => ({ revalidatePath: vi.fn(), updateTag: vi.fn(), unst
 
 import FounderStatsContentPage from "@/app/admin/content/founder-stats/page";
 import AdminContentPage from "@/app/admin/content/page";
+import TestimonialsContentPage from "@/app/admin/content/testimonials/page";
 import { SiteContent } from "@/lib/models/site-content";
 import { connectToDatabase } from "@/lib/mongoose";
 import { FOUNDER_STATS_DEFAULT } from "@/lib/site-content/founder-stats";
@@ -35,7 +36,7 @@ afterAll(async () => {
 describe("/admin/content", () => {
   it("lists the founder stats block as Default when nothing is saved", async () => {
     render(await AdminContentPage());
-    const item = screen.getByRole("listitem");
+    const item = screen.getByRole("link", { name: "Founder stats" }).closest("li")!;
     expect(within(item).getByRole("link", { name: "Founder stats" }).getAttribute("href")).toBe("/admin/content/founder-stats");
     expect(within(item).getByText("Default")).toBeInTheDocument();
     expect(within(item).queryByText(/Last saved/)).not.toBeInTheDocument();
@@ -85,5 +86,24 @@ describe("/admin/content/founder-stats", () => {
     expect(screen.getByLabelText("Upwork jobs")).toHaveValue(FOUNDER_STATS_DEFAULT.upworkJobs);
     expect(document.querySelector('input[name="version"]')).toHaveValue("2");
     expect(screen.getByRole("button", { name: "Reset to default" })).toBeEnabled();
+  });
+});
+
+describe("/admin/content/testimonials", () => {
+  it("lists every testimonial with the code's featured placements", async () => {
+    render(await TestimonialsContentPage());
+    expect(screen.getByRole("heading", { level: 1, name: "Testimonials" })).toBeInTheDocument();
+    expect(screen.getAllByRole("listitem", { name: /^Testimonial [0-9]+$/ })).toHaveLength(6);
+    expect(screen.getAllByText("Featured: Home and founder page")).toHaveLength(3);
+    expect(screen.getAllByText("Featured: /agencies")).toHaveLength(2);
+    expect(screen.getByText("Showing defaults")).toBeInTheDocument();
+  });
+
+  it("loads a saved, reordered list at its version", async () => {
+    const items = [...(await import("@/lib/site-content/testimonials")).TESTIMONIALS_DEFAULT.items].reverse();
+    await SiteContent.create({ key: "testimonials", data: { items }, version: 5 });
+    render(await TestimonialsContentPage());
+    expect(within(screen.getByRole("listitem", { name: "Testimonial 1" })).getByText(items[0].id)).toBeInTheDocument();
+    expect(screen.getByText("Saved version 5")).toBeInTheDocument();
   });
 });

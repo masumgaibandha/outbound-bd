@@ -41,6 +41,7 @@ import AgenciesLandingPage from "@/app/agencies/page";
 import ColdEmailLandingPage from "@/app/cold-email/page";
 import { TrustMetrics } from "@/components/masterclass/TrustMetrics";
 import { masterclassCredibilityLine, trustMetrics } from "@/data/masterclass-content";
+import { SITE_CONTENT_REGISTRY, type SiteContentKey } from "@/lib/site-content/registry";
 
 class NoopIntersectionObserver {
   observe() {}
@@ -53,7 +54,9 @@ class NoopIntersectionObserver {
 
 beforeEach(() => {
   getSiteContentMock.mockReset();
-  getSiteContentMock.mockResolvedValue(EDITED);
+  getSiteContentMock.mockImplementation(async (key: SiteContentKey) =>
+    key === "founder-stats" ? EDITED : SITE_CONTENT_REGISTRY[key].defaults,
+  );
   vi.stubGlobal("IntersectionObserver", NoopIntersectionObserver);
 });
 

@@ -12,7 +12,8 @@ import { evidenceById, RESULT_CARDS, RESULTS_FOOTNOTE } from "@/components/publi
 import { ResultsLightboxProvider } from "@/components/public/results-lightbox";
 import { DarkBandDivider, Section } from "@/components/public/section";
 import { SectionHeading } from "@/components/public/section-heading";
-import { testimonials } from "@/components/public/testimonials-data";
+import { getSiteContent } from "@/lib/site-content/get-site-content";
+import { visibleTestimonials } from "@/lib/site-content/testimonials";
 
 export const metadata: Metadata = {
   title: "Results",
@@ -28,7 +29,9 @@ const EVIDENCE_ITEMS = [inboxPlacement, warmup, campaignScale, campaignSteady, s
   evidenceById(card.evidenceId),
 );
 
-export default function ResultsPage() {
+export default async function ResultsPage() {
+  const testimonials = visibleTestimonials(await getSiteContent("testimonials"));
+
   return (
     <>
       {/* Plain canvas, like the homepage hero. */}

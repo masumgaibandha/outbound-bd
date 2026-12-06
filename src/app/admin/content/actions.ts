@@ -5,6 +5,7 @@ import { z } from "zod";
 
 import { authorizeAgencyAdminAction } from "@/lib/agency-admin/authorize";
 import { FOUNDER_STATS_FIELDS, type FounderStatsContent } from "@/lib/site-content/founder-stats";
+import type { TestimonialsContent } from "@/lib/site-content/testimonials";
 import {
   SITE_CONTENT_REGISTRY,
   isSiteContentKey,
@@ -55,9 +56,13 @@ async function saveBlock<K extends SiteContentKey>(
   const parsed = SITE_CONTENT_REGISTRY[key].schema.safeParse(input);
   if (!parsed.success) {
     const fieldErrors: Record<string, string> = {};
+    // Keyed by the field's path, e.g. "upworkJobs" or "items.2.quote".
     for (const issue of parsed.error.issues) {
-      const field = String(issue.path[0] ?? "");
+      const field = issue.path.map(String).join(".");
       if (field && !fieldErrors[field]) fieldErrors[field] = issue.message;
+    }
+    if (Object.keys(fieldErrors).length === 0) {
+      return { ok: false, message: parsed.error.issues[0]?.message ?? "Invalid content. Reload the page and try again." };
     }
     return { ok: false, message: "Fix the highlighted fields, then save again.", fieldErrors };
   }
@@ -72,6 +77,21 @@ async function saveBlock<K extends SiteContentKey>(
 export async function saveFounderStatsAction(formData: FormData): Promise<SiteContentActionResult<FounderStatsContent>> {
   const input = Object.fromEntries(FOUNDER_STATS_FIELDS.map((field) => [field.name, formData.get(field.name) ?? ""]));
   return saveBlock("founder-stats", input, formData.get("version"));
+}
+
+/** List editors send the whole block as JSON in one `content` field. */
+function parseJsonField(formData: FormData): unknown {
+  const raw = formData.get("content");
+  if (typeof raw !== "string") return undefined;
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return undefined;
+  }
+}
+
+export async function saveTestimonialsAction(formData: FormData): Promise<SiteContentActionResult<TestimonialsContent>> {
+  return saveBlock("testimonials", parseJsonField(formData), formData.get("version"));
 }
 
 /** Deletes the saved block so the site shows its TS default again. */

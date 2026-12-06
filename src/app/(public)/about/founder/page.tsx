@@ -25,6 +25,7 @@ import { StatsStrip } from "@/components/public/stats-strip";
 import { getFeaturedTestimonials } from "@/components/public/testimonials-section";
 import { getSiteContent } from "@/lib/site-content/get-site-content";
 import { upworkJobSuccessLabel } from "@/lib/site-content/founder-stats";
+import { visibleTestimonials } from "@/lib/site-content/testimonials";
 
 export async function generateMetadata(): Promise<Metadata> {
   const stats = await getSiteContent("founder-stats");
@@ -52,8 +53,11 @@ function ProfileIcon({ platform }: { platform: ReturnType<typeof founderProfiles
 }
 
 export default async function FounderPage() {
-  const testimonials = getFeaturedTestimonials();
-  const stats = await getSiteContent("founder-stats");
+  const [stats, testimonialsContent] = await Promise.all([
+    getSiteContent("founder-stats"),
+    getSiteContent("testimonials"),
+  ]);
+  const testimonials = getFeaturedTestimonials(visibleTestimonials(testimonialsContent));
   const story = founderStory(stats);
   const profiles = founderProfiles(stats);
 

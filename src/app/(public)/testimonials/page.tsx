@@ -4,7 +4,9 @@ import { Container } from "@/components/public/container";
 import { FinalCtaSection } from "@/components/public/final-cta-section";
 import { Section } from "@/components/public/section";
 import { TestimonialsGrid } from "@/components/public/testimonials-grid";
-import { testimonials, testimonialsIntro } from "@/components/public/testimonials-data";
+import { testimonialsIntro } from "@/components/public/testimonials-data";
+import { getSiteContent } from "@/lib/site-content/get-site-content";
+import { visibleTestimonials } from "@/lib/site-content/testimonials";
 
 export const metadata: Metadata = {
   title: "Testimonials",
@@ -12,7 +14,9 @@ export const metadata: Metadata = {
   alternates: { canonical: "/testimonials" },
 };
 
-export default function TestimonialsPage() {
+export default async function TestimonialsPage() {
+  const testimonials = visibleTestimonials(await getSiteContent("testimonials"));
+
   return (
     <>
       <section className="hero-wash relative border-b border-hairline">
