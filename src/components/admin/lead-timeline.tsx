@@ -88,6 +88,20 @@ function describe(entry: LeadActivityView): { title: ReactNode; body?: ReactNode
           ) : undefined,
       };
     }
+    case "waitlist-joined": {
+      const filled = (entry.changedFields ?? []).map((field) => FIELD_LABELS[field] ?? field);
+      return {
+        title: "Joined the sending workspace waitlist",
+        body: (
+          <div className="flex flex-col gap-2">
+            <DetailLines details={entry.details} />
+            {filled.length > 0 ? (
+              <p className="text-xs text-ink-muted">Added to the lead, which had no {filled.join(", ")} yet.</p>
+            ) : null}
+          </div>
+        ),
+      };
+    }
     case "converted":
       return {
         title: (
@@ -107,6 +121,22 @@ function describe(entry: LeadActivityView): { title: ReactNode; body?: ReactNode
     default:
       return { title: entry.type };
   }
+}
+
+/** Small key: value list for an activity's details. */
+function DetailLines({ details, skip = [] }: { details?: Record<string, string>; skip?: string[] }) {
+  const lines = Object.entries(details ?? {}).filter(([key, value]) => !skip.includes(key) && value);
+  if (lines.length === 0) return null;
+  return (
+    <dl className="grid gap-1 text-sm">
+      {lines.map(([key, value]) => (
+        <div key={key} className="flex gap-2">
+          <dt className="shrink-0 text-ink-muted">{key}:</dt>
+          <dd className="min-w-0 break-words text-ink">{value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
 }
 
 export function LeadTimeline({

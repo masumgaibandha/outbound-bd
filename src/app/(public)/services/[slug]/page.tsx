@@ -27,6 +27,7 @@ import {
   STRATEGY_CALL_LINK_PROPS,
 } from "@/components/public/site-config";
 import { getServicePricingLine, PLAN_TOOLS_INCLUDED_NOTE } from "@/lib/pricing-catalog";
+import { getPublicInfrastructure } from "@/lib/infrastructure/get-public-infrastructure";
 import { getSiteContent } from "@/lib/site-content/get-site-content";
 import { resolvePricing } from "@/lib/site-content/pricing";
 
@@ -170,8 +171,7 @@ export default async function ServicePage({ params }: ServicePageProps) {
   }
 
   // Only the cold email outreach page shows the infrastructure section (see the block's registry paths).
-  const infrastructure =
-    service.slug === INFRASTRUCTURE_SERVICE_SLUG ? await getSiteContent("infrastructure") : null;
+  const infrastructure = service.slug === INFRASTRUCTURE_SERVICE_SLUG ? await getPublicInfrastructure() : null;
 
   const Icon = SERVICE_ICONS[service.slug];
 
@@ -332,7 +332,13 @@ export default async function ServicePage({ params }: ServicePageProps) {
       </Section>
 
       {/* 7. Cold email infrastructure (cold email outreach only) */}
-      {infrastructure ? <InfrastructurePricingSection infrastructure={infrastructure} tone="canvasAlt" /> : null}
+      {infrastructure ? (
+        <InfrastructurePricingSection
+          infrastructure={infrastructure.infrastructure}
+          workspaceAvailable={infrastructure.workspaceAvailable}
+          tone="canvasAlt"
+        />
+      ) : null}
 
       {/* 8. Final CTA */}
       <FinalCtaSection

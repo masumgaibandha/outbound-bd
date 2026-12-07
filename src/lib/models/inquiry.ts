@@ -30,9 +30,14 @@ export type InquiryStatus =
  * or a `.lean()` read, which is why `scripts/migrations/0002-backfill-inquiry-source.ts`
  * exists — see that file's doc comment.
  */
-export type InquirySource = FormInquirySource | "manual" | "import";
+export type InquirySource = FormInquirySource | "manual" | "import" | "workspace-waitlist";
 
-/** The public forms. "manual" (added in `/admin/leads/new`) and "import" (CSV) are the CRM's own ways in. */
+/**
+ * The public forms. "manual" (added in `/admin/leads/new`) and "import"
+ * (CSV) are the CRM's own ways in. "workspace-waitlist" is the short
+ * "Currently full, join the waitlist" form on the sending workspace add-on
+ * (see `recordWaitlistLead()` in `lead-intake.ts`).
+ */
 export type FormInquirySource = "contact" | "agencies-landing" | "cold-email-landing";
 
 /**
@@ -99,6 +104,12 @@ export interface InquiryDocument {
   domain?: string;
   /** Start of the Asia/Dhaka day the next follow-up is due. Absent when none is planned. */
   nextFollowUpAt?: Date;
+  /**
+   * Short machine labels, e.g. "workspace-waitlist" (see `LEAD_TAG_VALUES`
+   * in `labels.ts`). Absent on every lead created before tags existed;
+   * readers treat that as no tags.
+   */
+  tags?: string[];
   /** Set on every lead created by one CSV import, so that import can be undone. */
   importBatchId?: string;
   /** Contact-form only. */
@@ -171,6 +182,7 @@ const inquirySchema = new Schema<InquiryDocument>(
     domain: { type: String, trim: true, lowercase: true },
     nextFollowUpAt: { type: Date },
     importBatchId: { type: String },
+    tags: { type: [String], default: undefined },
     service: { type: String },
     targetMarket: { type: String, trim: true },
     monthlyOutreachVolume: { type: String },
@@ -206,6 +218,7 @@ inquirySchema.index({ nextFollowUpAt: 1, status: 1 });
 inquirySchema.index({ domain: 1 });
 inquirySchema.index({ channel: 1, createdAt: -1 });
 inquirySchema.index({ importBatchId: 1 }, { sparse: true });
+inquirySchema.index({ tags: 1, createdAt: -1 }, { sparse: true });
 
 export const Inquiry =
   models.Inquiry ?? model<InquiryDocument>("Inquiry", inquirySchema);

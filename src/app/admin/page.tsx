@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { FollowUpsCard } from "@/components/admin/follow-ups-card";
 import { PipelineStages } from "@/components/admin/pipeline-stages";
 import { RevenueChart } from "@/components/admin/revenue-chart";
+import { WorkspaceCapacityCard } from "@/components/admin/workspace-capacity-card";
 import { FilterBar } from "@/components/admin/ui/filter-bar";
 import { Field, inputClass } from "@/components/admin/ui/form";
 import { AdminPage, Card, CardBody, CardHeader, PageHeader } from "@/components/admin/ui/page";
@@ -14,6 +15,7 @@ import { averageCents, formatCents } from "@/lib/agency-admin/money";
 import { getMonthlyCollectedSeries, getRevenueByType } from "@/lib/agency-admin/payments-repository";
 import { defaultDhakaDateRange } from "@/lib/agency-admin/timezone";
 import { parseLeadFilters, type RawSearchParams } from "@/lib/agency-admin/validation";
+import { getAdminWorkspaceCapacity } from "@/lib/infrastructure/capacity-repository";
 import type { InquirySource, InquiryStatus } from "@/lib/models/inquiry";
 
 export const metadata: Metadata = {
@@ -39,7 +41,7 @@ export default async function AdminDashboardPage({ searchParams }: AdminDashboar
   const from = parsed.from ?? defaultRange.from;
   const to = parsed.to ?? defaultRange.to;
 
-  const [stats, revenueByType, mrrCents, clientCounts, monthlySeries, stageCounts, followUps] = await Promise.all([
+  const [stats, revenueByType, mrrCents, clientCounts, monthlySeries, stageCounts, followUps, workspaceCapacity] = await Promise.all([
     getDashboardStats({ from, to }),
     getRevenueByType({ from, to }),
     getCurrentMrrCents(),
@@ -47,6 +49,7 @@ export default async function AdminDashboardPage({ searchParams }: AdminDashboar
     getMonthlyCollectedSeries(6),
     getPipelineStageCounts(),
     listDueFollowUps(8),
+    getAdminWorkspaceCapacity(),
   ]);
   const averageRevenuePerActiveClientCents = averageCents(mrrCents, clientCounts.active);
   const openLeads = Object.entries(stageCounts)
@@ -99,6 +102,9 @@ export default async function AdminDashboardPage({ searchParams }: AdminDashboar
             <PipelineStages counts={stageCounts} />
           </CardBody>
         </Card>
+        <div className="lg:col-span-5">
+          <WorkspaceCapacityCard capacity={workspaceCapacity} showEditLink />
+        </div>
         <Card className="lg:col-span-5">
           <CardHeader
             title="Collected revenue, last 6 months"

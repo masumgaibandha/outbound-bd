@@ -4,6 +4,7 @@ import { ButtonLink } from "@/components/public/button";
 import { CheckIcon } from "@/components/public/icons";
 import { Section, type SectionTone } from "@/components/public/section";
 import { SectionHeading } from "@/components/public/section-heading";
+import { WorkspaceWaitlistForm } from "@/components/public/workspace-waitlist-form";
 import { formatPriceCents } from "@/lib/pricing-catalog";
 import {
   formatLeadCount,
@@ -61,12 +62,19 @@ function Eyebrow({ children, onDark = false }: { children: ReactNode; onDark?: b
  * outreach service page: inboxes, domains and the sending workspace
  * add-on, priced from the `infrastructure` content block. The workspace
  * card is the highlighted one (dark Ink), since it is the add-on.
+ *
+ * When `workspaceAvailable` is false (workspaces or the lead pool are
+ * full, or the add-on is paused; see `get-public-infrastructure.ts`) the
+ * workspace card says "Currently full, join the waitlist" and shows the
+ * waitlist form. Inboxes and domains are always offered.
  */
 export function InfrastructurePricingSection({
   infrastructure,
+  workspaceAvailable,
   tone = "canvas",
 }: {
   infrastructure: InfrastructureContent;
+  workspaceAvailable: boolean;
   tone?: SectionTone;
 }) {
   return (
@@ -107,7 +115,9 @@ export function InfrastructurePricingSection({
         >
           <div className="flex items-center justify-between gap-3">
             <Eyebrow onDark>Sending workspace</Eyebrow>
-            <span className="bg-action-dark text-ink rounded-full px-3 py-1 text-xs font-semibold">Add-on</span>
+            <span className="bg-action-dark text-ink rounded-full px-3 py-1 text-xs font-semibold">
+              {workspaceAvailable ? "Add-on" : "Currently full"}
+            </span>
           </div>
           <h3 className="font-heading text-on-dark mt-3 text-xl font-bold tracking-tight">ReachInbox workspace</h3>
           <Price amount={formatPriceCents(infrastructure.workspacePriceCents)} unit="per month" onDark />
@@ -122,6 +132,15 @@ export function InfrastructurePricingSection({
           <p className="text-on-dark-muted mt-6 text-xs leading-relaxed">
             Available only as an add-on with any Outbound BD service.
           </p>
+          {workspaceAvailable ? null : (
+            <div className="border-on-dark/15 mt-6 border-t pt-6" data-testid="workspace-waitlist">
+              <p className="text-on-dark font-semibold">Currently full, join the waitlist</p>
+              <p className="text-on-dark-muted mt-1 text-sm leading-relaxed">
+                Every workspace is taken right now. Leave your details and we&apos;ll email you when one opens.
+              </p>
+              <WorkspaceWaitlistForm />
+            </div>
+          )}
         </li>
       </ul>
 

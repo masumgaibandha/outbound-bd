@@ -19,6 +19,20 @@ export interface ClientNote {
   createdAt: Date;
 }
 
+/**
+ * The client's ReachInbox sending workspace, when they have the add-on.
+ * Absent on every client that never had one. Counted against workspace
+ * capacity while `assigned` and the client isn't Ended — see
+ * `src/lib/infrastructure/capacity.ts`.
+ */
+export interface ClientSendingWorkspace {
+  assigned: boolean;
+  /** The workspace's name in ReachInbox, for staff. */
+  name?: string;
+  /** Active leads allocated from the shared pool. */
+  activeLeads: number;
+}
+
 export interface ClientDocument {
   name: string;
   company: string;
@@ -47,6 +61,7 @@ export interface ClientDocument {
   endDate?: Date;
   status: ClientStatus;
   notes: ClientNote[];
+  sendingWorkspace?: ClientSendingWorkspace;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -55,6 +70,15 @@ const clientNoteSchema = new Schema<ClientNote>(
   {
     text: { type: String, required: true, trim: true },
     createdAt: { type: Date, required: true, default: () => new Date() },
+  },
+  { _id: false },
+);
+
+const sendingWorkspaceSchema = new Schema<ClientSendingWorkspace>(
+  {
+    assigned: { type: Boolean, required: true, default: false },
+    name: { type: String, trim: true },
+    activeLeads: { type: Number, required: true, default: 0 },
   },
   { _id: false },
 );
@@ -75,6 +99,7 @@ const clientSchema = new Schema<ClientDocument>(
     endDate: { type: Date },
     status: { type: String, required: true, default: "ACTIVE" },
     notes: { type: [clientNoteSchema], default: [] },
+    sendingWorkspace: { type: sendingWorkspaceSchema },
   },
   { timestamps: true },
 );
@@ -82,6 +107,8 @@ const clientSchema = new Schema<ClientDocument>(
 clientSchema.index({ status: 1, createdAt: -1 });
 clientSchema.index({ plan: 1, createdAt: -1 });
 clientSchema.index({ createdAt: -1 });
+// Workspace capacity (see src/lib/infrastructure/capacity-repository.ts).
+clientSchema.index({ "sendingWorkspace.assigned": 1, status: 1 }, { sparse: true });
 // Enforces "never a duplicate client for the same lead" at the database
 // level — see `sourceInquiryId`'s own doc comment. Partial so the many
 // standalone clients (no source lead) never collide with each other.

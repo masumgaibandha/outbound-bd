@@ -225,6 +225,24 @@ for good; "Team" will only ever be a public section on `/about`).
   `scripts/backup-collections.ts inquiries clients` (writes to
   `~/outbound-bd-backups/<timestamp>/`, outside the repo).
 
+**Sending workspace capacity.** The `infrastructure` content block also
+holds admin-only capacity settings (total workspaces, reserved for
+Outbound BD, active lead pool, a "pause add-on" switch). A `Client` may
+have `sendingWorkspace` (`assigned`, `name`, `activeLeads`), edited on the
+client detail page. A client uses a workspace while assigned and not
+Ended. `src/lib/infrastructure/capacity.ts` decides whether the public
+add-on is open: closed when paused, when every client workspace is used,
+or when less than one workspace's leads is left in the pool. Closed, the
+add-on card shows "Currently full, join the waitlist"; signups go to
+`/api/workspace-waitlist` and become leads tagged `workspace-waitlist`
+(`recordWaitlistLead()`, merged into an open lead with the same email,
+with a `waitlist-joined` activity). Public pages read it through
+`getPublicInfrastructure()` (cached, tags `site-content:infrastructure`
+and `workspace-capacity`), so they stay static; any Server Action that
+changes a client's workspace or the status of a client holding one calls
+`refreshWorkspaceCapacity()`. The dashboard and the infrastructure editor
+show "Workspaces used X of N" and "Active leads allocated X of N".
+
 **Admin UI kit (`src/components/admin/ui`).** Every `/admin` page is built
 from these, on brand tokens only (no Tailwind gray/blue palette):
 `AdminPage` (widths narrow/default/wide), `PageHeader` (title, back link,

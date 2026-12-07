@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { CHANNEL_VALUES, MANUAL_CHANNEL_VALUES, SOURCE_VALUES, STATUS_VALUES } from "@/lib/agency-admin/labels";
+import { CHANNEL_VALUES, LEAD_TAG_VALUES, MANUAL_CHANNEL_VALUES, SOURCE_VALUES, STATUS_VALUES } from "@/lib/agency-admin/labels";
 import { normalizeWebsite } from "@/lib/normalize-website";
 import { isValidDateOnly } from "@/lib/agency-admin/timezone";
 
@@ -22,6 +22,8 @@ export const leadSourceValueSchema = z.enum(SOURCE_VALUES as [string, ...string[
 
 export const leadChannelValueSchema = z.enum(CHANNEL_VALUES as [string, ...string[]]);
 
+export const leadTagValueSchema = z.enum(LEAD_TAG_VALUES as [string, ...string[]]);
+
 /** "overdue": due before today; "today": due today or earlier; "week": due within 7 days (overdue included); "none": no follow-up planned. Closed leads never count as due. */
 export const FOLLOW_UP_FILTER_VALUES = ["overdue", "today", "week", "none"] as const;
 export type FollowUpFilter = (typeof FOLLOW_UP_FILTER_VALUES)[number];
@@ -37,6 +39,7 @@ export const leadFiltersSchema = z.object({
   status: leadStatusValueSchema.optional(),
   source: leadSourceValueSchema.optional(),
   channel: leadChannelValueSchema.optional(),
+  tag: leadTagValueSchema.optional(),
   followUp: z.enum(FOLLOW_UP_FILTER_VALUES).optional(),
   sort: z.enum(LEAD_SORT_VALUES).optional(),
   q: z.string().trim().max(MAX_SEARCH_LENGTH, "Search is too long").optional(),
@@ -84,6 +87,9 @@ export function parseLeadFilters(searchParams: RawSearchParams): LeadFiltersInpu
   if (channel && leadChannelValueSchema.safeParse(channel).success) {
     filters.channel = channel as LeadFiltersInput["channel"];
   }
+
+  const tag = pick("tag");
+  if (tag && leadTagValueSchema.safeParse(tag).success) filters.tag = tag;
 
   const followUp = pick("followUp");
   if (followUp && (FOLLOW_UP_FILTER_VALUES as readonly string[]).includes(followUp)) {

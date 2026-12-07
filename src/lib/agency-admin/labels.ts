@@ -53,9 +53,28 @@ export const SOURCE_LABELS: Record<InquirySource, string> = {
   "cold-email-landing": "Cold email landing page",
   manual: "Added by hand",
   import: "CSV import",
+  "workspace-waitlist": "Workspace waitlist",
 };
 
-export const SOURCE_VALUES: InquirySource[] = ["contact", "agencies-landing", "cold-email-landing", "manual", "import"];
+export const SOURCE_VALUES: InquirySource[] = [
+  "contact",
+  "agencies-landing",
+  "cold-email-landing",
+  "workspace-waitlist",
+  "manual",
+  "import",
+];
+
+/** Lead tags the site sets. The leads list filters on these. */
+export const LEAD_TAG_LABELS: Record<string, string> = {
+  "workspace-waitlist": "Workspace waitlist",
+};
+
+export const LEAD_TAG_VALUES = Object.keys(LEAD_TAG_LABELS);
+
+export function tagLabel(tag: string): string {
+  return LEAD_TAG_LABELS[tag] ?? tag;
+}
 
 export const CHANNEL_LABELS: Record<LeadChannel, string> = {
   "website-form": "Website form",

@@ -24,6 +24,8 @@ import {
   CHANNEL_VALUES,
   SOURCE_LABELS,
   SOURCE_VALUES,
+  LEAD_TAG_VALUES,
+  tagLabel,
   STATUS_LABELS,
   STATUS_VALUES,
   isClosedStatus,
@@ -146,7 +148,7 @@ export default async function AdminLeadsPage({
   const resolvedSearchParams = await searchParams;
   const filters = parseLeadFilters(resolvedSearchParams);
   const moreFiltersOn =
-    [filters.source, filters.followUp, filters.from, filters.to].filter(Boolean)
+    [filters.source, filters.tag, filters.followUp, filters.from, filters.to].filter(Boolean)
       .length + (filters.sort && filters.sort !== "newest" ? 1 : 0);
   const page = parseLeadsPageParam(resolvedSearchParams.page);
 
@@ -209,6 +211,16 @@ export default async function AdminLeadsPage({
                 {SOURCE_VALUES.map((source) => (
                   <option key={source} value={source}>
                     {SOURCE_LABELS[source]}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field label="Tag" htmlFor="leads-tag" className="lg:w-48">
+              <select id="leads-tag" name="tag" defaultValue={filters.tag ?? ""} className={selectClass}>
+                <option value="">Any</option>
+                {LEAD_TAG_VALUES.map((tag) => (
+                  <option key={tag} value={tag}>
+                    {tagLabel(tag)}
                   </option>
                 ))}
               </select>

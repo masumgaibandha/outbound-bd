@@ -7,14 +7,18 @@ import { recordLeadActivity } from "@/lib/agency-admin/lead-activity-repository"
 import {
   addClientNote,
   createClient,
+  findClientById,
   updateClient,
+  updateClientWorkspace,
 } from "@/lib/agency-admin/clients-repository";
 import {
   clientIdSchema,
   clientNoteTextSchema,
+  clientWorkspaceInputSchema,
   createClientInputSchema,
   updateClientInputSchema,
 } from "@/lib/agency-admin/clients-validation";
+import { refreshWorkspaceCapacity } from "@/lib/infrastructure/refresh-workspace-capacity";
 import { dollarsStringToCents } from "@/lib/agency-admin/money";
 import { leadIdSchema } from "@/lib/agency-admin/validation";
 
@@ -146,6 +150,8 @@ export async function updateClientAction(
   revalidatePath(`/admin/clients/${idResult.data}`);
   revalidatePath("/admin/clients");
   revalidatePath("/admin");
+  // Ending or reopening a client with a workspace frees or takes one.
+  if (updated.sendingWorkspace?.assigned) refreshWorkspaceCapacity();
 
   return { ok: true, message: "Client updated." };
 }
@@ -172,4 +178,42 @@ export async function addClientNoteAction(
   revalidatePath(`/admin/clients/${idResult.data}`);
 
   return { ok: true, message: "Note added." };
+}
+
+/**
+ * The client's sending workspace card: assigned or not, the workspace
+ * name, and the active leads allocated. Every save refreshes workspace
+ * capacity, so the public add-on opens or shows the waitlist right away.
+ */
+export async function updateClientWorkspaceAction(
+  id: string,
+  _prevState: ClientActionResult,
+  formData: FormData,
+): Promise<ClientActionResult> {
+  const authorized = await authorizeAgencyAdminAction();
+  if (!authorized.ok) return authorized;
+
+  const idResult = clientIdSchema.safeParse(id);
+  if (!idResult.success) return { ok: false, message: "Invalid client." };
+
+  const leadsRaw = String(formData.get("activeLeads") ?? "").trim().replace(/,/g, "");
+  const nameRaw = formData.get("name");
+  const parsed = clientWorkspaceInputSchema.safeParse({
+    assigned: formData.get("assigned") === "on",
+    name: typeof nameRaw === "string" && nameRaw.trim() !== "" ? nameRaw : undefined,
+    activeLeads: /^\d+$/.test(leadsRaw) ? Number(leadsRaw) : Number.NaN,
+  });
+  if (!parsed.success) {
+    return { ok: false, message: parsed.error.issues[0]?.message ?? "Please fix the errors below." };
+  }
+
+  const existing = await findClientById(idResult.data);
+  if (!existing) return { ok: false, message: "Client not found." };
+
+  await updateClientWorkspace(idResult.data, parsed.data);
+
+  revalidatePath(`/admin/clients/${idResult.data}`);
+  refreshWorkspaceCapacity();
+
+  return { ok: true, message: parsed.data.assigned ? "Workspace saved." : "Workspace released." };
 }

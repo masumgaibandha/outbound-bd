@@ -15,6 +15,7 @@ import {
   getOneTimeOffersByCategory,
   getStartingMonthlyPriceLabel,
 } from "@/lib/pricing-catalog";
+import { getPublicInfrastructure } from "@/lib/infrastructure/get-public-infrastructure";
 import { getSiteContent } from "@/lib/site-content/get-site-content";
 import { resolvePricing } from "@/lib/site-content/pricing";
 
@@ -28,7 +29,10 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function PricingPage() {
-  const [pricing, infrastructure] = await Promise.all([getSiteContent("pricing"), getSiteContent("infrastructure")]);
+  const [pricing, { infrastructure, workspaceAvailable }] = await Promise.all([
+    getSiteContent("pricing"),
+    getPublicInfrastructure(),
+  ]);
   const { managedPlans, oneTimeOffers, planNotes, terms } = resolvePricing(pricing);
 
   return (
@@ -133,7 +137,7 @@ export default async function PricingPage() {
         </div>
       </Section>
 
-      <InfrastructurePricingSection infrastructure={infrastructure} />
+      <InfrastructurePricingSection infrastructure={infrastructure} workspaceAvailable={workspaceAvailable} />
 
       <FinalCtaSection
         heading="Not sure which option fits?"

@@ -52,6 +52,10 @@ export function buildLeadsFilterQuery(filters: LeadFiltersInput, now: Date = new
     query.channel = filters.channel as LeadChannel;
   }
 
+  if (filters.tag) {
+    query.tags = filters.tag;
+  }
+
   if (filters.followUp) {
     const { todayStart, tomorrowStart } = dhakaDayBounds(now);
     and.push({ status: { $nin: [...CLOSED_STATUSES] } });

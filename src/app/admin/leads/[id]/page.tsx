@@ -14,6 +14,7 @@ import { findClientBySourceInquiryId } from "@/lib/agency-admin/clients-reposito
 import { formatDhakaDateTime } from "@/lib/agency-admin/format-date";
 import {
   CHANNEL_LABELS,
+  tagLabel,
   SOURCE_LABELS,
   activeClientsLabel,
   budgetLabel,
@@ -94,6 +95,11 @@ export default async function AdminLeadDetailPage({ params }: AdminLeadDetailPag
           <>
             <StageBadge status={lead.status} />
             <Badge tone="muted">{CHANNEL_LABELS[channel] ?? channel}</Badge>
+            {(lead.tags ?? []).map((tag) => (
+              <Badge key={tag} tone="accent">
+                {tagLabel(tag)}
+              </Badge>
+            ))}
             <span>
               {formatDhakaDateTime(lead.createdAt)} · {SOURCE_LABELS[lead.source] ?? lead.source}
             </span>

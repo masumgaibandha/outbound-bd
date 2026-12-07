@@ -208,3 +208,87 @@ export async function recordFormLead({
 
   return { outcome: "merged", id: String(open._id), createdAt: open.createdAt };
 }
+
+export const WORKSPACE_WAITLIST_TAG = "workspace-waitlist";
+
+export interface WaitlistLeadInput {
+  name: string;
+  email: string;
+  company: string;
+  ipAddress: string;
+  now?: Date;
+}
+
+/**
+ * A "join the waitlist" signup from the sending workspace add-on, shown
+ * when workspaces or the lead pool are full or the add-on is paused. Same
+ * one-person-one-history rule as `recordFormLead()`: an open lead with the
+ * same email gets the `workspace-waitlist` tag and a "waitlist-joined"
+ * activity (filling only an empty company); otherwise a new lead is
+ * created with the tag. Either way the activity is written, so the
+ * timeline shows when they joined. A second signup within 5 minutes is a
+ * duplicate and writes nothing.
+ */
+export async function recordWaitlistLead({
+  name,
+  email: rawEmail,
+  company,
+  ipAddress,
+  now = new Date(),
+}: WaitlistLeadInput): Promise<FormLeadResult> {
+  const email = rawEmail.trim().toLowerCase();
+  const details = { Name: name, Company: company };
+
+  const open = await Inquiry.findOne({ email, status: { $nin: CLOSED_STATUSES } })
+    .sort({ createdAt: -1 })
+    .lean();
+
+  if (!open) {
+    const created = await Inquiry.create({
+      name,
+      email,
+      company,
+      source: "workspace-waitlist",
+      channel: "website-form",
+      domain: leadDomain(undefined, email),
+      tags: [WORKSPACE_WAITLIST_TAG],
+      status: "NEW",
+      ipAddress,
+      createdAt: now,
+    });
+    await LeadActivity.create({
+      leadId: created._id,
+      type: "waitlist-joined",
+      actor: WEBSITE_ACTOR,
+      details,
+      createdAt: now,
+    });
+    return { outcome: "created", id: String(created._id), createdAt: created.createdAt };
+  }
+
+  const recent = await LeadActivity.exists({
+    leadId: open._id,
+    type: "waitlist-joined",
+    createdAt: { $gte: new Date(now.getTime() - DUPLICATE_WINDOW_MS) },
+  });
+  if (recent) return { outcome: "duplicate" };
+
+  const fill: Record<string, unknown> = {};
+  if (isBlank(open.company) && !isBlank(company)) fill.company = company;
+  await Inquiry.updateOne(
+    { _id: open._id },
+    { $set: { ...fill, updatedAt: now }, $addToSet: { tags: WORKSPACE_WAITLIST_TAG } },
+    { timestamps: false },
+  );
+  await LeadActivity.create({
+    leadId: open._id,
+    type: "waitlist-joined",
+    actor: WEBSITE_ACTOR,
+    details,
+    changedFields: Object.keys(fill),
+    // Counted by the per-IP rate limit, like a form resubmission.
+    ipAddress,
+    createdAt: now,
+  });
+  return { outcome: "merged", id: String(open._id), createdAt: open.createdAt };
+}

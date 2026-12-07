@@ -23,7 +23,8 @@ interface InfrastructureEditorProps {
 }
 
 type MoneyField = "inboxPriceCents" | "domainPricePerYearCents" | "workspacePriceCents";
-type CountField = "inboxMinimum" | "workspaceActiveLeads";
+type CountField = "inboxMinimum" | "workspaceActiveLeads" | CapacityField;
+type CapacityField = "totalWorkspaces" | "reservedWorkspaces" | "activeLeadPool";
 
 const MONEY_FIELDS: { name: MoneyField; label: string; hint: string }[] = [
   { name: "inboxPriceCents", label: "Inbox price ($ per inbox per month)", hint: "Google or Microsoft inboxes." },
@@ -36,12 +37,24 @@ const COUNT_FIELDS: { name: CountField; label: string; hint: string }[] = [
   { name: "workspaceActiveLeads", label: "Active leads per workspace", hint: "Shown as \"up to N active leads\"." },
 ];
 
+const CAPACITY_FIELDS: { name: CapacityField; label: string; hint: string }[] = [
+  { name: "totalWorkspaces", label: "Total workspaces", hint: "Every ReachInbox workspace Outbound BD has." },
+  { name: "reservedWorkspaces", label: "Reserved for Outbound BD", hint: "Never offered to clients." },
+  {
+    name: "activeLeadPool",
+    label: "Active lead pool",
+    hint: "Shared by every client workspace. Full when less than one workspace's leads is left.",
+  },
+];
+
+const ALL_COUNT_FIELDS = [...COUNT_FIELDS, ...CAPACITY_FIELDS];
+
 /** Exact: cents are integers, so this never needs float maths beyond one division for display. */
 function centsToDollars(cents: number): string {
   return cents % 100 === 0 ? String(cents / 100) : (cents / 100).toFixed(2);
 }
 
-type Draft = Record<MoneyField | CountField, string>;
+type Draft = Record<MoneyField | CountField, string> & { addonPaused: boolean };
 
 function toDraft(values: InfrastructureContent): Draft {
   return {
@@ -50,6 +63,10 @@ function toDraft(values: InfrastructureContent): Draft {
     workspacePriceCents: centsToDollars(values.workspacePriceCents),
     inboxMinimum: String(values.inboxMinimum),
     workspaceActiveLeads: String(values.workspaceActiveLeads),
+    totalWorkspaces: String(values.totalWorkspaces),
+    reservedWorkspaces: String(values.reservedWorkspaces),
+    activeLeadPool: String(values.activeLeadPool),
+    addonPaused: values.addonPaused,
   };
 }
 
@@ -68,13 +85,13 @@ function fromDraft(draft: Draft): { content: InfrastructureContent | null; error
     money[field.name] = cents ?? 0;
   }
   const counts = {} as Record<CountField, number>;
-  for (const field of COUNT_FIELDS) {
+  for (const field of ALL_COUNT_FIELDS) {
     const value = parseCount(draft[field.name]);
     if (Number.isNaN(value)) errors[field.name] = "Enter a whole number";
     counts[field.name] = value;
   }
   if (Object.keys(errors).length > 0) return { content: null, errors };
-  return { content: { ...money, ...counts }, errors };
+  return { content: { ...money, ...counts, addonPaused: draft.addonPaused }, errors };
 }
 
 /**
@@ -146,6 +163,31 @@ function InfrastructureForm({
     ...MONEY_FIELDS.map((field) => ({ ...field, inputMode: "decimal" as const })),
     ...COUNT_FIELDS.map((field) => ({ ...field, inputMode: "numeric" as const })),
   ];
+  const capacityFields = CAPACITY_FIELDS.map((field) => ({ ...field, inputMode: "numeric" as const }));
+
+  function renderField(field: (typeof fields)[number]) {
+    return (
+      <div key={field.name} className="flex flex-col gap-1">
+        <label htmlFor={field.name} className="text-xs font-semibold text-ink-muted">
+          {field.label}
+        </label>
+        <input
+          id={field.name}
+          name={field.name}
+          value={draft[field.name]}
+          inputMode={field.inputMode}
+          onChange={(event) => setDraft((current) => ({ ...current, [field.name]: event.target.value }))}
+          aria-invalid={errors[field.name] ? true : undefined}
+          className={`${contentInputClass} ${errors[field.name] ? "border-error" : ""}`}
+        />
+        {errors[field.name] ? (
+          <span className="text-xs text-error">{errors[field.name]}</span>
+        ) : (
+          <span className="text-xs text-ink-muted">{field.hint}</span>
+        )}
+      </div>
+    );
+  }
 
   return (
     <form id="infrastructure-form" onSubmit={submit} noValidate className="space-y-6">
@@ -157,32 +199,31 @@ function InfrastructureForm({
 
       <fieldset className="rounded-xl border border-hairline bg-surface p-5 shadow-[0_1px_2px_rgba(26,24,21,0.04)]">
         <legend className="px-1 text-xs text-ink-muted">Prices and limits</legend>
-        <div className="grid gap-4 sm:grid-cols-2">
-          {fields.map((field) => (
-            <div key={field.name} className="flex flex-col gap-1">
-              <label htmlFor={field.name} className="text-xs font-semibold text-ink-muted">
-                {field.label}
-              </label>
-              <input
-                id={field.name}
-                name={field.name}
-                value={draft[field.name]}
-                inputMode={field.inputMode}
-                onChange={(event) => setDraft((current) => ({ ...current, [field.name]: event.target.value }))}
-                aria-invalid={errors[field.name] ? true : undefined}
-                className={`${contentInputClass} ${errors[field.name] ? "border-error" : ""}`}
-              />
-              {errors[field.name] ? (
-                <span className="text-xs text-error">{errors[field.name]}</span>
-              ) : (
-                <span className="text-xs text-ink-muted">{field.hint}</span>
-              )}
-            </div>
-          ))}
-        </div>
+        <div className="grid gap-4 sm:grid-cols-2">{fields.map(renderField)}</div>
         <p className="mt-5 text-sm text-ink" data-testid="infrastructure-example">
           Example on the site: {preview ? infrastructureExampleLine(preview) : "fix the fields above to see it"}
         </p>
+      </fieldset>
+
+      <fieldset className="rounded-xl border border-hairline bg-surface p-5 shadow-[0_1px_2px_rgba(26,24,21,0.04)]">
+        <legend className="px-1 text-xs text-ink-muted">Workspace capacity (admin only, never shown on the site)</legend>
+        <div className="grid gap-4 sm:grid-cols-3">{capacityFields.map(renderField)}</div>
+        <label className="mt-5 flex items-start gap-2.5 text-sm text-ink">
+          <input
+            type="checkbox"
+            name="addonPaused"
+            checked={draft.addonPaused}
+            onChange={(event) => setDraft((current) => ({ ...current, addonPaused: event.target.checked }))}
+            className="mt-0.5 size-4 accent-action"
+          />
+          <span>
+            Pause the workspace add-on
+            <span className="block text-xs text-ink-muted">
+              The public pages show &ldquo;Currently full, join the waitlist&rdquo; whatever the counts. Inboxes and
+              domains stay available.
+            </span>
+          </span>
+        </label>
       </fieldset>
     </form>
   );

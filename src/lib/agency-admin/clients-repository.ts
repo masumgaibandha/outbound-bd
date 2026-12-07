@@ -3,7 +3,12 @@ import "server-only";
 import type { QueryFilter, Types } from "mongoose";
 
 import { nextBillingDateInDhaka } from "@/lib/agency-admin/billing";
-import type { CreateClientInput, ClientFiltersInput, UpdateClientInput } from "@/lib/agency-admin/clients-validation";
+import type {
+  ClientFiltersInput,
+  ClientWorkspaceInput,
+  CreateClientInput,
+  UpdateClientInput,
+} from "@/lib/agency-admin/clients-validation";
 import { dhakaDateOnlyToUtcStart } from "@/lib/agency-admin/timezone";
 import { Client, type ClientDocument } from "@/lib/models/client";
 import { connectToDatabase } from "@/lib/mongoose";
@@ -306,4 +311,16 @@ export async function getCurrentMrrCents(): Promise<number> {
     { $group: { _id: null, total: { $sum: "$monthlyAmountCents" } } },
   ]);
   return result?.total ?? 0;
+}
+
+/** Replaces the client's sending workspace fields. `null` if `id` doesn't match any document. */
+export async function updateClientWorkspace(id: string, input: ClientWorkspaceInput): Promise<ClientDetail | null> {
+  await connectToDatabase();
+  const sendingWorkspace: Record<string, unknown> = { assigned: input.assigned, activeLeads: input.activeLeads };
+  if (input.name) sendingWorkspace.name = input.name;
+  const doc = await Client.findByIdAndUpdate(id, { $set: { sendingWorkspace } }, { returnDocument: "after" }).lean<
+    LeanClientDocument | null
+  >();
+  if (!doc) return null;
+  return toClientDetail(doc);
 }

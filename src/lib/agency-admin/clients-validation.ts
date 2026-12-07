@@ -140,3 +140,23 @@ export function parseClientsPageParam(raw: string | string[] | undefined): numbe
 }
 
 export const CLIENTS_PAGE_SIZE = 25;
+
+export const MAX_WORKSPACE_NAME_LENGTH = 120;
+export const MAX_WORKSPACE_ACTIVE_LEADS = 10_000_000;
+
+/** The client's sending workspace card. A released workspace keeps its name and leads for reference, but no longer counts. */
+export const clientWorkspaceInputSchema = z.object({
+  assigned: z.boolean(),
+  name: z
+    .string()
+    .trim()
+    .max(MAX_WORKSPACE_NAME_LENGTH, `Keep the name under ${MAX_WORKSPACE_NAME_LENGTH} characters`)
+    .optional(),
+  activeLeads: z
+    .number("Enter a whole number of active leads")
+    .int("Enter a whole number of active leads")
+    .min(0, "Active leads can't be negative")
+    .max(MAX_WORKSPACE_ACTIVE_LEADS, "That is more active leads than any workspace holds"),
+});
+
+export type ClientWorkspaceInput = z.infer<typeof clientWorkspaceInputSchema>;

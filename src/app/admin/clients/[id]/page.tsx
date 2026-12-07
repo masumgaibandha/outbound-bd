@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 
 import { ClientStatusBadge } from "@/components/admin/clients/client-status-badge";
 import { ClientNoteForm } from "@/components/admin/client-note-form";
+import { ClientWorkspaceForm } from "@/components/admin/client-workspace-form";
 import { EditClientForm } from "@/components/admin/edit-client-form";
 import { PaymentRow } from "@/components/admin/payment-row";
 import { RecordPaymentForm } from "@/components/admin/record-payment-form";
@@ -20,6 +21,8 @@ import { formatDhakaDateTime } from "@/lib/agency-admin/format-date";
 import { formatCents } from "@/lib/agency-admin/money";
 import { listPaymentsForClient } from "@/lib/agency-admin/payments-repository";
 import { utcInstantToDhakaDateOnly } from "@/lib/agency-admin/timezone";
+import { formatLeadCount } from "@/lib/site-content/infrastructure";
+import { getSiteContent } from "@/lib/site-content/get-site-content";
 
 export const metadata: Metadata = {
   title: "Client detail",
@@ -41,7 +44,12 @@ export default async function AdminClientDetailPage({ params }: AdminClientDetai
   const client = await findClientById(idResult.data);
   if (!client) notFound();
 
-  const payments = await listPaymentsForClient(idResult.data);
+  const [payments, infrastructure] = await Promise.all([
+    listPaymentsForClient(idResult.data),
+    getSiteContent("infrastructure"),
+  ]);
+  const workspace = client.sendingWorkspace;
+  const holdsWorkspace = workspace?.assigned === true && client.status !== "ENDED";
   const totalCollectedCents = payments.reduce((sum, payment) => sum + payment.amountCents, 0);
   const notes = [...client.notes].reverse();
   const nextBilling = client.status === "ACTIVE" ? nextBillingDateInDhaka(client.billingDayOfMonth) : null;
@@ -126,6 +134,26 @@ export default async function AdminClientDetailPage({ params }: AdminClientDetai
                 ) : null}
                 {client.endDate ? <DetailItem label="End date">{utcInstantToDhakaDateOnly(client.endDate)}</DetailItem> : null}
               </DetailList>
+            </CardBody>
+          </Card>
+
+          <Card>
+            <CardHeader
+              title="Sending workspace"
+              description={
+                holdsWorkspace
+                  ? `Uses 1 workspace and ${formatLeadCount(workspace.activeLeads)} active leads.`
+                  : workspace?.assigned
+                    ? "Ended clients don't count against capacity."
+                    : "No workspace assigned."
+              }
+            />
+            <CardBody>
+              <ClientWorkspaceForm
+                clientId={client.id}
+                workspace={workspace}
+                defaultActiveLeads={infrastructure.workspaceActiveLeads}
+              />
             </CardBody>
           </Card>
 

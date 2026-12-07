@@ -10,12 +10,21 @@ import { formatPriceCents } from "@/lib/pricing-catalog";
  *
  * Editable: the prices (integer cents), the inbox minimum and the active
  * leads one workspace includes. The section's wording and the example's
- * inbox count stay in code. Client-safe (no server imports).
+ * inbox count stay in code.
+ *
+ * The same block holds the workspace capacity settings (admin only, never
+ * shown on the site): how many ReachInbox workspaces exist, how many are
+ * kept for Outbound BD itself, the shared active lead pool, and a manual
+ * "pause add-on" switch. See `src/lib/infrastructure/capacity.ts` for how
+ * they decide whether the public add-on is open or shows the waitlist.
+ * They have defaults, so a block saved before they existed still reads.
+ * Client-safe (no server imports).
  */
 
 export const MAX_INFRA_PRICE_CENTS = 1_000_000; // $10,000
 export const MAX_INBOX_MINIMUM = 1_000;
 export const MAX_ACTIVE_LEADS = 10_000_000;
+export const MAX_WORKSPACES = 1_000;
 
 /** The example under the section: this many inboxes plus one workspace. */
 export const EXAMPLE_INBOX_COUNT = 10;
@@ -33,18 +42,38 @@ const wholeNumber = (min: number, max: number) =>
     .min(min, `Enter ${min.toLocaleString("en-US")} or more`)
     .max(max, `Keep it under ${max.toLocaleString("en-US")}`);
 
-export const infrastructureContentSchema = z.strictObject({
-  /** Per Google or Microsoft inbox, per month. */
-  inboxPriceCents: centsSchema,
-  /** The fewest inboxes a client can order. */
-  inboxMinimum: wholeNumber(1, MAX_INBOX_MINIMUM),
-  /** Per domain, per year. */
-  domainPricePerYearCents: centsSchema,
-  /** The sending workspace add-on, per month. */
-  workspacePriceCents: centsSchema,
-  /** Active leads one workspace includes. */
-  workspaceActiveLeads: wholeNumber(1, MAX_ACTIVE_LEADS),
-});
+/** Checkbox values ("on") and the strings "true"/"false" become booleans. */
+const booleanSchema = z.preprocess((value) => {
+  if (value === "on" || value === "true") return true;
+  if (value === "false" || value === "off" || value === "") return false;
+  return value;
+}, z.boolean("Choose yes or no"));
+
+export const infrastructureContentSchema = z
+  .strictObject({
+    /** Per Google or Microsoft inbox, per month. */
+    inboxPriceCents: centsSchema,
+    /** The fewest inboxes a client can order. */
+    inboxMinimum: wholeNumber(1, MAX_INBOX_MINIMUM),
+    /** Per domain, per year. */
+    domainPricePerYearCents: centsSchema,
+    /** The sending workspace add-on, per month. */
+    workspacePriceCents: centsSchema,
+    /** Active leads one workspace includes. */
+    workspaceActiveLeads: wholeNumber(1, MAX_ACTIVE_LEADS),
+    /** Capacity: every ReachInbox workspace Outbound BD has. */
+    totalWorkspaces: wholeNumber(0, MAX_WORKSPACES).default(20),
+    /** Capacity: workspaces kept for Outbound BD's own campaigns, never offered to clients. */
+    reservedWorkspaces: wholeNumber(0, MAX_WORKSPACES).default(2),
+    /** Capacity: active leads shared by every client workspace. */
+    activeLeadPool: wholeNumber(0, MAX_ACTIVE_LEADS * 10).default(100_000),
+    /** Capacity: on = the public add-on shows the waitlist whatever the counts say. */
+    addonPaused: booleanSchema.default(false),
+  })
+  .refine((content) => content.reservedWorkspaces <= content.totalWorkspaces, {
+    message: "Can't reserve more workspaces than there are",
+    path: ["reservedWorkspaces"],
+  });
 
 export type InfrastructureContent = z.output<typeof infrastructureContentSchema>;
 
@@ -54,6 +83,10 @@ export const INFRASTRUCTURE_DEFAULT: InfrastructureContent = {
   domainPricePerYearCents: 1400,
   workspacePriceCents: 2900,
   workspaceActiveLeads: 5000,
+  totalWorkspaces: 20,
+  reservedWorkspaces: 2,
+  activeLeadPool: 100_000,
+  addonPaused: false,
 };
 
 /** "$54": `EXAMPLE_INBOX_COUNT` inboxes plus one workspace, per month. Integer cents throughout. */
