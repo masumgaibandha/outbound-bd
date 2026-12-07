@@ -49,6 +49,8 @@ describe("sitemap", () => {
       "/contact",
       "/privacy-policy",
       "/terms-of-service",
+      "/tools",
+      "/tools/email-deliverability-checker",
     ]) {
       expect(urls).toContain(`http://localhost:3000${path}`);
     }

@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/privacy-policy" },
 };
 
-const LAST_UPDATED = "September 22, 2026";
+const LAST_UPDATED = "December 7, 2026";
 
 export default function PrivacyPolicyPage() {
   return (
@@ -101,6 +101,30 @@ export default function PrivacyPolicyPage() {
               Inquiry submissions are stored in a database we operate
               directly, accessible only to Outbound BD. We don&apos;t share
               database access with any third party.
+            </p>
+          </div>
+
+          <div id="free-tools" className="scroll-mt-28">
+            <h2 className="text-ink text-base font-semibold">Free tools</h2>
+            <p className="mt-2">
+              The Email Deliverability Checker on our free tools page looks up the domain you enter in public DNS
+              records only (MX, SPF, DKIM, DMARC). It never connects to your website or mail server. We store the
+              domain and its result for 24 hours, so a repeat check within 10 minutes is answered from that saved
+              result and so the PDF report can be built from it, and then delete it automatically. To stop abuse we
+              count checks per IP address and report requests per email address; we keep only a one-way keyed
+              hash of each, never the IP address or email itself, and only for about an hour.
+            </p>
+            <p className="mt-2">
+              The basic result needs no signup. If you ask for the full PDF report, we collect your name and email
+              address, email the report to you through our email provider (Resend), and save your name, email,
+              the domain you checked and its score in our own database as a lead, so we can follow up about it.
+              The report form uses Cloudflare Turnstile to block bots, which processes technical data about your
+              browser under Cloudflare&apos;s own privacy policy. A separate, optional box lets you agree to
+              occasional marketing emails; it is unticked by default, and you get the report either way.
+            </p>
+            <p className="mt-2">
+              If the sending workspace add-on on our pricing pages is full and you join its waitlist, we save
+              your name, email and company as a lead so we can email you when a workspace opens up.
             </p>
           </div>
 

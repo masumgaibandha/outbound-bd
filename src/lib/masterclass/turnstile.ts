@@ -31,6 +31,8 @@ export interface TurnstileValidationInput {
   remoteIp: string | null;
   secretKey: string;
   allowedHostnames: readonly string[];
+  /** The widget's `action`. Defaults to the masterclass registration's. */
+  expectedAction?: string;
 }
 
 interface SiteverifyResponse {
@@ -130,7 +132,8 @@ export async function validateTurnstileToken(
    * loosens verification for a genuine token in production.
    */
   const usingTestKeys = process.env.NODE_ENV !== "production" && isUsingCloudflareTestKeys();
-  if (!usingTestKeys && (typeof response.action !== "string" || response.action !== EXPECTED_ACTION)) {
+  const expectedAction = input.expectedAction ?? EXPECTED_ACTION;
+  if (!usingTestKeys && (typeof response.action !== "string" || response.action !== expectedAction)) {
     return { ok: false, reason: "BOT_VERIFICATION_FAILED" };
   }
 

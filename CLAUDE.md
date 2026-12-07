@@ -243,6 +243,30 @@ changes a client's workspace or the status of a client holding one calls
 `refreshWorkspaceCapacity()`. The dashboard and the infrastructure editor
 show "Workspaces used X of N" and "Active leads allocated X of N".
 
+**Free tools (`/tools`).** A static hub (`src/components/public/tools-data.ts`)
+plus the Email Deliverability Checker at
+`/tools/email-deliverability-checker`. The check is DNS only, never HTTP
+to the domain (`src/lib/tools/deliverability/`): MX, SPF (one record, at
+most 10 lookups, ends ~all/-all), DMARC (quarantine/reject with rua), DKIM
+on 12 common selectors. 2s per lookup, 8s total; slow lookups are "timed
+out" and left out of the score. Blocklists are off unless
+`TOOLS_BLOCKLIST_SPAMHAUS_DBL` / `TOOLS_BLOCKLIST_SURBL` is "true"; off,
+the section links to check.spamhaus.org. Score weights: SPF 25, DMARC 25,
+DKIM 20, MX 15, blocklists 15, scaled over the sections checked. Input goes
+through `normalizeDomainInput()` (client and server). Results are
+`ToolCheck` documents (24h TTL, random `publicId`); the same domain
+within 10 minutes reuses the stored result. Rate limits use the masterclass
+limiter with `TOOLS_RATE_LIMIT_SECRET`: 10 checks / 10 min per IP, 3
+reports / hour per email. The PDF report (`@react-pdf/renderer`, built-in
+fonts) needs name, email and Turnstile (action `deliverability_report`),
+is built from the stored result, emailed via Resend and downloadable with a
+per-result token. `recordToolReportLead()` creates a lead (channel and
+source `free-tool`, `tool`, `toolResultId`, `domain`) or updates an
+open one without touching its channel; marketing consent is a separate,
+optional box and is only ever set, never cleared. Activity type
+`tool-report`. /tools is in the footer, not the header (the header is
+full at 1024px).
+
 **Admin UI kit (`src/components/admin/ui`).** Every `/admin` page is built
 from these, on brand tokens only (no Tailwind gray/blue palette):
 `AdminPage` (widths narrow/default/wide), `PageHeader` (title, back link,

@@ -25,7 +25,8 @@ export type LeadActivityType =
   | "updated"
   | "form-resubmitted"
   | "converted"
-  | "waitlist-joined";
+  | "waitlist-joined"
+  | "tool-report";
 
 /** Website submissions that count toward the public forms' per-IP rate limit when they don't create a lead. */
 export const RATE_LIMITED_ACTIVITY_TYPES: LeadActivityType[] = ["form-resubmitted", "waitlist-joined"];

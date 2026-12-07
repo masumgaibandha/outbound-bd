@@ -30,13 +30,15 @@ export type InquiryStatus =
  * or a `.lean()` read, which is why `scripts/migrations/0002-backfill-inquiry-source.ts`
  * exists — see that file's doc comment.
  */
-export type InquirySource = FormInquirySource | "manual" | "import" | "workspace-waitlist";
+export type InquirySource = FormInquirySource | "manual" | "import" | "workspace-waitlist" | "free-tool";
 
 /**
  * The public forms. "manual" (added in `/admin/leads/new`) and "import"
  * (CSV) are the CRM's own ways in. "workspace-waitlist" is the short
  * "Currently full, join the waitlist" form on the sending workspace add-on
- * (see `recordWaitlistLead()` in `lead-intake.ts`).
+ * (see `recordWaitlistLead()` in `lead-intake.ts`). "free-tool" is a
+ * free tool's report request, e.g. the Email Deliverability Checker's PDF
+ * (see `recordToolReportLead()`).
  */
 export type FormInquirySource = "contact" | "agencies-landing" | "cold-email-landing";
 
@@ -110,6 +112,13 @@ export interface InquiryDocument {
    * readers treat that as no tags.
    */
   tags?: string[];
+  /** The free tool the lead came from, e.g. "deliverability-checker" (see `TOOL_LABELS`). */
+  tool?: string;
+  /** The tool result behind their latest report request (`ToolCheck.publicId`; the result itself expires after 24 hours). */
+  toolResultId?: string;
+  /** Ticked the optional marketing box on a free tool form. Only ever set to true; never cleared by a later unticked form. */
+  marketingConsent?: boolean;
+  marketingConsentAt?: Date;
   /** Set on every lead created by one CSV import, so that import can be undone. */
   importBatchId?: string;
   /** Contact-form only. */
@@ -183,6 +192,10 @@ const inquirySchema = new Schema<InquiryDocument>(
     nextFollowUpAt: { type: Date },
     importBatchId: { type: String },
     tags: { type: [String], default: undefined },
+    tool: { type: String },
+    toolResultId: { type: String },
+    marketingConsent: { type: Boolean },
+    marketingConsentAt: { type: Date },
     service: { type: String },
     targetMarket: { type: String, trim: true },
     monthlyOutreachVolume: { type: String },

@@ -15,6 +15,7 @@ import { formatDhakaDateTime } from "@/lib/agency-admin/format-date";
 import {
   CHANNEL_LABELS,
   tagLabel,
+  toolLabel,
   SOURCE_LABELS,
   activeClientsLabel,
   budgetLabel,
@@ -196,6 +197,28 @@ export default async function AdminLeadDetailPage({ params }: AdminLeadDetailPag
                       {item.value}
                     </DetailItem>
                   ))}
+                </DetailList>
+              </CardBody>
+            </Card>
+          ) : null}
+
+          {lead.tool || lead.toolResultId || lead.marketingConsent !== undefined ? (
+            <Card>
+              <CardHeader title="Free tool" description="From a free tool report request." />
+              <CardBody>
+                <DetailList>
+                  {lead.tool ? <DetailItem label="Tool">{toolLabel(lead.tool)}</DetailItem> : null}
+                  {lead.domain ? <DetailItem label="Domain checked">{lead.domain}</DetailItem> : null}
+                  {lead.toolResultId ? (
+                    <DetailItem label="Latest result id">
+                      <code className="text-xs break-all">{lead.toolResultId}</code>
+                    </DetailItem>
+                  ) : null}
+                  <DetailItem label="Marketing emails">
+                    {lead.marketingConsent
+                      ? `Agreed${lead.marketingConsentAt ? ` on ${formatDhakaDateTime(lead.marketingConsentAt)}` : ""}`
+                      : "Not agreed"}
+                  </DetailItem>
                 </DetailList>
               </CardBody>
             </Card>

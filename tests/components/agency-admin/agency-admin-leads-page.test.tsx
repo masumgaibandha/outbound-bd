@@ -100,6 +100,7 @@ describe("AdminLeadsPage", () => {
       "agencies-landing",
       "cold-email-landing",
       "workspace-waitlist",
+      "free-tool",
       "manual",
       "import",
     ]);

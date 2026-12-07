@@ -54,6 +54,7 @@ export const SOURCE_LABELS: Record<InquirySource, string> = {
   manual: "Added by hand",
   import: "CSV import",
   "workspace-waitlist": "Workspace waitlist",
+  "free-tool": "Free tool",
 };
 
 export const SOURCE_VALUES: InquirySource[] = [
@@ -61,6 +62,7 @@ export const SOURCE_VALUES: InquirySource[] = [
   "agencies-landing",
   "cold-email-landing",
   "workspace-waitlist",
+  "free-tool",
   "manual",
   "import",
 ];
@@ -74,6 +76,16 @@ export const LEAD_TAG_VALUES = Object.keys(LEAD_TAG_LABELS);
 
 export function tagLabel(tag: string): string {
   return LEAD_TAG_LABELS[tag] ?? tag;
+}
+
+/** The free tools a lead can come from (`Inquiry.tool`). */
+export const TOOL_LABELS: Record<string, string> = {
+  "deliverability-checker": "Email Deliverability Checker",
+};
+
+export function toolLabel(tool: string | undefined): string {
+  if (!tool) return "";
+  return TOOL_LABELS[tool] ?? tool;
 }
 
 export const CHANNEL_LABELS: Record<LeadChannel, string> = {

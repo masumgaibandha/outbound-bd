@@ -292,3 +292,83 @@ export async function recordWaitlistLead({
   });
   return { outcome: "merged", id: String(open._id), createdAt: open.createdAt };
 }
+
+export interface ToolReportLeadInput {
+  name: string;
+  email: string;
+  /** e.g. "deliverability-checker". */
+  tool: string;
+  /** Human name of the tool, for the timeline. */
+  toolName: string;
+  /** `ToolCheck.publicId` of the result the report was built from. */
+  toolResultId: string;
+  /** The domain they checked. */
+  domain: string;
+  /** "72/100", or "not scored". */
+  scoreLabel: string;
+  marketingConsent: boolean;
+  ipAddress: string;
+  now?: Date;
+}
+
+/**
+ * A free tool report request (the deliverability checker's PDF). Creates a
+ * lead (channel "free-tool", source "free-tool") or, when an open lead has
+ * the same email, updates it: the latest `toolResultId` always, `tool` and
+ * `domain` only when empty, and never its channel, so the lead keeps where
+ * it first came from. Marketing consent is only ever set, never cleared.
+ * Either way a "tool-report" activity records the tool, domain and score.
+ */
+export async function recordToolReportLead(input: ToolReportLeadInput): Promise<{ id: string; outcome: "created" | "merged" }> {
+  const now = input.now ?? new Date();
+  const email = input.email.trim().toLowerCase();
+  const details = {
+    Tool: input.toolName,
+    Domain: input.domain,
+    Score: input.scoreLabel,
+    "Result id": input.toolResultId,
+    "Marketing consent": input.marketingConsent ? "Yes" : "No",
+  };
+  const consent = input.marketingConsent ? { marketingConsent: true, marketingConsentAt: now } : {};
+
+  const open = await Inquiry.findOne({ email, status: { $nin: CLOSED_STATUSES } })
+    .sort({ createdAt: -1 })
+    .lean();
+
+  if (!open) {
+    const created = await Inquiry.create({
+      name: input.name,
+      email,
+      source: "free-tool",
+      channel: "free-tool",
+      tool: input.tool,
+      toolResultId: input.toolResultId,
+      domain: input.domain,
+      status: "NEW",
+      ipAddress: input.ipAddress,
+      ...consent,
+      createdAt: now,
+    });
+    await LeadActivity.create({ leadId: created._id, type: "tool-report", actor: WEBSITE_ACTOR, details, createdAt: now });
+    return { id: String(created._id), outcome: "created" };
+  }
+
+  const fill: Record<string, unknown> = {};
+  if (isBlank(open.tool)) fill.tool = input.tool;
+  if (isBlank(open.domain)) fill.domain = input.domain;
+  if (input.marketingConsent && open.marketingConsent !== true) Object.assign(fill, consent);
+  await Inquiry.updateOne(
+    { _id: open._id },
+    { $set: { ...fill, toolResultId: input.toolResultId, updatedAt: now } },
+    { timestamps: false },
+  );
+  await LeadActivity.create({
+    leadId: open._id,
+    type: "tool-report",
+    actor: WEBSITE_ACTOR,
+    details,
+    changedFields: Object.keys(fill).filter((key) => key !== "marketingConsentAt"),
+    createdAt: now,
+  });
+  return { id: String(open._id), outcome: "merged" };
+}

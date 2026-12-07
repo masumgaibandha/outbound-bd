@@ -48,6 +48,8 @@ interface TurnstileWidgetProps {
   onToken: (token: string) => void;
   onExpire: () => void;
   onError: () => void;
+  /** Defaults to `TURNSTILE_ACTION`. The server must check for the same value. */
+  action?: string;
   ref?: Ref<TurnstileWidgetHandle>;
 }
 
@@ -64,7 +66,7 @@ interface TurnstileWidgetProps {
  * remount cycle (what Strict Mode does in development) ends with exactly
  * one live widget, never two.
  */
-export function TurnstileWidget({ siteKey, onToken, onExpire, onError, ref }: TurnstileWidgetProps) {
+export function TurnstileWidget({ siteKey, onToken, onExpire, onError, action = TURNSTILE_ACTION, ref }: TurnstileWidgetProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const widgetIdRef = useRef<string | null>(null);
   const [scriptReady, setScriptReady] = useState(false);
@@ -95,7 +97,7 @@ export function TurnstileWidget({ siteKey, onToken, onExpire, onError, ref }: Tu
     const turnstile = window.turnstile;
     const widgetId = turnstile.render(containerRef.current, {
       sitekey: siteKey,
-      action: TURNSTILE_ACTION,
+      action,
       language: "auto",
       // Cloudflare's default "normal" size is a fixed 300x65px, wider than
       // the viewport on narrow phones — "flexible" fills the container's

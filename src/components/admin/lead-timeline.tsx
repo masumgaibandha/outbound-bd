@@ -26,6 +26,9 @@ const FIELD_LABELS: Record<string, string> = {
   activeClients: "active clients",
   teamSize: "team size",
   privacyConsent: "privacy consent",
+  tool: "tool",
+  domain: "domain",
+  marketingConsent: "marketing consent",
 };
 
 function describe(entry: LeadActivityView): { title: ReactNode; body?: ReactNode } {
@@ -102,6 +105,11 @@ function describe(entry: LeadActivityView): { title: ReactNode; body?: ReactNode
         ),
       };
     }
+    case "tool-report":
+      return {
+        title: <>Requested the {entry.details?.Tool ?? "free tool"} report</>,
+        body: <DetailLines details={entry.details} skip={["Tool"]} />,
+      };
     case "converted":
       return {
         title: (

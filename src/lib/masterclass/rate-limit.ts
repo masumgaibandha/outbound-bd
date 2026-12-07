@@ -26,7 +26,13 @@ const SAFETY_BUFFER_MS = 5 * 60 * 1000;
  * buckets never share state — this file's storage/counting logic is a
  * generic, feature-agnostic utility despite living under `masterclass/`.
  */
-export type RateLimitScope = "ip" | "email" | "admin-auth" | "agency-admin-auth";
+export type RateLimitScope =
+  | "ip"
+  | "email"
+  | "admin-auth"
+  | "agency-admin-auth"
+  | "tool-check-ip"
+  | "tool-report-email";
 
 /**
  * IP: 30 attempts / 10 minutes — kept generous since shared mobile/carrier
@@ -35,12 +41,17 @@ export type RateLimitScope = "ip" | "email" | "admin-auth" | "agency-admin-auth"
  * admin-auth / agency-admin-auth: 20 attempts / 15 minutes, keyed by IP —
  * generous enough for a single operator's normal burst of clicks, tight
  * enough to slow Basic Auth credential guessing.
+ * tool-check-ip: 10 deliverability checks / 10 minutes per IP.
+ * tool-report-email: 3 PDF reports / 60 minutes per email. Both are keyed
+ * against `TOOLS_RATE_LIMIT_SECRET` (see `src/lib/tools/env.ts`).
  */
 export const RATE_LIMIT_RULES: Record<RateLimitScope, { limit: number; windowMs: number }> = {
   ip: { limit: 30, windowMs: 10 * 60 * 1000 },
   email: { limit: 5, windowMs: 60 * 60 * 1000 },
   "admin-auth": { limit: 20, windowMs: 15 * 60 * 1000 },
   "agency-admin-auth": { limit: 20, windowMs: 15 * 60 * 1000 },
+  "tool-check-ip": { limit: 10, windowMs: 10 * 60 * 1000 },
+  "tool-report-email": { limit: 3, windowMs: 60 * 60 * 1000 },
 };
 
 /**

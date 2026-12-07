@@ -102,6 +102,7 @@ export const FOOTER_EXPLORE_LINKS: NavLink[] = [
   { href: "/testimonials", label: "Testimonials" },
   { href: "/faq", label: "FAQ" },
   { href: "/blog", label: "Blog" },
+  { href: "/tools", label: "Free Tools" },
   { href: "/contact", label: "Contact" },
 ];
 
