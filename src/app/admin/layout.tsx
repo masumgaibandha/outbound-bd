@@ -85,13 +85,18 @@ export default async function AgencyAdminLayout({ children }: { children: ReactN
 
   return (
     <div className="min-h-screen bg-canvas font-sans text-ink lg:grid lg:grid-cols-[16rem_minmax(0,1fr)]">
-      <aside className="sticky top-0 hidden h-screen flex-col bg-ink px-5 py-6 lg:flex">
-        {logo}
-        <div className="mt-10 flex-1 overflow-y-auto">
-          <AdminNav />
-        </div>
-        <div className="border-t border-white/10 pt-4">
-          <SidebarFooter username={username} />
+      {/* The ink column stretches with the grid row, so it runs the full page
+          height however long the page is; its contents stay pinned to the
+          viewport (sticky, one screen tall, nav scrolls on its own). */}
+      <aside className="hidden bg-ink lg:block" data-testid="admin-sidebar">
+        <div className="sticky top-0 flex h-screen flex-col px-5 py-6">
+          {logo}
+          <div className="mt-10 flex-1 overflow-y-auto">
+            <AdminNav />
+          </div>
+          <div className="border-t border-white/10 pt-4">
+            <SidebarFooter username={username} />
+          </div>
         </div>
       </aside>
 

@@ -153,7 +153,7 @@ export default async function AdminDashboardPage({ searchParams }: AdminDashboar
             }))}
           />
           <BreakdownCard
-            title="Leads by stage"
+            title="New leads in this range by stage"
             rows={stats.byStatus.map((row) => ({
               label: STATUS_LABELS[row.status as InquiryStatus] ?? row.status,
               count: row.count,

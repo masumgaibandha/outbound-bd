@@ -88,6 +88,19 @@ describe("AgencyAdminLayout", () => {
     expect(container.textContent).not.toContain("qa-agency-rate-limit-secret");
   });
 
+  it("runs the ink sidebar the full page height with its contents pinned to the viewport", async () => {
+    mockHeaders(basicAuthHeader(ADMIN_USER, ADMIN_PASSWORD));
+    render(await AgencyAdminLayout({ children: <div>Page</div> }));
+    const sidebar = screen.getByTestId("admin-sidebar");
+    // The column itself stretches with the grid row (no fixed height), so the ink runs past one screen.
+    expect(sidebar.className).toContain("bg-ink");
+    expect(sidebar.className).not.toMatch(/h-screen|sticky/);
+    const pinned = sidebar.firstElementChild as HTMLElement;
+    expect(pinned.className).toContain("sticky");
+    expect(pinned.className).toContain("top-0");
+    expect(pinned.className).toContain("h-screen");
+  });
+
   it("renders no script tag referencing the Meta Pixel or Facebook", async () => {
     mockHeaders(basicAuthHeader(ADMIN_USER, ADMIN_PASSWORD));
     const element = await AgencyAdminLayout({ children: <div>content</div> });

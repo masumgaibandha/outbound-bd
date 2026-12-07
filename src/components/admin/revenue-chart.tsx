@@ -20,6 +20,16 @@ export function RevenueChart({ series }: { series: { month: string; collectedCen
   const bestMonth = max > 0 ? series.find((row) => row.collectedCents === max)?.month : undefined;
   const latestMonth = series.at(-1)?.month;
 
+  // Six flat $0 bars say nothing; a short line says it plainly.
+  if (max === 0) {
+    return (
+      <div className="flex h-44 flex-col items-center justify-center rounded-lg border border-dashed border-hairline px-6 text-center">
+        <p className="text-sm font-medium text-ink">No payments collected in the last 6 months.</p>
+        <p className="mt-1 text-xs text-ink-muted">Each payment you record shows up here by month.</p>
+      </div>
+    );
+  }
+
   return (
     <div>
       <div className="flex h-44 items-end gap-2 border-b border-hairline sm:gap-3" aria-hidden="true">
