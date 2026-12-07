@@ -21,16 +21,16 @@ import CaseStudyPage, {
 } from "@/app/(public)/case-studies/us-sporting-goods-cold-email/page";
 import { US_SPORTING_GOODS_CASE_STUDY as CASE_STUDY } from "@/components/public/case-studies-data";
 import {
-  FOOTER_EXPLORE_LINKS,
-  NAV_ITEMS,
   STRATEGY_CALL_HREF,
   STRATEGY_CALL_LABEL,
 } from "@/components/public/site-config";
 
+import { footerNavLinks, headerNavLinks } from "../helpers/nav";
+
 describe("Case Studies navigation", () => {
   it("appears in the main nav and the footer", () => {
-    expect(NAV_ITEMS).toContainEqual({ type: "link", href: "/case-studies", label: "Case Studies" });
-    expect(FOOTER_EXPLORE_LINKS).toContainEqual({ href: "/case-studies", label: "Case Studies" });
+    expect(headerNavLinks()).toContainEqual({ href: "/case-studies", label: "Case Studies" });
+    expect(footerNavLinks()).toContainEqual({ href: "/case-studies", label: "Case Studies" });
   });
 });
 

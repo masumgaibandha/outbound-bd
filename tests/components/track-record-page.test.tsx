@@ -14,7 +14,7 @@ const getSiteContentMock = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/site-content/get-site-content", () => ({ getSiteContent: getSiteContentMock }));
 
 import TrackRecordPage from "@/app/(public)/track-record/page";
-import { FOOTER_EXPLORE_LINKS, NAV_ITEMS } from "@/components/public/site-config";
+import { footerNavLinks, headerNavLinks } from "../helpers/nav";
 import { SITE_CONTENT_REGISTRY, type SiteContentKey } from "@/lib/site-content/registry";
 
 beforeEach(() => {
@@ -36,8 +36,8 @@ describe("/track-record", () => {
   });
 
   it("is in the nav, footer and both blocks' revalidate paths", () => {
-    expect(NAV_ITEMS).toContainEqual({ type: "link", href: "/track-record", label: "Track Record" });
-    expect(FOOTER_EXPLORE_LINKS).toContainEqual({ href: "/track-record", label: "Track Record" });
+    expect(headerNavLinks()).toContainEqual({ href: "/track-record", label: "Track Record" });
+    expect(footerNavLinks()).toContainEqual({ href: "/track-record", label: "Track Record" });
     expect(SITE_CONTENT_REGISTRY["founder-stats"].paths).toContain("/track-record");
     expect(SITE_CONTENT_REGISTRY.testimonials.paths).toContain("/track-record");
   });

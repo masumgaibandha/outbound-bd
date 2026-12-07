@@ -19,14 +19,14 @@ vi.mock("next/image", () => ({
 import BlogIndexPage, { metadata as indexMetadata } from "@/app/(public)/blog/page";
 import BlogPostPage, { generateMetadata } from "@/app/(public)/blog/[slug]/page";
 import {
-  FOOTER_EXPLORE_LINKS,
-  NAV_ITEMS,
   STRATEGY_CALL_HREF,
   STRATEGY_CALL_LABEL,
 } from "@/components/public/site-config";
 import { BlogCategory } from "@/lib/models/blog-category";
 import { BlogPost } from "@/lib/models/blog-post";
 import { connectToDatabase } from "@/lib/mongoose";
+
+import { footerNavLinks, headerNavLinks } from "../helpers/nav";
 
 const PAST = new Date("2020-01-15T00:00:00Z");
 const FUTURE = new Date("2099-01-01T00:00:00Z");
@@ -69,8 +69,8 @@ afterAll(async () => {
 
 describe("Blog navigation", () => {
   it("appears in the main nav and the footer", () => {
-    expect(NAV_ITEMS).toContainEqual({ type: "link", href: "/blog", label: "Blog" });
-    expect(FOOTER_EXPLORE_LINKS).toContainEqual({ href: "/blog", label: "Blog" });
+    expect(headerNavLinks()).toContainEqual({ href: "/blog", label: "Blog" });
+    expect(footerNavLinks()).toContainEqual({ href: "/blog", label: "Blog" });
   });
 });
 

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 
 import { AboutHero } from "@/components/public/about-hero";
 import { FinalCtaSection } from "@/components/public/final-cta-section";
@@ -34,6 +35,16 @@ export default async function AboutPage() {
             not split across separate vendors, freelancers or tools. When
             something needs fixing, there is one person to ask and one person
             who fixes it.
+          </p>
+          <p className="text-ink-muted lg:col-start-2" data-reveal>
+            Have a question before booking a call?{" "}
+            <Link
+              href="/contact"
+              className="text-action focus-visible:outline-action rounded-sm font-semibold underline decoration-1 underline-offset-4 hover:decoration-2 focus-visible:outline-2 focus-visible:outline-offset-4"
+            >
+              Contact us
+            </Link>{" "}
+            and we&apos;ll reply within one business day.
           </p>
         </div>
       </Section>

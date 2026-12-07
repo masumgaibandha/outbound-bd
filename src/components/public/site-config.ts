@@ -57,53 +57,125 @@ export const EXTERNAL_LINK_PROPS = {
   rel: "noopener noreferrer",
 } as const;
 
-export type NavLink = { href: string; label: string };
+export type NavLink = {
+  href: string;
+  label: string;
+  /** One line under the label, shown in the header dropdowns. */
+  description?: string;
+  /** A small pill after the label, e.g. "Free". */
+  badge?: string;
+};
 
-export type NavItem =
-  | ({ type: "link" } & NavLink)
-  | { type: "dropdown"; label: string; items: NavLink[] };
+export type NavGroup = {
+  label: string;
+  items: NavLink[];
+  /** The "see everything" link, set apart at the bottom of the dropdown. */
+  allLink?: NavLink;
+  /**
+   * Path prefixes that make this group the current one, so the group is
+   * highlighted on every page it covers (e.g. /tools covers the checker).
+   */
+  activePrefixes: string[];
+};
 
-// Primary site navigation — deliberately short. "Home" is dropped since the
-// logo already links there; "How It Works" and "FAQ" are dropped from the
-// primary bar but stay fully reachable via the footer and in-page links
-// (e.g. the process/FAQ teasers already link out from the homepage). About
-// is a direct link, not a dropdown — /about/founder is reached from links
-// on that page and the footer instead of crowding the header with a menu.
-export const NAV_ITEMS: NavItem[] = [
-  {
-    type: "dropdown",
-    label: "Services",
-    items: SERVICES.map((service) => ({
+export type NavItem = ({ type: "link" } & NavLink) | ({ type: "dropdown" } & NavGroup);
+
+/** True when `pathname` is `prefix` itself or a page under it. */
+export function isPathUnder(pathname: string | null, prefix: string) {
+  if (!pathname) return false;
+  if (prefix === "/") return pathname === "/";
+  return pathname === prefix || pathname.startsWith(`${prefix}/`);
+}
+
+/** True when a dropdown link is the current page. Anchor links never are. */
+export function isNavLinkActive(pathname: string | null, href: string) {
+  if (href.includes("#")) return false;
+  return pathname === href;
+}
+
+/** True when the current page belongs to a top-level nav item. */
+export function isNavItemActive(pathname: string | null, item: NavItem) {
+  if (item.type === "link") return isPathUnder(pathname, item.href);
+  return item.activePrefixes.some((prefix) => isPathUnder(pathname, prefix));
+}
+
+export const INFRASTRUCTURE_PRICING_HREF = "/pricing#infrastructure";
+export const DELIVERABILITY_CHECKER_HREF = "/tools/email-deliverability-checker";
+
+export const SERVICES_NAV: NavGroup = {
+  label: "Services",
+  items: [
+    ...SERVICES.map((service) => ({
       href: `/services/${service.slug}`,
       label: service.navLabel,
     })),
-  },
-  { type: "link", href: "/results", label: "Results" },
-  { type: "link", href: "/track-record", label: "Track Record" },
-  { type: "link", href: "/case-studies", label: "Case Studies" },
+    { href: INFRASTRUCTURE_PRICING_HREF, label: "Infrastructure Pricing" },
+  ],
+  allLink: { href: "/services", label: "All services" },
+  activePrefixes: ["/services"],
+};
+
+export const PROOF_NAV: NavGroup = {
+  label: "Proof",
+  items: [
+    { href: "/results", label: "Results", description: "Campaign screenshots and client feedback" },
+    { href: "/case-studies", label: "Case Studies", description: "Full client campaigns, step by step" },
+    { href: "/track-record", label: "Track Record", description: "Projects and reviews across Upwork and Fiverr" },
+  ],
+  activePrefixes: ["/results", "/case-studies", "/track-record", "/testimonials"],
+};
+
+export const FREE_TOOLS_NAV: NavGroup = {
+  label: "Free Tools",
+  items: [
+    {
+      href: DELIVERABILITY_CHECKER_HREF,
+      label: "Email Deliverability Checker",
+      description: "Test SPF, DKIM, DMARC and MX in seconds",
+      badge: "Free",
+    },
+    { href: "/blog", label: "Blog", description: "Cold email and outbound guides" },
+  ],
+  allLink: { href: "/tools", label: "All free tools" },
+  activePrefixes: ["/tools", "/blog"],
+};
+
+// Primary site navigation: at most five items plus the booking CTA, every
+// label on one line from 1024px up. "Home" is dropped since the logo
+// already links there. Contact, How It Works and FAQ are not in the bar;
+// they stay reachable from the footer and in-page links (/about links to
+// /contact). /about/founder is reached from /about and the footer.
+export const NAV_ITEMS: NavItem[] = [
+  { type: "dropdown", ...SERVICES_NAV },
+  { type: "dropdown", ...PROOF_NAV },
   { type: "link", href: "/pricing", label: "Pricing" },
+  { type: "dropdown", ...FREE_TOOLS_NAV },
   { type: "link", href: "/about", label: "About" },
-  { type: "link", href: "/blog", label: "Blog" },
-  { type: "link", href: "/contact", label: "Contact" },
 ];
 
-// Flattened destinations for the footer's "Explore" column, which can't
-// render dropdowns. Services get their own dedicated footer column instead
-// of being repeated here.
-export const FOOTER_EXPLORE_LINKS: NavLink[] = [
-  { href: "/", label: "Home" },
-  { href: "/about", label: "About Outbound BD" },
-  { href: "/about/founder", label: "About the Founder" },
-  { href: "/how-it-works", label: "How It Works" },
-  { href: "/results", label: "Results" },
-  { href: "/track-record", label: "Track Record" },
-  { href: "/case-studies", label: "Case Studies" },
-  { href: "/pricing", label: "Pricing" },
-  { href: "/testimonials", label: "Testimonials" },
-  { href: "/faq", label: "FAQ" },
-  { href: "/blog", label: "Blog" },
-  { href: "/tools", label: "Free Tools" },
-  { href: "/contact", label: "Contact" },
+export type FooterGroup = { label: string; links: NavLink[] };
+
+function withAllLink(group: NavGroup): NavLink[] {
+  return group.allLink ? [...group.items, group.allLink] : group.items;
+}
+
+// Footer columns, grouped the same way as the header, plus the pages the
+// header leaves out (Testimonials, How It Works, FAQ, Contact).
+export const FOOTER_GROUPS: FooterGroup[] = [
+  { label: "Services", links: withAllLink(SERVICES_NAV) },
+  { label: "Proof", links: [...PROOF_NAV.items, { href: "/testimonials", label: "Testimonials" }] },
+  { label: "Free Tools", links: withAllLink(FREE_TOOLS_NAV) },
+  {
+    label: "Company",
+    links: [
+      { href: "/about", label: "About Outbound BD" },
+      { href: "/about/founder", label: "About the Founder" },
+      { href: "/how-it-works", label: "How It Works" },
+      { href: "/pricing", label: "Pricing" },
+      { href: "/faq", label: "FAQ" },
+      { href: "/contact", label: "Contact" },
+    ],
+  },
 ];
 
 // Legal-only row in the footer's bottom bar — kept separate from the
