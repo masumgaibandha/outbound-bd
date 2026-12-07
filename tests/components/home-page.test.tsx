@@ -32,7 +32,7 @@ import {
 } from "@/components/public/site-config";
 import { testimonials } from "@/components/public/testimonials-data";
 import { MANAGED_PLANS, getStartingMonthlyPriceLabel } from "@/lib/pricing-catalog";
-import { FOUNDER_STATS_DEFAULT } from "@/lib/site-content/founder-stats";
+import { FOUNDER_STATS_DEFAULT, yearsOfExperienceLabel } from "@/lib/site-content/founder-stats";
 
 function section(id: string): HTMLElement {
   const el = document.getElementById(id);
@@ -83,7 +83,7 @@ describe("homepage", () => {
     expect(h1).toHaveTextContent("Cold email that reaches the inbox and books sales meetings.");
     expect(h1.children).toHaveLength(0);
     expect(scope.getByText(HOME_HERO.subtext)).toBeInTheDocument();
-    expect(scope.getByText("Top Rated on Upwork · 100% Job Success · 276 jobs · 10+ years in cold outreach")).toBeInTheDocument();
+    expect(scope.getByText(`Top Rated on Upwork · 100% Job Success · 245 jobs · ${yearsOfExperienceLabel(FOUNDER_STATS_DEFAULT)} years in cold outreach`)).toBeInTheDocument();
     expect(hero.querySelector(".hero-wash")).toBeNull();
   });
 
@@ -120,7 +120,7 @@ describe("homepage", () => {
     expect(Array.from(hero.querySelectorAll("dl dd")).map((dd) => dd.textContent)).toEqual([
       "98.3%",
       "42",
-      "276",
+      "420+",
       "22,000+",
     ]);
     expect(Array.from(hero.querySelectorAll("dl dt")).map((dt) => dt.textContent)).toEqual(

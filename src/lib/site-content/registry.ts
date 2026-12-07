@@ -33,7 +33,7 @@ export const SITE_CONTENT_REGISTRY = {
   "founder-stats": defineEntry({
     title: "Founder stats",
     description:
-      "Upwork jobs, hours, Job Success and years of experience, shown in the hero trust lines, the Upwork badges, the founder pages and the masterclass page.",
+      "Upwork, Fiverr and direct-client figures, profile links and the outreach start month. The combined project total and years of experience are calculated from them. Shown in the hero trust lines, the marketplace badges, the founder pages and the masterclass page.",
     schema: founderStatsContentSchema,
     defaults: FOUNDER_STATS_DEFAULT,
     paths: [

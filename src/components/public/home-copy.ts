@@ -2,7 +2,12 @@ import type { ColdEmailTitledItem } from "@/components/cold-email/cold-email-cop
 import { US_SPORTING_GOODS_CASE_STUDY } from "@/components/public/case-studies-data";
 import { RESULTS_FOOTNOTE, VIEW_SCREENSHOT_LABEL } from "@/components/public/result-cards-data";
 import { SERVICES } from "@/components/public/services-data";
-import { type FounderStatsContent, founderStatsList, upworkJobSuccessLabel } from "@/lib/site-content/founder-stats";
+import {
+  type FounderStatsContent,
+  founderStatsList,
+  upworkJobSuccessLabel,
+  yearsOfExperienceLabel,
+} from "@/lib/site-content/founder-stats";
 
 // Homepage-only copy. No em or en dashes anywhere (see
 // tests/lib/agency-copy-no-dashes.test.ts).
@@ -17,7 +22,7 @@ export const HOME_HERO = {
 
 /** Hero trust line. Numbers come from the founder-stats block, never restated here. */
 export function homeHeroTrustLine(stats: FounderStatsContent): string {
-  return `Top Rated on Upwork · ${upworkJobSuccessLabel(stats)} · ${stats.upworkJobs} jobs · ${stats.yearsOfExperience} years in cold outreach`;
+  return `Top Rated on Upwork · ${upworkJobSuccessLabel(stats)} · ${stats.upworkJobs} jobs · ${yearsOfExperienceLabel(stats)} years in cold outreach`;
 }
 
 /** Smooth-scrolls to the Results section on the same page. */

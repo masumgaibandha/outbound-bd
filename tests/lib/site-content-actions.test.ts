@@ -35,15 +35,22 @@ import { basicAuthHeader, mockAdminRequestHeaders, stubAgencyAdminEnv } from "..
 
 const KEY = "founder-stats" as const;
 const EDITED: FounderStatsContent = {
-  yearsOfExperience: "11+",
-  upworkJobs: "300",
+  ...FOUNDER_STATS_DEFAULT,
+  upworkJobs: 300,
   upworkHours: "23,000+",
   upworkJobSuccess: "99%",
+  fiverrCompletedOrders: 130,
 };
 
-function statsForm(values: Partial<Record<keyof FounderStatsContent, string>> = EDITED, version: string | number = 0) {
+type StatsFormValues = Partial<Record<keyof FounderStatsContent, string | number | boolean>>;
+
+function statsForm(values: StatsFormValues = EDITED, version: string | number = 0) {
   const formData = new FormData();
-  for (const [name, value] of Object.entries({ ...EDITED, ...values })) formData.set(name, value);
+  for (const [name, value] of Object.entries({ ...EDITED, ...values })) {
+    // A browser sends nothing for an unchecked checkbox.
+    if (value === false) continue;
+    formData.set(name, value === true ? "on" : String(value));
+  }
   formData.set("version", String(version));
   return formData;
 }
@@ -103,13 +110,21 @@ describe("saveFounderStatsAction", () => {
     expect(await getSiteContent(KEY)).toEqual(EDITED);
   });
 
+  it("saves an unchecked Top Rated box as false and converts counts to numbers", async () => {
+    mockAdminRequestHeaders(headersMock);
+    const result = await saveFounderStatsAction(statsForm({ upworkTopRated: false, directProjects: "1,050" }));
+
+    expect(result).toMatchObject({ ok: true, values: { upworkTopRated: false, directProjects: 1050 } });
+    expect((await SiteContent.findOne({ key: KEY }).lean())?.data).toMatchObject({ upworkTopRated: false, directProjects: 1050 });
+  });
+
   it("saves again on top of the version it was based on", async () => {
     mockAdminRequestHeaders(headersMock);
     await saveFounderStatsAction(statsForm());
     const result = await saveFounderStatsAction(statsForm({ upworkJobs: "301" }, 1));
 
-    expect(result).toMatchObject({ ok: true, version: 2, values: { upworkJobs: "301" } });
-    expect(await getSiteContent(KEY)).toMatchObject({ upworkJobs: "301" });
+    expect(result).toMatchObject({ ok: true, version: 2, values: { upworkJobs: 301 } });
+    expect(await getSiteContent(KEY)).toMatchObject({ upworkJobs: 301 });
   });
 
   it("refuses a save based on a stale version and keeps the newer values", async () => {
@@ -123,7 +138,7 @@ describe("saveFounderStatsAction", () => {
     expect(stale.ok).toBe(false);
     expect(stale.message).toMatch(/Someone saved this content after you opened the page/);
     expectNoRefresh();
-    expect(await getSiteContent(KEY)).toMatchObject({ upworkJobs: "301" });
+    expect(await getSiteContent(KEY)).toMatchObject({ upworkJobs: 301 });
   });
 
   it("returns per-field errors and saves nothing for invalid values", async () => {
@@ -133,7 +148,7 @@ describe("saveFounderStatsAction", () => {
     expect(result.ok).toBe(false);
     if (result.ok) return;
     expect(result.fieldErrors).toEqual({
-      upworkJobs: "Use a number such as 276, 22,000+ or 10+",
+      upworkJobs: "Enter a whole number, such as 245",
       upworkJobSuccess: "Use a percentage from 0% to 100%, such as 100%",
     });
     expect(await SiteContent.countDocuments()).toBe(0);
@@ -201,7 +216,7 @@ describe("resetSiteContentAction", () => {
     const result = await resetSiteContentAction(KEY, 1);
     expect(result.ok).toBe(false);
     expect(result.message).toMatch(/Someone saved this content/);
-    expect(await getSiteContent(KEY)).toMatchObject({ upworkJobs: "301" });
+    expect(await getSiteContent(KEY)).toMatchObject({ upworkJobs: 301 });
     expectNoRefresh();
   });
 

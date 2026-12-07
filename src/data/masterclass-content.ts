@@ -48,7 +48,7 @@ export const header = {
    never re-typed. */
 function founderStatsBn(stats: FounderStatsContent) {
   return {
-    upworkJobsBn: toBengaliDigits(stats.upworkJobs),
+    upworkJobsBn: toBengaliDigits(String(stats.upworkJobs)),
     upworkHoursBn: toBengaliDigits(stats.upworkHours),
     upworkJobSuccessBn: toBengaliDigits(stats.upworkJobSuccess),
   };

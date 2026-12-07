@@ -76,7 +76,10 @@ async function saveBlock<K extends SiteContentKey>(
 }
 
 export async function saveFounderStatsAction(formData: FormData): Promise<SiteContentActionResult<FounderStatsContent>> {
-  const input = Object.fromEntries(FOUNDER_STATS_FIELDS.map((field) => [field.name, formData.get(field.name) ?? ""]));
+  // An unchecked checkbox sends nothing, so a missing one is "false" (not the default).
+  const input = Object.fromEntries(
+    FOUNDER_STATS_FIELDS.map((field) => [field.name, formData.get(field.name) ?? (field.kind === "checkbox" ? "false" : "")]),
+  );
   return saveBlock("founder-stats", input, formData.get("version"));
 }
 

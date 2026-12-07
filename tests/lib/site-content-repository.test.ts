@@ -15,7 +15,7 @@ import {
 } from "@/lib/site-content/repository";
 
 const KEY = "founder-stats" as const;
-const edited = { ...FOUNDER_STATS_DEFAULT, upworkJobs: "300" };
+const edited = { ...FOUNDER_STATS_DEFAULT, upworkJobs: 300 };
 
 beforeAll(async () => {
   await connectToDatabase();
@@ -52,11 +52,11 @@ describe("site content repository", () => {
 
   it("rejects a save based on a stale version and keeps the newer data", async () => {
     await saveSiteContent(KEY, edited, 0);
-    await saveSiteContent(KEY, { ...edited, upworkJobs: "301" }, 1);
+    await saveSiteContent(KEY, { ...edited, upworkJobs: 301 }, 1);
 
-    expect(await saveSiteContent(KEY, { ...edited, upworkJobs: "999" }, 1)).toEqual({ ok: false, reason: "conflict" });
-    expect(await saveSiteContent(KEY, { ...edited, upworkJobs: "999" }, 0)).toEqual({ ok: false, reason: "conflict" });
-    expect((await readSiteContentData(KEY)) as { upworkJobs: string }).toMatchObject({ upworkJobs: "301" });
+    expect(await saveSiteContent(KEY, { ...edited, upworkJobs: 999 }, 1)).toEqual({ ok: false, reason: "conflict" });
+    expect(await saveSiteContent(KEY, { ...edited, upworkJobs: 999 }, 0)).toEqual({ ok: false, reason: "conflict" });
+    expect((await readSiteContentData(KEY)) as { upworkJobs: number }).toMatchObject({ upworkJobs: 301 });
   });
 
   it("rejects a save of a block that was reset in the meantime", async () => {

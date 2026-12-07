@@ -18,7 +18,7 @@ import { SiteContent } from "@/lib/models/site-content";
 import { connectToDatabase } from "@/lib/mongoose";
 import { FOUNDER_STATS_DEFAULT } from "@/lib/site-content/founder-stats";
 
-const EDITED = { ...FOUNDER_STATS_DEFAULT, upworkJobs: "301", upworkJobSuccess: "99%" };
+const EDITED = { ...FOUNDER_STATS_DEFAULT, upworkJobs: 301, upworkJobSuccess: "99%" };
 
 beforeAll(async () => {
   await connectToDatabase();
@@ -78,7 +78,7 @@ describe("/admin/content", () => {
 describe("/admin/content/founder-stats", () => {
   it("shows the defaults, version 0, and no Reset when nothing is saved", async () => {
     render(await FounderStatsContentPage());
-    expect(screen.getByLabelText("Upwork jobs")).toHaveValue(FOUNDER_STATS_DEFAULT.upworkJobs);
+    expect(screen.getByLabelText("Upwork jobs")).toHaveValue(String(FOUNDER_STATS_DEFAULT.upworkJobs));
     expect(screen.getByLabelText("Upwork Job Success")).toHaveValue(FOUNDER_STATS_DEFAULT.upworkJobSuccess);
     expect(document.querySelector('input[name="version"]')).toHaveValue("0");
     expect(screen.getByRole("button", { name: "Reset to default" })).toBeDisabled();
@@ -91,18 +91,18 @@ describe("/admin/content/founder-stats", () => {
     await SiteContent.create({ key: "founder-stats", data: EDITED, version: 4 });
     render(await FounderStatsContentPage());
     expect(screen.getByLabelText("Upwork jobs")).toHaveValue("301");
-    expect(screen.getByText(/Default: 276/)).toBeInTheDocument();
+    expect(screen.getByText(/Default: 245/)).toBeInTheDocument();
     expect(document.querySelector('input[name="version"]')).toHaveValue("4");
     expect(screen.getByRole("button", { name: "Reset to default" })).toBeEnabled();
     expect(screen.getByText("Saved version 4")).toBeInTheDocument();
-    expect(screen.getByText(/Top Rated on Upwork · 99% Job Success · 301 jobs/)).toBeInTheDocument();
+    expect(screen.getByText(/470\+ projects completed · Top Rated on Upwork · 99% Job Success/)).toBeInTheDocument();
   });
 
   it("warns when the saved values are invalid and edits from the defaults at that version", async () => {
     await SiteContent.create({ key: "founder-stats", data: { upworkJobs: "lots" }, version: 2 });
     render(await FounderStatsContentPage());
     expect(screen.getByRole("alert")).toHaveTextContent(/no longer pass validation/);
-    expect(screen.getByLabelText("Upwork jobs")).toHaveValue(FOUNDER_STATS_DEFAULT.upworkJobs);
+    expect(screen.getByLabelText("Upwork jobs")).toHaveValue(String(FOUNDER_STATS_DEFAULT.upworkJobs));
     expect(document.querySelector('input[name="version"]')).toHaveValue("2");
     expect(screen.getByRole("button", { name: "Reset to default" })).toBeEnabled();
   });

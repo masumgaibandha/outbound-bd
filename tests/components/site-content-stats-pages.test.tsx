@@ -24,11 +24,13 @@ vi.mock("next/navigation", async (importOriginal) => ({
   useSearchParams: () => new URLSearchParams(),
 }));
 
-const EDITED = {
-  yearsOfExperience: "12+",
-  upworkJobs: "301",
+const EDITED: FounderStatsContent = {
+  ...FOUNDER_STATS_DEFAULT,
+  upworkJobs: 301,
   upworkHours: "23,500+",
   upworkJobSuccess: "97%",
+  // 13 whole years at the frozen test date (2026-12-07).
+  experienceStart: "2013-11",
 };
 
 const getSiteContentMock = vi.hoisted(() => vi.fn());
@@ -41,6 +43,7 @@ import AgenciesLandingPage from "@/app/agencies/page";
 import ColdEmailLandingPage from "@/app/cold-email/page";
 import { TrustMetrics } from "@/components/masterclass/TrustMetrics";
 import { masterclassCredibilityLine, trustMetrics } from "@/data/masterclass-content";
+import { FOUNDER_STATS_DEFAULT, type FounderStatsContent } from "@/lib/site-content/founder-stats";
 import { SITE_CONTENT_REGISTRY, type SiteContentKey } from "@/lib/site-content/registry";
 
 class NoopIntersectionObserver {
@@ -58,9 +61,12 @@ beforeEach(() => {
     key === "founder-stats" ? EDITED : SITE_CONTENT_REGISTRY[key].defaults,
   );
   vi.stubGlobal("IntersectionObserver", NoopIntersectionObserver);
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-12-07T00:00:00Z"));
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllGlobals();
 });
 
@@ -68,8 +74,8 @@ describe("pages read the founder stats from the content store", () => {
   it("home: hero trust line, metrics strip and Job Success badge", async () => {
     render(await HomePage());
     expect(getSiteContentMock).toHaveBeenCalledWith("founder-stats");
-    expect(screen.getByText("Top Rated on Upwork · 97% Job Success · 301 jobs · 12+ years in cold outreach")).toBeInTheDocument();
-    expect(screen.getByText("301")).toBeInTheDocument();
+    expect(screen.getByText("Top Rated on Upwork · 97% Job Success · 301 jobs · 13+ years in cold outreach")).toBeInTheDocument();
+    expect(screen.getByText("470+")).toBeInTheDocument();
     expect(screen.getByText("23,500+")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /97% Job Success/ })).toBeInTheDocument();
     expect(screen.queryByText(/100% Job Success|276 jobs/)).not.toBeInTheDocument();
@@ -85,8 +91,8 @@ describe("pages read the founder stats from the content store", () => {
     expect(screen.getByRole("link", { name: /^97% Job Success/ })).toBeInTheDocument();
     expect(screen.getByText(/I am Top Rated on Upwork \(97% Job Success\) and Fiverr/)).toBeInTheDocument();
     expect(screen.getByText("Top Rated profile with 97% Job Success, job history and client reviews.")).toBeInTheDocument();
-    expect(screen.getByText("301")).toBeInTheDocument();
-    expect(screen.getByText("12+")).toBeInTheDocument();
+    expect(screen.getByText("470+")).toBeInTheDocument();
+    expect(screen.getByText("13+")).toBeInTheDocument();
 
     const metadata = await founderMetadata();
     expect(metadata.description).toContain("Top Rated on Upwork (97% Job Success) and Fiverr");
@@ -98,7 +104,7 @@ describe("pages read the founder stats from the content store", () => {
     ["/cold-email", ColdEmailLandingPage],
   ])("%s: hero trust line", async (_path, Page) => {
     render(await Page());
-    expect(screen.getByText("Top Rated on Upwork · 97% Job Success · 301 jobs · 23,500+ hours · 12+ years")).toBeInTheDocument();
+    expect(screen.getByText("Top Rated on Upwork · 97% Job Success · 301 jobs · 23,500+ hours · 13+ years")).toBeInTheDocument();
   });
 
   it("masterclass: credibility line and trust metrics in Bengali digits", () => {

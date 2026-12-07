@@ -6,7 +6,7 @@ import { AgencyBookACallButton } from "@/components/agencies/agency-book-a-call-
 import { AgencyScrollToFormLink } from "@/components/agencies/agency-scroll-to-form-link";
 import { Container } from "@/components/public/container";
 import { CheckIcon } from "@/components/public/icons";
-import { type FounderStatsContent, upworkJobSuccessLabel } from "@/lib/site-content/founder-stats";
+import { type FounderStatsContent, upworkJobSuccessLabel, yearsOfExperienceLabel } from "@/lib/site-content/founder-stats";
 
 export interface AgencyHeroCopy {
   eyebrow: string;
@@ -49,7 +49,7 @@ export function AgencyHeroSection({
 }) {
   const jobs = stats.upworkJobs;
   const hours = stats.upworkHours;
-  const years = stats.yearsOfExperience;
+  const years = yearsOfExperienceLabel(stats);
 
   return (
     <section id={HERO_ID} className="relative">

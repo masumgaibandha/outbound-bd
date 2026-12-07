@@ -47,7 +47,7 @@ describe("getSiteContent", () => {
   });
 
   it("returns the saved block when it is valid", async () => {
-    const saved = { ...FOUNDER_STATS_DEFAULT, upworkJobs: "300", upworkJobSuccess: "99%" };
+    const saved = { ...FOUNDER_STATS_DEFAULT, upworkJobs: 300, upworkJobSuccess: "99%" };
     await SiteContent.create({ key: KEY, data: saved, version: 1 });
     expect(await getSiteContent(KEY)).toEqual(saved);
   });
@@ -73,7 +73,7 @@ describe("getSiteContent", () => {
   });
 
   it("returns the TS default without touching the database when MONGODB_URI is unset", async () => {
-    await SiteContent.create({ key: KEY, data: { ...FOUNDER_STATS_DEFAULT, upworkJobs: "300" }, version: 1 });
+    await SiteContent.create({ key: KEY, data: { ...FOUNDER_STATS_DEFAULT, upworkJobs: 300 }, version: 1 });
     vi.stubEnv("MONGODB_URI", "");
     expect(await getSiteContent(KEY)).toEqual(FOUNDER_STATS_DEFAULT);
     expect(unstableCacheMock).not.toHaveBeenCalled();

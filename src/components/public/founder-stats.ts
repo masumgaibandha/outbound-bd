@@ -1,43 +1,54 @@
+import { FIVERR_PROFILE_URL, UPWORK_PROFILE_URL } from "@/components/public/site-config";
+
 /**
  * Single source of truth for every founder/credibility statistic shown
- * anywhere on the site (homepage credibility strip, founder page). Update
- * the numbers here once and every surface stays consistent — never restate
- * a figure inline in a component.
+ * anywhere on the site (hero trust lines, stats strips, founder pages,
+ * /track-record, the masterclass page). Update the numbers here once and
+ * every surface stays consistent: never restate a figure inline in a
+ * component.
  *
  * These are the TS defaults of the `founder-stats` content block. Staff can
  * override the values from /admin/content/founder-stats (stored in
  * MongoDB); pages read the live values with
  * `getSiteContent("founder-stats")` and fall back to these. See
- * src/lib/site-content/.
+ * src/lib/site-content/founder-stats.ts, which also derives the two
+ * figures that are never stored:
+ * - years of experience, calculated from `experienceStart`;
+ * - the combined project total (Upwork jobs + Fiverr orders + direct
+ *   projects, rounded down to the nearest 10, shown with "+").
  *
- * VERIFIED 2026-09-01 against the founder's public Upwork profile; jobs count
- * updated to 276 on 2026-11-30
- * (https://www.upwork.com/freelancers/~01a5eccfaf40a8a065?viewMode=1):
- * Top Rated badge, 276 total jobs, 22,000+ total hours. "276 Total jobs" is
- * Upwork's own field label — kept as "Upwork jobs" here, not reworded to
- * "completed projects".
+ * Figures supplied by the founder on 2026-12-07:
+ * - Upwork (https://www.upwork.com/freelancers/~01a5eccfaf40a8a065?viewMode=1):
+ *   Top Rated, 245 jobs, 22,000+ hours, 100% Job Success.
+ * - Fiverr (https://www.fiverr.com/expertlead): Level 2 Seller, 128
+ *   completed orders, 4.9 rating from 66 reviews. Fiverr is never called
+ *   "Top Rated".
+ * - 50+ direct-client projects outside both marketplaces.
+ * - Outreach work since October 2014.
  *
  * Deliberately NOT shown:
  * - Earnings: Upwork does not publicly expose a total-earnings figure on
  *   the profile, so one can't be verified. Do not add a number, and do not
- *   show placeholder/"awaiting confirmation" text to visitors — just omit
+ *   show placeholder/"awaiting confirmation" text to visitors; just omit
  *   the stat entirely until the founder supplies a real, confirmed figure.
- *
- * Job Success Score: excluded while it was 91%; added on 2026-12-06 at the
- * founder's explicit request once the profile reached 100%. It lives in
- * `founderUpwork` below, not in `founderStats`, so the stats strips keep
- * their existing figures; it is shown next to every "Top Rated on Upwork".
+ *   (The masterclass page's "$100K+" is a separate, founder-approved
+ *   claim backed by its own profile screenshot.)
  */
-export const founderStats = [
-  { value: "10+", label: "Years of outreach experience" },
-  { value: "276", label: "Upwork jobs" },
-  { value: "22,000+", label: "Upwork hours" },
-] as const;
-
-/** Upwork profile facts shown beside the Top Rated badge, not in the stats strips. */
-export const founderUpwork = {
-  jobSuccess: "100%",
+export const FOUNDER_STATS_DEFAULTS = {
+  upworkJobs: 245,
+  upworkHours: "22,000+",
+  upworkJobSuccess: "100%",
+  upworkTopRated: true,
+  fiverrCompletedOrders: 128,
+  fiverrLevel: "Level 2 Seller",
+  fiverrRating: "4.9",
+  fiverrReviews: 66,
+  directProjects: 50,
+  /** Year and month outreach work started (YYYY-MM). Years of experience is calculated from it. */
+  experienceStart: "2014-10",
+  upworkProfileUrl: UPWORK_PROFILE_URL,
+  fiverrProfileUrl: FIVERR_PROFILE_URL,
 } as const;
 
 export const founderStatsQualifier =
-  "Figures are from the founder's individual Upwork track record, verified against the live profile.";
+  "Figures are from the founder's own Upwork and Fiverr profiles and direct client work.";

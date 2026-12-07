@@ -53,7 +53,7 @@ describe("getSiteContent when the database is down", () => {
   it("waits longer during next build, where no visitor is waiting", async () => {
     vi.useFakeTimers();
     vi.stubEnv("NEXT_PHASE", "phase-production-build");
-    const saved = { ...FOUNDER_STATS_DEFAULT, upworkJobs: "300" };
+    const saved = { ...FOUNDER_STATS_DEFAULT, upworkJobs: 300 };
     readMock.mockReturnValue(
       new Promise((resolve) => setTimeout(() => resolve(saved), SITE_CONTENT_READ_TIMEOUT_MS + 1_000)),
     );
@@ -74,7 +74,7 @@ describe("getSiteContent when the database is down", () => {
 
   it("returns the saved block when the read answers just before the timeout", async () => {
     vi.useFakeTimers();
-    const saved = { ...FOUNDER_STATS_DEFAULT, upworkJobs: "300" };
+    const saved = { ...FOUNDER_STATS_DEFAULT, upworkJobs: 300 };
     readMock.mockReturnValue(
       new Promise((resolve) => setTimeout(() => resolve(saved), SITE_CONTENT_READ_TIMEOUT_MS - 1)),
     );
