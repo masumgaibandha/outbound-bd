@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-
 import { PostEditor } from "@/components/admin/blog/post-editor";
+import { AdminPage, PageHeader } from "@/components/admin/ui/page";
 import { utcInstantToDhakaDateOnly } from "@/lib/agency-admin/timezone";
 import { listCategories } from "@/lib/blog/posts-repository";
 
@@ -16,11 +15,8 @@ export default async function NewBlogPostPage() {
   const categories = await listCategories();
 
   return (
-    <main className="mx-auto max-w-7xl px-4 py-6">
-      <Link href="/admin/blog" className="text-sm text-gray-600 hover:text-blue-600">
-        &larr; All posts
-      </Link>
-      <h1 className="mt-2 text-xl font-semibold">New post</h1>
+    <AdminPage width="wide">
+      <PageHeader title="New post" back={{ href: "/admin/blog", label: "All posts" }} />
       <PostEditor
         postId={null}
         categories={categories}
@@ -38,6 +34,6 @@ export default async function NewBlogPostPage() {
           ogImageUrl: "",
         }}
       />
-    </main>
+    </AdminPage>
   );
 }

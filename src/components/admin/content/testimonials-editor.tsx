@@ -27,7 +27,7 @@ interface TestimonialsEditorProps {
 }
 
 const smallButtonClass =
-  "rounded-md border border-gray-300 bg-white px-2 py-0.5 text-xs font-medium text-gray-700 hover:bg-gray-100 disabled:opacity-40";
+  "inline-flex h-7 items-center justify-center rounded-lg border border-hairline bg-surface px-2 text-xs font-medium text-ink transition-colors hover:bg-canvas-alt disabled:opacity-40";
 
 /**
  * Editor for the testimonials block: edit each review's quote, context
@@ -87,12 +87,12 @@ export function TestimonialsEditor({ initialValues, initialVersion, initiallyEdi
 
       <div className="mt-6 grid gap-8 lg:grid-cols-[1fr_18rem]">
         <form id="testimonials-form" onSubmit={submit} noValidate>
-          <p className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+          <p className="rounded-lg border border-accent-ink/15 bg-accent px-4 py-3 text-sm text-accent-ink">
             Quotes must be verbatim: copy them word for word from the Upwork or Fiverr review, typos included. Never
             reword, shorten or combine reviews. Tick &ldquo;Verified 5★&rdquo; only when the review screenshot shows
             five stars.
           </p>
-          <p className="mt-3 text-xs text-gray-500">
+          <p className="mt-3 text-xs text-ink-muted">
             {visibleCount} of {items.length} shown on the site, in this order.
           </p>
 
@@ -107,18 +107,18 @@ export function TestimonialsEditor({ initialValues, initialVersion, initiallyEdi
                 <li
                   key={item.id}
                   aria-label={`Testimonial ${index + 1}`}
-                  className={`rounded-lg border bg-white p-4 ${item.hidden ? "border-dashed border-gray-300 opacity-70" : "border-gray-200"}`}
+                  className={`rounded-lg border bg-surface p-4 ${item.hidden ? "border-dashed border-ink-muted/30 opacity-70" : "border-hairline"}`}
                 >
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-sm font-semibold text-gray-900">{index + 1}.</span>
-                    <code className="text-xs text-gray-500">{item.id}</code>
+                    <span className="font-sans text-sm font-semibold text-ink">{index + 1}.</span>
+                    <code className="text-xs text-ink-muted">{item.id}</code>
                     {featured.map((place) => (
-                      <span key={place} className="rounded-full bg-blue-50 px-2 py-0.5 text-xs font-medium text-blue-800">
+                      <span key={place} className="rounded-full bg-action/10 px-2 py-0.5 text-xs font-medium text-action-hover">
                         Featured: {place}
                       </span>
                     ))}
                     {item.hidden ? (
-                      <span className="rounded-full bg-gray-200 px-2 py-0.5 text-xs font-medium text-gray-700">Hidden</span>
+                      <span className="rounded-full bg-canvas-alt px-2 py-0.5 text-xs font-medium text-ink-muted">Hidden</span>
                     ) : null}
                     <span className="ml-auto flex gap-1">
                       <button
@@ -143,7 +143,7 @@ export function TestimonialsEditor({ initialValues, initialVersion, initiallyEdi
                   </div>
 
                   <div className="mt-3 flex flex-col gap-1">
-                    <label htmlFor={`${prefix}.quote`} className="text-xs font-medium text-gray-600">
+                    <label htmlFor={`${prefix}.quote`} className="text-xs font-semibold text-ink-muted">
                       Quote
                     </label>
                     <textarea
@@ -153,14 +153,14 @@ export function TestimonialsEditor({ initialValues, initialVersion, initiallyEdi
                       value={item.quote}
                       onChange={(event) => update(index, { quote: event.target.value })}
                       aria-invalid={quoteError ? true : undefined}
-                      className={`${contentInputClass} ${quoteError ? "border-red-400" : ""}`}
+                      className={`${contentInputClass} ${quoteError ? "border-error" : ""}`}
                     />
-                    {quoteError ? <span className="text-xs text-red-700">{quoteError}</span> : null}
+                    {quoteError ? <span className="text-xs text-error">{quoteError}</span> : null}
                   </div>
 
                   <div className="mt-3 grid gap-3 sm:grid-cols-[1fr_10rem]">
                     <div className="flex flex-col gap-1">
-                      <label htmlFor={`${prefix}.context`} className="text-xs font-medium text-gray-600">
+                      <label htmlFor={`${prefix}.context`} className="text-xs font-semibold text-ink-muted">
                         Context (project or job title)
                       </label>
                       <input
@@ -169,12 +169,12 @@ export function TestimonialsEditor({ initialValues, initialVersion, initiallyEdi
                         value={item.context}
                         onChange={(event) => update(index, { context: event.target.value })}
                         aria-invalid={contextError ? true : undefined}
-                        className={`${contentInputClass} ${contextError ? "border-red-400" : ""}`}
+                        className={`${contentInputClass} ${contextError ? "border-error" : ""}`}
                       />
-                      {contextError ? <span className="text-xs text-red-700">{contextError}</span> : null}
+                      {contextError ? <span className="text-xs text-error">{contextError}</span> : null}
                     </div>
                     <div className="flex flex-col gap-1">
-                      <label htmlFor={`${prefix}.source`} className="text-xs font-medium text-gray-600">
+                      <label htmlFor={`${prefix}.source`} className="text-xs font-semibold text-ink-muted">
                         Source
                       </label>
                       <select
@@ -191,11 +191,11 @@ export function TestimonialsEditor({ initialValues, initialVersion, initiallyEdi
                           </option>
                         ))}
                       </select>
-                      {sourceError ? <span className="text-xs text-red-700">{sourceError}</span> : null}
+                      {sourceError ? <span className="text-xs text-error">{sourceError}</span> : null}
                     </div>
                   </div>
 
-                  <div className="mt-3 flex flex-wrap gap-x-6 gap-y-2 text-sm text-gray-700">
+                  <div className="mt-3 flex flex-wrap gap-x-6 gap-y-2 text-sm text-ink-muted">
                     <label className="inline-flex items-center gap-2">
                       <input
                         type="checkbox"
@@ -221,7 +221,7 @@ export function TestimonialsEditor({ initialValues, initialVersion, initiallyEdi
 
         <aside className="space-y-4">
           <ShownOnPaths paths={paths} />
-          <p className="text-xs text-gray-500">
+          <p className="text-xs text-ink-muted">
             Featured testimonials are picked in code. Hiding one removes it from those sections too, which then show
             one fewer card.
           </p>

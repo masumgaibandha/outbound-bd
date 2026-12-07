@@ -3,18 +3,20 @@
 import { useState, useTransition } from "react";
 
 import { resetSiteContentAction, type SiteContentActionResult } from "@/app/admin/content/actions";
+import { adminButtonClass } from "@/components/admin/ui/button";
+import { FormMessage, textareaClass } from "@/components/admin/ui/form";
 import type { SiteContentKey } from "@/lib/site-content/registry";
 
 /*
  * Shared by every `/admin/content/<key>` editor: the state (values, the
  * version the next write must name, the last result) and the sticky bar
- * with Save, Reset to default and the status message, styled like the
- * blog post editor's bar. Every field an editor renders is controlled from
+ * with Save, Reset to default and the status message (the blog post
+ * editor uses the same bar). Every field an editor renders is controlled from
  * `values`, so a rejected save keeps what was typed.
  */
 
-export const contentInputClass =
-  "w-full rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm text-gray-900 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500";
+/** The admin kit's control style without a fixed height, so it suits inputs, selects and textareas alike. */
+export const contentInputClass = textareaClass;
 
 export function useContentEditor<T>({
   contentKey,
@@ -81,30 +83,21 @@ export function ContentEditorBar({
   onReset: () => void;
 }) {
   return (
-    <div className="sticky top-0 z-10 -mx-4 mt-4 flex flex-wrap items-center gap-3 border-b border-gray-200 bg-gray-50/95 px-4 py-3 backdrop-blur">
-      <button
-        type="submit"
-        form={formId}
-        disabled={isPending}
-        className="rounded-md bg-blue-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-60"
-      >
-        {isPending ? "Saving..." : "Save"}
+    <div className="sticky top-16 z-10 mb-5 flex flex-wrap items-center gap-3 rounded-xl border border-hairline bg-surface/95 px-4 py-3 shadow-[0_4px_16px_rgba(26,24,21,0.06)] backdrop-blur lg:top-4">
+      <button type="submit" form={formId} disabled={isPending} className={adminButtonClass()}>
+        {isPending ? "Saving…" : "Save"}
       </button>
       <button
         type="button"
         onClick={onReset}
         disabled={isPending || !edited}
         title={edited ? undefined : "Already showing the defaults"}
-        className="rounded-md border border-red-300 px-3 py-1.5 text-sm font-medium text-red-700 hover:bg-red-50 disabled:opacity-50"
+        className={adminButtonClass({ variant: "danger" })}
       >
         Reset to default
       </button>
-      {result ? (
-        <span role="status" className={`text-sm ${result.ok ? "text-green-700" : "text-red-700"}`}>
-          {result.message}
-        </span>
-      ) : null}
-      <span className="ml-auto text-xs text-gray-500">{edited ? `Saved version ${version}` : "Showing defaults"}</span>
+      {result ? <FormMessage ok={result.ok} message={result.message} /> : null}
+      <span className="ml-auto text-xs text-ink-muted">{edited ? `Saved version ${version}` : "Showing defaults"}</span>
     </div>
   );
 }
@@ -112,18 +105,18 @@ export function ContentEditorBar({
 /** "Shown on" box: the public pages a save refreshes, each opening in a new tab. */
 export function ShownOnPaths({ paths }: { paths: readonly string[] }) {
   return (
-    <div className="rounded-lg border border-gray-200 bg-white p-4 text-sm">
-      <h2 className="text-xs font-semibold tracking-wide text-gray-500 uppercase">Shown on</h2>
+    <div className="rounded-xl border border-hairline bg-surface px-5 py-4 text-sm shadow-[0_1px_2px_rgba(26,24,21,0.04)]">
+      <h2 className="font-sans text-xs font-semibold tracking-wide text-ink-muted uppercase">Shown on</h2>
       <ul className="mt-2 space-y-1">
         {paths.map((path) => (
           <li key={path}>
-            <a href={path} target="_blank" rel="noopener noreferrer" className="text-blue-700 hover:underline">
+            <a href={path} target="_blank" rel="noopener noreferrer" className="text-action hover:underline">
               {path}
             </a>
           </li>
         ))}
       </ul>
-      <p className="mt-2 text-xs text-gray-500">Saving refreshes each of these pages.</p>
+      <p className="mt-2 text-xs text-ink-muted">Saving refreshes each of these pages.</p>
     </div>
   );
 }

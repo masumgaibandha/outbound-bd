@@ -85,9 +85,9 @@ describe("AdminClientDetailPage", () => {
     const element = await AdminClientDetailPage({ params: Promise.resolve({ id: String(client._id) }) });
     render(element);
 
-    // Appears twice: once as the running "collected to date" total, once as
-    // the payment row's own amount.
-    expect(screen.getAllByText("$499.00")).toHaveLength(2);
+    // Appears three times: the client's monthly amount, the running
+    // "collected to date" total, and the payment row's own amount.
+    expect(screen.getAllByText("$499.00")).toHaveLength(3);
     expect(screen.getByText(/Collected to date/)).toBeInTheDocument();
   });
 

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { ContentPageHeader } from "@/components/admin/content/content-page-header";
+import { AdminPage } from "@/components/admin/ui/page";
 import { TestimonialsEditor } from "@/components/admin/content/testimonials-editor";
 import { AGENCY_FEATURED_TESTIMONIAL_IDS } from "@/components/agencies/agency-proof-section";
 import { HOME_TESTIMONIALS } from "@/components/public/home-copy";
@@ -29,7 +30,7 @@ export default async function TestimonialsContentPage() {
   const view = await getSiteContentAdminView("testimonials");
 
   return (
-    <main className="mx-auto max-w-6xl px-4 py-6">
+    <AdminPage>
       <ContentPageHeader view={view} />
       <TestimonialsEditor
         initialValues={view.values}
@@ -38,6 +39,6 @@ export default async function TestimonialsContentPage() {
         paths={SITE_CONTENT_REGISTRY.testimonials.paths}
         featuredOn={featuredOn()}
       />
-    </main>
+    </AdminPage>
   );
 }

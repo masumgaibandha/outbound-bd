@@ -3,6 +3,8 @@
 import { useActionState, useRef } from "react";
 
 import { addClientNoteAction } from "@/app/admin/clients/actions";
+import { adminButtonClass } from "@/components/admin/ui/button";
+import { FormMessage, textareaClass } from "@/components/admin/ui/form";
 
 const initialState = { ok: true, message: "" };
 
@@ -24,20 +26,15 @@ export function ClientNoteForm({ id }: { id: string }) {
         required
         maxLength={2000}
         rows={3}
-        placeholder="Add a private note..."
-        className="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900"
+        aria-label="Private note"
+        placeholder="Add a private note: what was agreed, what to remember next time…"
+        className={textareaClass}
       />
-      <div className="flex items-center gap-3">
-        <button
-          type="submit"
-          disabled={isPending}
-          className="rounded-md bg-blue-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-60"
-        >
-          {isPending ? "Adding..." : "Add note"}
+      <div className="flex flex-wrap items-center justify-end gap-3">
+        <FormMessage ok={state.ok} message={state.message} />
+        <button type="submit" disabled={isPending} className={adminButtonClass({ size: "sm" })}>
+          {isPending ? "Adding…" : "Add note"}
         </button>
-        {state.message ? (
-          <span className={`text-sm ${state.ok ? "text-green-700" : "text-red-700"}`}>{state.message}</span>
-        ) : null}
       </div>
     </form>
   );

@@ -63,7 +63,8 @@ outside that group:
 - `src/app/api/masterclass` — registration and payment-evidence submission
   routes
 - `src/app/admin` — the agency admin (Round 4A: leads; Round 4B: clients,
-  payments, revenue): dashboard, `leads`, `clients` (+ `clients/new` for a
+  payments, revenue; CRM Phase 1: `leads/board`, `leads/new`,
+  `leads/import`, see CRM below): dashboard, `leads`, `clients` (+ `clients/new` for a
   standalone "Add client" not linked to a lead), `payments`, each with a
   list/detail/CSV-export shape (see the note at the end of this section)
 - `src/app/admin/content` — the site content editors: an index plus one
@@ -180,6 +181,63 @@ typos), with a `window.confirm()` step before delete; the underlying Server
 Action still independently re-verifies auth/origin regardless of that
 client-side confirmation. Bulk email/automation is out of scope until
 Round 4C.
+
+**CRM (Phase 1).** The `Inquiry` collection is the lead list for every
+channel, not only the website forms. Same Basic Auth, same rules: no lead,
+client or team member ever logs in (team logins were considered and dropped
+for good; "Team" will only ever be a public section on `/about`).
+
+- **Stages:** New, Contacted, Replied, Call booked, Proposal sent, Won,
+  Lost (`STATUS_VALUES` / `CLOSED_STATUSES` in `labels.ts`). Won and Lost
+  are closed.
+- **Fields:** `channel` (website-form, cold-email, linkedin, upwork,
+  fiverr, referral, other; `MANUAL_CHANNEL_VALUES` are the ones staff can
+  pick), `source` (which form, or `manual` / `import`), `domain` (from the
+  website, else a non-free email domain — `lead-domain.ts`), and
+  `nextFollowUpAt`.
+- **Timeline:** every change is a `LeadActivity` document (`status`,
+  `note`, `follow-up`, `updated`, `form-resubmitted`, `converted`;
+  `actor` is the Basic Auth user, or `website` / `migration`). The old `statusHistory`/`notes` arrays on `Inquiry` are
+  legacy, kept only so migration 0003 can copy them; new code never writes
+  them.
+- **Pages:** `/admin/leads` (table, "More filters" disclosure),
+  `/admin/leads/board` (@dnd-kit board with a "Move to…" menu and
+  keyboard drag, one column per arrow press), `/admin/leads/new`,
+  `/admin/leads/[id]` (stage, follow-up, details editor, timeline, convert
+  Won to client), `/admin/leads/import`. The dashboard shows today's
+  follow-ups.
+- **Form intake:** every public form goes through `recordFormLead()`
+  (`src/lib/lead-intake.ts`). If an open (not Won/Lost) lead has the same
+  email, the submission merges into it as a form-resubmitted activity: it
+  fills only empty fields and never overwrites. A closed lead gets a new
+  lead. The rate limit counts merges too.
+- **CSV import:** parsed in the browser (`csv-parse.ts`, no dependency),
+  mapped columns only are sent. Dry run first (`previewLeadImport`, writes
+  nothing), then commit as one `LeadImportBatch`. Duplicates by email are
+  skipped or fill empty fields; same company domain can be skipped. Undo
+  removes the batch's leads except any worked on since (other activity or
+  a client). Limits: 2,000 rows, 1 MB (the server action body limit is
+  about 1 MB).
+- **Migration 0003** (`scripts/migrations/0003-crm-leads.ts`) backfills
+  `channel`/`domain` and copies the legacy arrays into `leadactivities`.
+  It is idempotent: dry run by default, `--apply` to write. Before any
+  production migration, back up with
+  `scripts/backup-collections.ts inquiries clients` (writes to
+  `~/outbound-bd-backups/<timestamp>/`, outside the repo).
+
+**Admin UI kit (`src/components/admin/ui`).** Every `/admin` page is built
+from these, on brand tokens only (no Tailwind gray/blue palette):
+`AdminPage` (widths narrow/default/wide), `PageHeader` (title, back link,
+meta, actions), `Card`/`CardHeader`/`CardBody`, `DetailList`/`DetailItem`,
+`DataTable` (cards on mobile, table from `md`), `FilterBar` (GET form, with
+an optional "More filters" disclosure), `Pagination`, `EmptyState`,
+`StatCard`, `Badge`, `adminButtonClass()`, and in `form.tsx`
+`Field`/`inputClass`/`selectClass`/`textareaClass`/`FormMessage`. The shell
+(`src/app/admin/layout.tsx`) is a dark sidebar on desktop and a top bar
+with a drawer on mobile (`admin-mobile-bar.tsx`); sticky bars inside a page
+sit at `top-16 lg:top-4` to clear it. A client form whose selects use
+`defaultValue` is keyed on its values, because React resets an uncontrolled
+form after its action.
 
 **Money.** Every amount anywhere under `/admin` is stored and handled as an
 integer number of cents — never a float. `src/lib/agency-admin/money.ts` is

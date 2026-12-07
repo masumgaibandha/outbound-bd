@@ -43,7 +43,7 @@ describe("AdminPaymentsPage", () => {
     await connectToDatabase();
     const element = await AdminPaymentsPage({ searchParams: Promise.resolve({}) });
     render(element);
-    expect(screen.getByText("No payments match these filters.")).toBeInTheDocument();
+    expect(screen.getByText("No payments yet.")).toBeInTheDocument();
   });
 
   it("lists payments with the client company, amount, method, and type", async () => {

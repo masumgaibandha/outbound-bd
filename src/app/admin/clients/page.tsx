@@ -1,9 +1,17 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import type { ReactNode } from "react";
 
+import { ClientStatusBadge } from "@/components/admin/clients/client-status-badge";
+import { adminButtonClass } from "@/components/admin/ui/button";
+import { DataTable, type DataTableColumn } from "@/components/admin/ui/data-table";
+import { EmptyState } from "@/components/admin/ui/empty-state";
+import { FilterBar } from "@/components/admin/ui/filter-bar";
+import { Field, inputClass, selectClass } from "@/components/admin/ui/form";
+import { ClientsIcon, DownloadIcon, PlusIcon } from "@/components/admin/ui/icons";
+import { AdminPage, Card, PageHeader } from "@/components/admin/ui/page";
+import { Pagination } from "@/components/admin/ui/pagination";
 import { CLIENT_PLAN_LABELS, CLIENT_STATUS_LABELS } from "@/lib/agency-admin/clients-labels";
-import { listClientsPage } from "@/lib/agency-admin/clients-repository";
+import { listClientsPage, type ClientListRow } from "@/lib/agency-admin/clients-repository";
 import {
   CLIENTS_PAGE_SIZE,
   CLIENT_PLAN_VALUES,
@@ -27,6 +35,47 @@ interface AdminClientsPageProps {
   searchParams: Promise<RawSearchParams>;
 }
 
+const COLUMNS: DataTableColumn<ClientListRow>[] = [
+  {
+    key: "company",
+    header: "Company",
+    primary: true,
+    cell: (client) => (
+      <div className="min-w-0">
+        <Link href={`/admin/clients/${client.id}`} className="font-semibold text-ink hover:text-action">
+          {client.company}
+        </Link>
+        <p className="truncate text-xs text-ink-muted">{client.name}</p>
+      </div>
+    ),
+  },
+  { key: "plan", header: "Plan", cell: (client) => <span className="text-ink-muted">{CLIENT_PLAN_LABELS[client.plan]}</span> },
+  {
+    key: "monthly",
+    header: "Monthly",
+    className: "md:text-right",
+    cell: (client) => <span className="font-medium text-ink tabular-nums">{formatCents(client.monthlyAmountCents)}</span>,
+  },
+  { key: "status", header: "Status", cell: (client) => <ClientStatusBadge status={client.status} /> },
+  {
+    key: "start",
+    header: "Start date",
+    hideOnMobile: true,
+    cell: (client) => <span className="whitespace-nowrap text-ink-muted">{utcInstantToDhakaDateOnly(client.startDate)}</span>,
+  },
+  {
+    key: "next",
+    header: "Next billing",
+    cell: (client) => <span className="whitespace-nowrap text-ink-muted">{client.nextBillingDate ?? "N/A"}</span>,
+  },
+  {
+    key: "collected",
+    header: "Collected to date",
+    className: "md:text-right",
+    cell: (client) => <span className="text-ink tabular-nums">{formatCents(client.amountCollectedToDateCents)}</span>,
+  },
+];
+
 export default async function AdminClientsPage({ searchParams }: AdminClientsPageProps) {
   const resolvedSearchParams = await searchParams;
   const filters = parseClientFilters(resolvedSearchParams);
@@ -34,39 +83,42 @@ export default async function AdminClientsPage({ searchParams }: AdminClientsPag
 
   const { clients, totalCount } = await listClientsPage(filters, page, CLIENTS_PAGE_SIZE);
   const totalPages = Math.max(1, Math.ceil(totalCount / CLIENTS_PAGE_SIZE));
+  const hasFilters = Object.keys(filters).length > 0;
 
   const csvHref = `/admin/clients/export?${clientsQueryString(filters)}`;
 
   return (
-    <main className="mx-auto max-w-6xl px-4 py-8">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-xl font-semibold">Clients</h1>
-        <div className="flex items-center gap-2">
-          <Link
-            href="/admin/clients/new"
-            className="rounded-md bg-blue-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-blue-700"
-          >
-            Add client
-          </Link>
-          <a
-            href={csvHref}
-            className="rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50"
-          >
-            Download CSV
-          </a>
-        </div>
-      </div>
+    <AdminPage width="wide">
+      <PageHeader
+        title="Clients"
+        description="Paying clients, their plan and billing. A client is a business record, never a login."
+        actions={
+          <>
+            <a href={csvHref} className={adminButtonClass({ variant: "secondary" })}>
+              <DownloadIcon className="size-4" />
+              Download CSV
+            </a>
+            <Link href="/admin/clients/new" className={adminButtonClass()}>
+              <PlusIcon className="size-4" />
+              Add client
+            </Link>
+          </>
+        }
+      />
 
-      <form
-        method="GET"
-        className="mt-4 flex flex-wrap items-end gap-3 rounded-lg border border-gray-200 bg-white p-4"
-      >
-        <Field label="Status">
-          <select
-            name="status"
-            defaultValue={filters.status ?? ""}
-            className="rounded-md border border-gray-300 px-2 py-1.5 text-sm"
-          >
+      <FilterBar clearHref="/admin/clients" className="mb-5">
+        <Field label="Search" htmlFor="clients-q" className="sm:col-span-2 lg:w-72">
+          <input
+            id="clients-q"
+            type="search"
+            name="q"
+            defaultValue={filters.q ?? ""}
+            placeholder="Name, company, or email"
+            className={inputClass}
+          />
+        </Field>
+        <Field label="Status" htmlFor="clients-status" className="lg:w-40">
+          <select id="clients-status" name="status" defaultValue={filters.status ?? ""} className={selectClass}>
             <option value="">All</option>
             {CLIENT_STATUS_VALUES.map((status) => (
               <option key={status} value={status}>
@@ -75,12 +127,8 @@ export default async function AdminClientsPage({ searchParams }: AdminClientsPag
             ))}
           </select>
         </Field>
-        <Field label="Plan">
-          <select
-            name="plan"
-            defaultValue={filters.plan ?? ""}
-            className="rounded-md border border-gray-300 px-2 py-1.5 text-sm"
-          >
+        <Field label="Plan" htmlFor="clients-plan" className="lg:w-40">
+          <select id="clients-plan" name="plan" defaultValue={filters.plan ?? ""} className={selectClass}>
             <option value="">All</option>
             {CLIENT_PLAN_VALUES.map((plan) => (
               <option key={plan} value={plan}>
@@ -89,100 +137,36 @@ export default async function AdminClientsPage({ searchParams }: AdminClientsPag
             ))}
           </select>
         </Field>
-        <Field label="Search">
-          <input
-            type="text"
-            name="q"
-            defaultValue={filters.q ?? ""}
-            placeholder="Name, company, or email"
-            className="rounded-md border border-gray-300 px-2 py-1.5 text-sm"
-          />
-        </Field>
-        <button type="submit" className="rounded-md bg-blue-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-blue-700">
-          Filter
-        </button>
-        <Link href="/admin/clients" className="text-sm text-gray-600 hover:text-blue-600">
-          Clear
-        </Link>
-      </form>
+      </FilterBar>
 
-      <p className="mt-4 text-sm text-gray-600">
-        {totalCount} {totalCount === 1 ? "client" : "clients"} found.
-      </p>
-
-      {clients.length === 0 ? (
-        <p className="mt-6 rounded-lg border border-gray-200 bg-white p-6 text-sm text-gray-600">
-          No clients match these filters.
+      <Card>
+        <p className="border-b border-hairline px-5 py-3 text-sm text-ink-muted">
+          <span className="font-semibold text-ink">{totalCount}</span> {totalCount === 1 ? "client" : "clients"} found.
         </p>
-      ) : (
-        <div className="mt-4 overflow-x-auto rounded-lg border border-gray-200 bg-white">
-          <table className="w-full min-w-[900px] text-left text-sm">
-            <thead className="border-b border-gray-200 bg-gray-50 text-xs uppercase tracking-wide text-gray-500">
-              <tr>
-                <th className="px-3 py-2">Company</th>
-                <th className="px-3 py-2">Contact name</th>
-                <th className="px-3 py-2">Plan</th>
-                <th className="px-3 py-2">Monthly amount</th>
-                <th className="px-3 py-2">Status</th>
-                <th className="px-3 py-2">Start date</th>
-                <th className="px-3 py-2">Next billing date</th>
-                <th className="px-3 py-2">Collected to date</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-100">
-              {clients.map((client) => (
-                <tr key={client.id} className="hover:bg-gray-50">
-                  <td className="px-3 py-2">
-                    <Link href={`/admin/clients/${client.id}`} className="font-medium text-blue-700 hover:underline">
-                      {client.company}
-                    </Link>
-                  </td>
-                  <td className="px-3 py-2 text-gray-700">{client.name}</td>
-                  <td className="whitespace-nowrap px-3 py-2 text-gray-700">{CLIENT_PLAN_LABELS[client.plan]}</td>
-                  <td className="whitespace-nowrap px-3 py-2 text-gray-700">{formatCents(client.monthlyAmountCents)}</td>
-                  <td className="whitespace-nowrap px-3 py-2 text-gray-700">{CLIENT_STATUS_LABELS[client.status]}</td>
-                  <td className="whitespace-nowrap px-3 py-2 text-gray-700">{utcInstantToDhakaDateOnly(client.startDate)}</td>
-                  <td className="whitespace-nowrap px-3 py-2 text-gray-700">{client.nextBillingDate ?? "N/A"}</td>
-                  <td className="whitespace-nowrap px-3 py-2 text-gray-700">{formatCents(client.amountCollectedToDateCents)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-
-      <div className="mt-4 flex items-center justify-between text-sm">
-        <span className="text-gray-600">
-          Page {page} of {totalPages}
-        </span>
-        <div className="flex gap-3">
-          {page > 1 ? (
-            <Link
-              href={`/admin/clients?${clientsQueryString(filters, { page: String(page - 1) })}`}
-              className="text-blue-700 hover:underline"
-            >
-              Previous
-            </Link>
-          ) : null}
-          {page < totalPages ? (
-            <Link
-              href={`/admin/clients?${clientsQueryString(filters, { page: String(page + 1) })}`}
-              className="text-blue-700 hover:underline"
-            >
-              Next
-            </Link>
-          ) : null}
-        </div>
-      </div>
-    </main>
-  );
-}
-
-function Field({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="flex flex-col gap-1">
-      <span className="text-xs font-medium text-gray-600">{label}</span>
-      {children}
-    </div>
+        <DataTable
+          columns={COLUMNS}
+          rows={clients}
+          rowKey={(client) => client.id}
+          caption="Clients"
+          minWidthClass="md:min-w-[880px]"
+          empty={
+            <EmptyState
+              icon={<ClientsIcon />}
+              title={hasFilters ? "No clients match these filters." : "No clients yet."}
+              description={
+                hasFilters
+                  ? "Try a different status or plan, or clear the filters."
+                  : "Convert a Won lead from its page, or add a client who didn't come through a lead."
+              }
+            />
+          }
+        />
+        <Pagination
+          page={page}
+          totalPages={totalPages}
+          hrefForPage={(target) => `/admin/clients?${clientsQueryString(filters, { page: String(target) })}`}
+        />
+      </Card>
+    </AdminPage>
   );
 }

@@ -73,7 +73,7 @@ export function FounderStatsEditor({ initialValues, defaults, initialVersion, in
             const error = fieldErrors[field.name];
             return (
               <div key={field.name} className="flex flex-col gap-1">
-                <label htmlFor={field.name} className="text-xs font-medium text-gray-600">
+                <label htmlFor={field.name} className="text-xs font-semibold text-ink-muted">
                   {field.label}
                 </label>
                 <input
@@ -85,9 +85,9 @@ export function FounderStatsEditor({ initialValues, defaults, initialVersion, in
                   onChange={(event) => setField(field.name, event.target.value)}
                   aria-invalid={error ? true : undefined}
                   aria-describedby={`${field.name}-hint`}
-                  className={`${contentInputClass} ${error ? "border-red-400" : ""}`}
+                  className={`${contentInputClass} ${error ? "border-error" : ""}`}
                 />
-                <span id={`${field.name}-hint`} className={`text-xs ${error ? "text-red-700" : "text-gray-500"}`}>
+                <span id={`${field.name}-hint`} className={`text-xs ${error ? "text-error" : "text-ink-muted"}`}>
                   {error ?? `${field.hint}. Default: ${defaults[field.name]}`}
                 </span>
               </div>
@@ -96,13 +96,13 @@ export function FounderStatsEditor({ initialValues, defaults, initialVersion, in
         </form>
 
         <aside className="space-y-4 text-sm">
-          <div className="rounded-lg border border-gray-200 bg-white p-4">
-            <h2 className="text-xs font-semibold tracking-wide text-gray-500 uppercase">Preview</h2>
-            <p className="mt-2 text-gray-800">
+          <div className="rounded-xl border border-hairline bg-surface p-5 shadow-[0_1px_2px_rgba(26,24,21,0.04)]">
+            <h2 className="font-sans text-xs font-semibold tracking-wide text-ink-muted uppercase">Preview</h2>
+            <p className="mt-2 text-ink">
               Top Rated on Upwork · {upworkJobSuccessLabel(values)} · {values.upworkJobs} jobs ·{" "}
               {values.yearsOfExperience} years in cold outreach
             </p>
-            <p className="mt-1 text-xs text-gray-500">Home hero trust line, as typed (not yet saved).</p>
+            <p className="mt-1 text-xs text-ink-muted">Home hero trust line, as typed (not yet saved).</p>
           </div>
           <ShownOnPaths paths={paths} />
         </aside>

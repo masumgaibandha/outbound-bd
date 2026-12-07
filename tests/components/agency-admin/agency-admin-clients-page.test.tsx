@@ -43,7 +43,7 @@ describe("AdminClientsPage", () => {
     const element = await AdminClientsPage({ searchParams: Promise.resolve({}) });
     render(element);
 
-    expect(screen.getByText("No clients match these filters.")).toBeInTheDocument();
+    expect(screen.getByText("No clients yet.")).toBeInTheDocument();
     const addLink = screen.getByText("Add client").closest("a");
     expect(addLink?.getAttribute("href")).toBe("/admin/clients/new");
   });

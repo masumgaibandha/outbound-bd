@@ -200,25 +200,25 @@ function PricingForm({
   return (
     <form id="pricing-form" onSubmit={submit} noValidate className="space-y-10">
       {Object.keys(localErrors).length > 0 ? (
-        <p role="alert" className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
+        <p role="alert" className="rounded-lg border border-error/25 bg-error/5 px-4 py-3 text-sm text-error">
           Fix the highlighted prices, then save again.
         </p>
       ) : null}
 
       <section aria-labelledby="plans-heading">
-        <h2 id="plans-heading" className="text-sm font-semibold text-gray-900">
+        <h2 id="plans-heading" className="font-sans text-sm font-semibold text-ink">
           Managed plans
         </h2>
-        <p className="mt-1 text-xs text-gray-500">
+        <p className="mt-1 text-xs text-ink-muted">
           The three plans, their order and their ids are fixed in code. Prices are in US dollars.
         </p>
-        {plansError ? <p className="mt-2 text-sm text-red-700">{plansError}</p> : null}
+        {plansError ? <p className="mt-2 text-sm text-error">{plansError}</p> : null}
         <div className="mt-3 grid gap-4 lg:grid-cols-3">
           {draft.plans.map((plan, index) => {
             const prefix = `plans.${index}`;
             return (
-              <fieldset key={plan.id} className="rounded-lg border border-gray-200 bg-white p-4">
-                <legend className="px-1 text-xs text-gray-500">
+              <fieldset key={plan.id} className="rounded-xl border border-hairline bg-surface p-5 shadow-[0_1px_2px_rgba(26,24,21,0.04)]">
+                <legend className="px-1 text-xs text-ink-muted">
                   Plan <code>{plan.id}</code>
                 </legend>
                 <div className="space-y-3">
@@ -239,7 +239,7 @@ function PricingForm({
                     error={plan.contactForPrice ? undefined : errorAt(errors, `${prefix}.monthlyPriceCents`)}
                     onChange={(value) => updatePlan(index, { monthlyPrice: value })}
                   >
-                    <label className="mt-1 inline-flex items-center gap-2 text-xs text-gray-700">
+                    <label className="mt-1 inline-flex items-center gap-2 text-xs text-ink-muted">
                       <input
                         type="checkbox"
                         checked={plan.contactForPrice}
@@ -290,15 +290,15 @@ function PricingForm({
       </section>
 
       <section aria-labelledby="offers-heading">
-        <h2 id="offers-heading" className="text-sm font-semibold text-gray-900">
+        <h2 id="offers-heading" className="font-sans text-sm font-semibold text-ink">
           One-time services
         </h2>
         <div className="mt-3 grid gap-4 lg:grid-cols-2">
           {draft.oneTimeOffers.map((offer, index) => {
             const prefix = `oneTimeOffers.${index}`;
             return (
-              <fieldset key={offer.id} className="space-y-3 rounded-lg border border-gray-200 bg-white p-4">
-                <legend className="px-1 text-xs text-gray-500">
+              <fieldset key={offer.id} className="space-y-3 rounded-xl border border-hairline bg-surface p-5 shadow-[0_1px_2px_rgba(26,24,21,0.04)]">
+                <legend className="px-1 text-xs text-ink-muted">
                   Service <code>{offer.id}</code>
                 </legend>
                 <TextField
@@ -317,7 +317,7 @@ function PricingForm({
                   error={errorAt(errors, `${prefix}.priceCents`)}
                   onChange={(value) => updateOffer(index, { price: value })}
                 >
-                  <label className="mt-1 inline-flex items-center gap-2 text-xs text-gray-700">
+                  <label className="mt-1 inline-flex items-center gap-2 text-xs text-ink-muted">
                     <input
                       type="checkbox"
                       checked={offer.priceFrom}
@@ -384,7 +384,7 @@ function TextField({
 }) {
   return (
     <div className="flex flex-col gap-1">
-      <label htmlFor={id} className="text-xs font-medium text-gray-600">
+      <label htmlFor={id} className="text-xs font-semibold text-ink-muted">
         {label}
       </label>
       <input
@@ -395,13 +395,13 @@ function TextField({
         disabled={disabled}
         onChange={(event) => onChange(event.target.value)}
         aria-invalid={error ? true : undefined}
-        className={`${contentInputClass} disabled:bg-gray-100 disabled:text-gray-400 ${error ? "border-red-400" : ""}`}
+        className={`${contentInputClass} ${error ? "border-error" : ""}`}
       />
       {children}
       {error ? (
-        <span className="text-xs text-red-700">{error}</span>
+        <span className="text-xs text-error">{error}</span>
       ) : hint ? (
-        <span className="text-xs text-gray-500">{hint}</span>
+        <span className="text-xs text-ink-muted">{hint}</span>
       ) : null}
     </div>
   );
@@ -426,7 +426,7 @@ function TextAreaField({
 }) {
   return (
     <div className="flex flex-col gap-1">
-      <label htmlFor={id} className="text-xs font-medium text-gray-600">
+      <label htmlFor={id} className="text-xs font-semibold text-ink-muted">
         {label}
       </label>
       <textarea
@@ -435,9 +435,9 @@ function TextAreaField({
         value={value}
         onChange={(event) => onChange(event.target.value)}
         aria-invalid={error ? true : undefined}
-        className={`${contentInputClass} ${error ? "border-red-400" : ""}`}
+        className={`${contentInputClass} ${error ? "border-error" : ""}`}
       />
-      <span className={`text-xs ${error ? "text-red-700" : "text-gray-500"}`}>{error ?? hint}</span>
+      <span className={`text-xs ${error ? "text-error" : "text-ink-muted"}`}>{error ?? hint}</span>
     </div>
   );
 }

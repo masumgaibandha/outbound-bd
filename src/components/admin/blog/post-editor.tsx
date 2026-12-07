@@ -14,6 +14,7 @@ import {
 
 import { createCategoryAction, savePostAction } from "@/app/admin/blog/actions";
 import { DeletePostButton } from "@/components/admin/blog/delete-post-button";
+import { textareaClass } from "@/components/admin/ui/form";
 import { renderMarkdown } from "@/lib/blog/markdown";
 import type { BlogCategoryRecord } from "@/lib/blog/posts-repository";
 import { slugify } from "@/lib/blog/slug";
@@ -51,7 +52,7 @@ interface PostEditorProps {
 
 const initialState = { ok: true, message: "" };
 
-const inputClass = "w-full rounded-md border border-gray-300 bg-white px-2 py-1.5 text-sm";
+const inputClass = textareaClass;
 
 /**
  * Uploads one image through `/admin/blog/upload` and returns its public URL.
@@ -170,12 +171,12 @@ export function PostEditor({ postId, initialValues, categories: initialCategorie
 
   return (
     <div>
-      <div className="sticky top-0 z-10 -mx-4 flex flex-wrap items-center gap-3 border-b border-gray-200 bg-gray-50/95 px-4 py-3 backdrop-blur">
+      <div className="sticky top-16 z-10 flex flex-wrap items-center gap-3 rounded-xl border border-hairline bg-surface/95 px-4 py-3 shadow-[0_4px_16px_rgba(26,24,21,0.06)] backdrop-blur lg:top-4">
         <button
           type="submit"
           form="post-form"
           disabled={isSaving}
-          className="rounded-md bg-blue-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-60"
+          className="inline-flex h-10 items-center justify-center rounded-lg bg-action px-4 text-sm font-medium text-white shadow-sm transition-colors hover:bg-action-hover disabled:opacity-55"
         >
           {isSaving ? "Saving..." : "Save"}
         </button>
@@ -184,22 +185,22 @@ export function PostEditor({ postId, initialValues, categories: initialCategorie
             href={`/admin/blog/${postId}/preview`}
             target="_blank"
             rel="noopener noreferrer"
-            className="rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-100"
+            className="inline-flex h-10 items-center justify-center rounded-lg border border-hairline bg-surface px-4 text-sm font-medium text-ink shadow-sm transition-colors hover:bg-canvas-alt disabled:opacity-55"
           >
             Preview
           </a>
         ) : (
-          <span className="rounded-md border border-gray-200 px-3 py-1.5 text-sm text-gray-400" title="Save the post first">
+          <span className="inline-flex h-10 items-center rounded-lg border border-hairline px-4 text-sm text-ink-muted/60" title="Save the post first">
             Preview
           </span>
         )}
         {postId ? <DeletePostButton postId={postId} /> : null}
         {message ? (
-          <span role="status" className={`text-sm ${messageOk ? "text-green-700" : "text-red-700"}`}>
+          <span role="status" className={`text-sm ${messageOk ? "text-success" : "text-error"}`}>
             {message}
           </span>
         ) : null}
-        {postId ? <span className="ml-auto text-xs text-gray-500">Preview shows the last saved version.</span> : null}
+        {postId ? <span className="ml-auto text-xs text-ink-muted">Preview shows the last saved version.</span> : null}
       </div>
 
       <form id="post-form" onSubmit={submit} className="mt-6 space-y-8">
@@ -278,17 +279,17 @@ export function PostEditor({ postId, initialValues, categories: initialCategorie
                     if (newCategory.trim()) addCategory();
                   }
                 }}
-                className="rounded-md border border-gray-300 bg-white px-2 py-1 text-sm"
+                className="h-8 rounded-lg border border-hairline bg-surface px-2 text-sm text-ink focus:border-action focus:outline-none focus:ring-2 focus:ring-action/20"
               />
               <button
                 type="button"
                 onClick={addCategory}
                 disabled={isAddingCategory || !newCategory.trim()}
-                className="rounded-md border border-gray-300 bg-white px-2 py-1 text-xs font-medium text-gray-700 hover:bg-gray-100 disabled:opacity-60"
+                className="inline-flex h-8 items-center justify-center rounded-lg border border-hairline bg-surface px-3 text-xs font-medium text-ink shadow-sm transition-colors hover:bg-canvas-alt disabled:opacity-55"
               >
                 {isAddingCategory ? "Adding..." : "Add category"}
               </button>
-              {categoryMessage ? <span className="text-xs text-gray-600">{categoryMessage}</span> : null}
+              {categoryMessage ? <span className="text-xs text-ink-muted">{categoryMessage}</span> : null}
             </div>
           </Field>
           <div className="grid grid-cols-2 gap-4">
@@ -318,7 +319,7 @@ export function PostEditor({ postId, initialValues, categories: initialCategorie
           </div>
         </div>
 
-        <fieldset className="rounded-lg border border-gray-200 bg-white p-4">
+        <fieldset className="rounded-xl border border-hairline bg-surface p-5 shadow-[0_1px_2px_rgba(26,24,21,0.04)]">
           <legend className="px-1 text-sm font-semibold">Cover image</legend>
           <input type="hidden" name="coverImageUrl" value={coverImageUrl} />
           <div className="flex flex-wrap items-start gap-4">
@@ -329,10 +330,10 @@ export function PostEditor({ postId, initialValues, categories: initialCategorie
                 width={240}
                 height={135}
                 unoptimized
-                className="h-[135px] w-[240px] rounded-md border border-gray-200 object-cover"
+                className="h-[135px] w-[240px] rounded-lg border border-hairline object-cover"
               />
             ) : (
-              <div className="flex h-[135px] w-[240px] items-center justify-center rounded-md border border-dashed border-gray-300 text-xs text-gray-500">
+              <div className="flex h-[135px] w-[240px] items-center justify-center rounded-lg border border-dashed border-hairline text-xs text-ink-muted">
                 No cover
               </div>
             )}
@@ -347,7 +348,7 @@ export function PostEditor({ postId, initialValues, categories: initialCategorie
                   <button
                     type="button"
                     onClick={() => setCoverImageUrl("")}
-                    className="rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-100"
+                    className="inline-flex h-10 items-center justify-center rounded-lg border border-hairline bg-surface px-4 text-sm font-medium text-ink shadow-sm transition-colors hover:bg-canvas-alt disabled:opacity-55"
                   >
                     Remove
                   </button>
@@ -373,12 +374,12 @@ export function PostEditor({ postId, initialValues, categories: initialCategorie
               Body (Markdown)
             </label>
             <div className="flex items-center gap-2">
-              <span className="text-xs text-gray-500">Use ## for section headings.</span>
+              <span className="text-xs text-ink-muted">Use ## for section headings.</span>
               <button
                 type="button"
                 onClick={() => bodyImageInputRef.current?.click()}
                 disabled={uploading === "body"}
-                className="rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-100 disabled:opacity-60"
+                className="inline-flex h-10 items-center justify-center rounded-lg border border-hairline bg-surface px-4 text-sm font-medium text-ink shadow-sm transition-colors hover:bg-canvas-alt disabled:opacity-55"
               >
                 {uploading === "body" ? "Uploading..." : "Add image"}
               </button>
@@ -394,7 +395,7 @@ export function PostEditor({ postId, initialValues, categories: initialCategorie
               />
             </div>
           </div>
-          {uploadMessage ? <p className="mt-2 text-sm text-red-700">{uploadMessage}</p> : null}
+          {uploadMessage ? <p className="mt-2 text-sm text-error">{uploadMessage}</p> : null}
           <div className="mt-2 grid gap-4 lg:grid-cols-2">
             <textarea
               ref={bodyRef}
@@ -403,20 +404,20 @@ export function PostEditor({ postId, initialValues, categories: initialCategorie
               value={body}
               onChange={(event) => setBody(event.target.value)}
               spellCheck
-              className="min-h-[560px] w-full rounded-md border border-gray-300 bg-white p-3 font-mono text-sm leading-relaxed"
+              className="min-h-[560px] w-full rounded-lg border border-hairline bg-surface p-3 font-mono text-sm leading-relaxed text-ink focus:border-action focus:outline-none focus:ring-2 focus:ring-action/20"
             />
-            <div className="min-h-[560px] overflow-auto rounded-md border border-gray-200 bg-canvas p-5" aria-label="Live preview">
-              <p className="mb-3 text-xs font-medium uppercase tracking-wide text-gray-500">Live preview</p>
+            <div className="min-h-[560px] overflow-auto rounded-lg border border-hairline bg-canvas p-5" aria-label="Live preview">
+              <p className="mb-3 font-sans text-xs font-semibold tracking-wide text-ink-muted uppercase">Live preview</p>
               {body.trim() ? (
                 <div className="blog-prose" dangerouslySetInnerHTML={{ __html: previewHtml }} />
               ) : (
-                <p className="text-sm text-gray-500">Start writing to see the preview.</p>
+                <p className="text-sm text-ink-muted">Start writing to see the preview.</p>
               )}
             </div>
           </div>
         </div>
 
-        <fieldset className="rounded-lg border border-gray-200 bg-white p-4">
+        <fieldset className="rounded-xl border border-hairline bg-surface p-5 shadow-[0_1px_2px_rgba(26,24,21,0.04)]">
           <legend className="px-1 text-sm font-semibold">SEO (optional)</legend>
           <div className="grid gap-4 lg:grid-cols-2">
             <Field
@@ -462,7 +463,7 @@ function UploadButton({ label, busy, onFile }: { label: string; busy: boolean; o
         type="button"
         disabled={busy}
         onClick={() => inputRef.current?.click()}
-        className="shrink-0 rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-100 disabled:opacity-60"
+        className="shrink-0 inline-flex h-10 items-center justify-center rounded-lg border border-hairline bg-surface px-4 text-sm font-medium text-ink shadow-sm transition-colors hover:bg-canvas-alt disabled:opacity-55"
       >
         {busy ? "Uploading..." : label}
       </button>
@@ -495,11 +496,11 @@ function Field({
 }) {
   return (
     <div className={`flex flex-col gap-1 ${className ?? ""}`}>
-      <label htmlFor={htmlFor} className="text-xs font-medium text-gray-600">
+      <label htmlFor={htmlFor} className="text-xs font-semibold text-ink-muted">
         {label}
       </label>
       {children}
-      {hint ? <span className="text-xs text-gray-500">{hint}</span> : null}
+      {hint ? <span className="text-xs text-ink-muted">{hint}</span> : null}
     </div>
   );
 }

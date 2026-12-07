@@ -12,11 +12,11 @@ export function CategoryManager({ categories }: { categories: BlogCategoryRecord
   const [addState, addAction, isAdding] = useActionState(createCategoryAction, initialState);
 
   return (
-    <div className="mt-3 rounded-lg border border-gray-200 bg-white p-4">
+    <div className="px-5 py-4">
       {categories.length === 0 ? (
-        <p className="text-sm text-gray-600">No categories yet.</p>
+        <p className="text-sm text-ink-muted">No categories yet.</p>
       ) : (
-        <ul className="divide-y divide-gray-100">
+        <ul className="divide-y divide-hairline">
           {categories.map((category) => (
             <CategoryRow key={category.slug} category={category} />
           ))}
@@ -32,17 +32,17 @@ export function CategoryManager({ categories }: { categories: BlogCategoryRecord
           required
           maxLength={MAX_CATEGORY_NAME_LENGTH}
           placeholder="New category"
-          className="rounded-md border border-gray-300 px-2 py-1.5 text-sm"
+          className="h-10 rounded-lg border border-hairline bg-surface px-3 text-sm text-ink focus:border-action focus:outline-none focus:ring-2 focus:ring-action/20"
         />
         <button
           type="submit"
           disabled={isAdding}
-          className="rounded-md bg-blue-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-60"
+          className="inline-flex h-10 items-center justify-center rounded-lg bg-action px-4 text-sm font-medium text-white shadow-sm transition-colors hover:bg-action-hover disabled:opacity-55"
         >
           {isAdding ? "Adding..." : "Add category"}
         </button>
         {addState.message ? (
-          <span className={`text-sm ${addState.ok ? "text-green-700" : "text-red-700"}`}>{addState.message}</span>
+          <span className={`text-sm ${addState.ok ? "text-success" : "text-error"}`}>{addState.message}</span>
         ) : null}
       </form>
     </div>
@@ -55,7 +55,7 @@ function CategoryRow({ category }: { category: BlogCategoryRecord }) {
   return (
     <li className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
       <span>
-        {category.name} <span className="text-xs text-gray-500">({category.slug})</span>
+        {category.name} <span className="text-xs text-ink-muted">({category.slug})</span>
       </span>
       <form
         action={() => {
@@ -63,11 +63,11 @@ function CategoryRow({ category }: { category: BlogCategoryRecord }) {
         }}
         className="flex items-center gap-2"
       >
-        {!state.ok && state.message ? <span className="text-xs text-red-700">{state.message}</span> : null}
+        {!state.ok && state.message ? <span className="text-xs text-error">{state.message}</span> : null}
         <button
           type="submit"
           disabled={isDeleting}
-          className="rounded-md border border-red-300 px-2 py-0.5 text-xs font-medium text-red-700 hover:bg-red-50 disabled:opacity-60"
+          className="inline-flex h-7 items-center rounded-lg border border-error/30 bg-surface px-2 text-xs font-medium text-error transition-colors hover:bg-error/5 disabled:opacity-55"
         >
           Delete
         </button>

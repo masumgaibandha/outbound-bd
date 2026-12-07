@@ -1,8 +1,13 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import type { ReactNode } from "react";
 
 import { PaymentRow } from "@/components/admin/payment-row";
+import { adminButtonClass } from "@/components/admin/ui/button";
+import { EmptyState } from "@/components/admin/ui/empty-state";
+import { FilterBar } from "@/components/admin/ui/filter-bar";
+import { Field, inputClass, selectClass } from "@/components/admin/ui/form";
+import { DownloadIcon, PaymentsIcon } from "@/components/admin/ui/icons";
+import { AdminPage, Card, PageHeader } from "@/components/admin/ui/page";
+import { Pagination } from "@/components/admin/ui/pagination";
 import { PAYMENT_METHOD_LABELS, PAYMENT_TYPE_LABELS } from "@/lib/agency-admin/clients-labels";
 import { listClientOptions } from "@/lib/agency-admin/clients-repository";
 import { listPaymentsPage } from "@/lib/agency-admin/payments-repository";
@@ -37,47 +42,26 @@ export default async function AdminPaymentsPage({ searchParams }: AdminPaymentsP
     listClientOptions(),
   ]);
   const totalPages = Math.max(1, Math.ceil(totalCount / PAYMENTS_PAGE_SIZE));
+  const hasFilters = Object.keys(filters).length > 0;
 
   const csvHref = `/admin/payments/export?${paymentsQueryString(filters)}`;
 
   return (
-    <main className="mx-auto max-w-5xl px-4 py-8">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-xl font-semibold">Payments</h1>
-        <a
-          href={csvHref}
-          className="rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50"
-        >
-          Download CSV
-        </a>
-      </div>
+    <AdminPage width="wide">
+      <PageHeader
+        title="Payments"
+        description="Money actually received, recorded by hand from a client's page. Dates are Asia/Dhaka."
+        actions={
+          <a href={csvHref} className={adminButtonClass({ variant: "secondary" })}>
+            <DownloadIcon className="size-4" />
+            Download CSV
+          </a>
+        }
+      />
 
-      <form
-        method="GET"
-        className="mt-4 flex flex-wrap items-end gap-3 rounded-lg border border-gray-200 bg-white p-4"
-      >
-        <Field label="From">
-          <input
-            type="date"
-            name="from"
-            defaultValue={filters.from ?? ""}
-            className="rounded-md border border-gray-300 px-2 py-1.5 text-sm"
-          />
-        </Field>
-        <Field label="To">
-          <input
-            type="date"
-            name="to"
-            defaultValue={filters.to ?? ""}
-            className="rounded-md border border-gray-300 px-2 py-1.5 text-sm"
-          />
-        </Field>
-        <Field label="Client">
-          <select
-            name="clientId"
-            defaultValue={filters.clientId ?? ""}
-            className="rounded-md border border-gray-300 px-2 py-1.5 text-sm"
-          >
+      <FilterBar clearHref="/admin/payments" className="mb-5">
+        <Field label="Client" htmlFor="payments-client" className="sm:col-span-2 lg:w-60">
+          <select id="payments-client" name="clientId" defaultValue={filters.clientId ?? ""} className={selectClass}>
             <option value="">All</option>
             {clientOptions.map((client) => (
               <option key={client.id} value={client.id}>
@@ -86,12 +70,8 @@ export default async function AdminPaymentsPage({ searchParams }: AdminPaymentsP
             ))}
           </select>
         </Field>
-        <Field label="Method">
-          <select
-            name="method"
-            defaultValue={filters.method ?? ""}
-            className="rounded-md border border-gray-300 px-2 py-1.5 text-sm"
-          >
+        <Field label="Method" htmlFor="payments-method" className="lg:w-40">
+          <select id="payments-method" name="method" defaultValue={filters.method ?? ""} className={selectClass}>
             <option value="">All</option>
             {PAYMENT_METHOD_VALUES.map((method) => (
               <option key={method} value={method}>
@@ -100,12 +80,8 @@ export default async function AdminPaymentsPage({ searchParams }: AdminPaymentsP
             ))}
           </select>
         </Field>
-        <Field label="Type">
-          <select
-            name="type"
-            defaultValue={filters.type ?? ""}
-            className="rounded-md border border-gray-300 px-2 py-1.5 text-sm"
-          >
+        <Field label="Type" htmlFor="payments-type" className="lg:w-36">
+          <select id="payments-type" name="type" defaultValue={filters.type ?? ""} className={selectClass}>
             <option value="">All</option>
             {PAYMENT_TYPE_VALUES.map((type) => (
               <option key={type} value={type}>
@@ -114,62 +90,41 @@ export default async function AdminPaymentsPage({ searchParams }: AdminPaymentsP
             ))}
           </select>
         </Field>
-        <button type="submit" className="rounded-md bg-blue-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-blue-700">
-          Filter
-        </button>
-        <Link href="/admin/payments" className="text-sm text-gray-600 hover:text-blue-600">
-          Clear
-        </Link>
-      </form>
+        <Field label="From" htmlFor="payments-from" className="lg:w-40">
+          <input id="payments-from" type="date" name="from" defaultValue={filters.from ?? ""} className={inputClass} />
+        </Field>
+        <Field label="To" htmlFor="payments-to" className="lg:w-40">
+          <input id="payments-to" type="date" name="to" defaultValue={filters.to ?? ""} className={inputClass} />
+        </Field>
+      </FilterBar>
 
-      <p className="mt-4 text-sm text-gray-600">
-        {totalCount} {totalCount === 1 ? "payment" : "payments"} found.
-      </p>
-
-      {payments.length === 0 ? (
-        <p className="mt-6 rounded-lg border border-gray-200 bg-white p-6 text-sm text-gray-600">
-          No payments match these filters.
+      <Card>
+        <p className="border-b border-hairline px-5 py-3 text-sm text-ink-muted">
+          <span className="font-semibold text-ink">{totalCount}</span> {totalCount === 1 ? "payment" : "payments"} found.
         </p>
-      ) : (
-        <div className="mt-4 space-y-2">
-          {payments.map((payment) => (
-            <PaymentRow key={payment.id} payment={payment} />
-          ))}
-        </div>
-      )}
-
-      <div className="mt-4 flex items-center justify-between text-sm">
-        <span className="text-gray-600">
-          Page {page} of {totalPages}
-        </span>
-        <div className="flex gap-3">
-          {page > 1 ? (
-            <Link
-              href={`/admin/payments?${paymentsQueryString(filters, { page: String(page - 1) })}`}
-              className="text-blue-700 hover:underline"
-            >
-              Previous
-            </Link>
-          ) : null}
-          {page < totalPages ? (
-            <Link
-              href={`/admin/payments?${paymentsQueryString(filters, { page: String(page + 1) })}`}
-              className="text-blue-700 hover:underline"
-            >
-              Next
-            </Link>
-          ) : null}
-        </div>
-      </div>
-    </main>
-  );
-}
-
-function Field({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="flex flex-col gap-1">
-      <span className="text-xs font-medium text-gray-600">{label}</span>
-      {children}
-    </div>
+        {payments.length === 0 ? (
+          <EmptyState
+            icon={<PaymentsIcon />}
+            title={hasFilters ? "No payments match these filters." : "No payments yet."}
+            description={
+              hasFilters
+                ? "Try a wider date range or a different client, or clear the filters."
+                : "Record a payment from a client's page once the money has arrived."
+            }
+          />
+        ) : (
+          <div className="divide-y divide-hairline">
+            {payments.map((payment) => (
+              <PaymentRow key={payment.id} payment={payment} />
+            ))}
+          </div>
+        )}
+        <Pagination
+          page={page}
+          totalPages={totalPages}
+          hrefForPage={(target) => `/admin/payments?${paymentsQueryString(filters, { page: String(target) })}`}
+        />
+      </Card>
+    </AdminPage>
   );
 }

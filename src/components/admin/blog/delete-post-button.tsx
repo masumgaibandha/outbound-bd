@@ -20,13 +20,13 @@ export function DeletePostButton({ postId, size = "md" }: { postId: string; size
       <button
         type="submit"
         disabled={isDeleting}
-        className={`rounded-md border border-red-300 font-medium text-red-700 hover:bg-red-50 disabled:opacity-60 ${
+        className={`inline-flex items-center justify-center rounded-lg border border-error/30 bg-surface font-medium text-error transition-colors hover:bg-error/5 disabled:opacity-55 ${
           size === "sm" ? "px-2 py-0.5 text-xs" : "px-3 py-1.5 text-sm"
         }`}
       >
         {isDeleting ? "Deleting..." : "Delete"}
       </button>
-      {!state.ok && state.message ? <span className="text-xs text-red-700">{state.message}</span> : null}
+      {!state.ok && state.message ? <span className="text-xs text-error">{state.message}</span> : null}
     </form>
   );
 }

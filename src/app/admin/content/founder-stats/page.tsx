@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { ContentPageHeader } from "@/components/admin/content/content-page-header";
+import { AdminPage } from "@/components/admin/ui/page";
 import { FounderStatsEditor } from "@/components/admin/content/founder-stats-editor";
 import { getSiteContentAdminView } from "@/lib/site-content/admin";
 import { SITE_CONTENT_REGISTRY } from "@/lib/site-content/registry";
@@ -16,7 +17,7 @@ export default async function FounderStatsContentPage() {
   const view = await getSiteContentAdminView("founder-stats");
 
   return (
-    <main className="mx-auto max-w-5xl px-4 py-6">
+    <AdminPage>
       <ContentPageHeader view={view} />
       <FounderStatsEditor
         initialValues={view.values}
@@ -25,6 +26,6 @@ export default async function FounderStatsContentPage() {
         initiallyEdited={view.status !== "default"}
         paths={SITE_CONTENT_REGISTRY["founder-stats"].paths}
       />
-    </main>
+    </AdminPage>
   );
 }
