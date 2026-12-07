@@ -5,6 +5,7 @@ import { z } from "zod";
 
 import { authorizeAgencyAdminAction } from "@/lib/agency-admin/authorize";
 import { FOUNDER_STATS_FIELDS, type FounderStatsContent } from "@/lib/site-content/founder-stats";
+import type { InfrastructureContent } from "@/lib/site-content/infrastructure";
 import type { PricingContent } from "@/lib/site-content/pricing";
 import type { TestimonialsContent } from "@/lib/site-content/testimonials";
 import {
@@ -101,6 +102,13 @@ export async function saveTestimonialsAction(formData: FormData): Promise<SiteCo
 /** Prices arrive as integer cents: the editor converts dollars with dollarsStringToCents(). */
 export async function savePricingAction(formData: FormData): Promise<SiteContentActionResult<PricingContent>> {
   return saveBlock("pricing", parseJsonField(formData), formData.get("version"));
+}
+
+/** Prices arrive as integer cents, like pricing. */
+export async function saveInfrastructureAction(
+  formData: FormData,
+): Promise<SiteContentActionResult<InfrastructureContent>> {
+  return saveBlock("infrastructure", parseJsonField(formData), formData.get("version"));
 }
 
 /** Deletes the saved block so the site shows its TS default again. */

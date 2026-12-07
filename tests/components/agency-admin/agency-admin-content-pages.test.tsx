@@ -11,6 +11,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn(), updateTag: vi.fn(), unstable_cache: vi.fn() }));
 
 import FounderStatsContentPage from "@/app/admin/content/founder-stats/page";
+import InfrastructureContentPage from "@/app/admin/content/infrastructure/page";
 import AdminContentPage from "@/app/admin/content/page";
 import PricingContentPage from "@/app/admin/content/pricing/page";
 import TestimonialsContentPage from "@/app/admin/content/testimonials/page";
@@ -58,13 +59,15 @@ describe("/admin/content", () => {
       "Founder stats",
       "Testimonials",
       "Pricing",
+      "Cold email infrastructure",
     ]);
-    for (const [index, key] of ["founder-stats", "testimonials", "pricing"].entries()) {
+    for (const [index, key] of ["founder-stats", "testimonials", "pricing", "infrastructure"].entries()) {
       expect(within(items[index]).getByRole("link", { name: "Edit" })).toHaveAttribute("href", `/admin/content/${key}`);
     }
     expect(within(items[0]).getByText("Default")).toBeInTheDocument();
     expect(within(items[1]).getByText("Default")).toBeInTheDocument();
     expect(within(items[2]).getByText("Edited")).toBeInTheDocument();
+    expect(within(items[3]).getByText("Default")).toBeInTheDocument();
     expect(screen.getByText(/only added[ ]+or removed in code/)).toBeInTheDocument();
   });
 
@@ -144,5 +147,16 @@ describe("/admin/content/pricing", () => {
     render(await PricingContentPage());
     expect(within(screen.getByRole("group", { name: "Plan launch" })).getByLabelText("Monthly price ($)")).toHaveValue("450.50");
     expect(screen.getByText("Saved version 7")).toBeInTheDocument();
+  });
+});
+
+describe("/admin/content/infrastructure", () => {
+  it("shows prices in dollars and the live example", async () => {
+    render(await InfrastructureContentPage());
+    expect(screen.getByRole("heading", { level: 1, name: "Cold email infrastructure" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Inbox price ($ per inbox per month)")).toHaveValue("2.50");
+    expect(screen.getByLabelText("Sending workspace ($ per month)")).toHaveValue("29");
+    expect(screen.getByLabelText("Active leads per workspace")).toHaveValue("5000");
+    expect(screen.getByTestId("infrastructure-example")).toHaveTextContent("10 inboxes + workspace = $54/month, plus domains");
   });
 });

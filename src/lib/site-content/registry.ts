@@ -2,6 +2,7 @@ import type { z } from "zod";
 
 import { FOUNDER_STATS_DEFAULT, founderStatsContentSchema } from "@/lib/site-content/founder-stats";
 import { SERVICES } from "@/components/public/services-data";
+import { INFRASTRUCTURE_DEFAULT, infrastructureContentSchema } from "@/lib/site-content/infrastructure";
 import { PRICING_DEFAULT, pricingContentSchema } from "@/lib/site-content/pricing";
 import { TESTIMONIALS_DEFAULT, testimonialsContentSchema } from "@/lib/site-content/testimonials";
 
@@ -61,6 +62,14 @@ export const SITE_CONTENT_REGISTRY = {
     schema: pricingContentSchema,
     defaults: PRICING_DEFAULT,
     paths: ["/", "/pricing", "/agencies", "/contact", ...SERVICES.map((service) => `/services/${service.slug}`)],
+  }),
+  infrastructure: defineEntry({
+    title: "Cold email infrastructure",
+    description:
+      "Inbox, domain and sending workspace prices shown in the cold email infrastructure section on /pricing and the cold email outreach service page.",
+    schema: infrastructureContentSchema,
+    defaults: INFRASTRUCTURE_DEFAULT,
+    paths: ["/pricing", "/services/cold-email-outreach"],
   }),
 };
 

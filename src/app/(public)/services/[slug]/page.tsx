@@ -8,6 +8,10 @@ import { US_SPORTING_GOODS_CASE_STUDY } from "@/components/public/case-studies-d
 import { CaseStudyCard } from "@/components/public/case-study-card";
 import { Container } from "@/components/public/container";
 import { FinalCtaSection } from "@/components/public/final-cta-section";
+import {
+  INFRASTRUCTURE_SERVICE_SLUG,
+  InfrastructurePricingSection,
+} from "@/components/public/infrastructure-pricing-section";
 import { ArrowLeftIcon, ArrowRightIcon, CheckIcon } from "@/components/public/icons";
 import { LinkedInResultCard } from "@/components/public/linkedin-result-card";
 import { InboxPlacementCard, WarmupCard } from "@/components/public/result-cards";
@@ -164,6 +168,10 @@ export default async function ServicePage({ params }: ServicePageProps) {
   if (!service) {
     notFound();
   }
+
+  // Only the cold email outreach page shows the infrastructure section (see the block's registry paths).
+  const infrastructure =
+    service.slug === INFRASTRUCTURE_SERVICE_SLUG ? await getSiteContent("infrastructure") : null;
 
   const Icon = SERVICE_ICONS[service.slug];
 
@@ -323,7 +331,10 @@ export default async function ServicePage({ params }: ServicePageProps) {
         </div>
       </Section>
 
-      {/* 7. Final CTA */}
+      {/* 7. Cold email infrastructure (cold email outreach only) */}
+      {infrastructure ? <InfrastructurePricingSection infrastructure={infrastructure} tone="canvasAlt" /> : null}
+
+      {/* 8. Final CTA */}
       <FinalCtaSection
         heading={`Ready to talk about ${service.sentenceName}?`}
         secondaryHref="/services"

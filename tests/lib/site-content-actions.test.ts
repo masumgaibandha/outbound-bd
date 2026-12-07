@@ -19,6 +19,7 @@ vi.mock("next/cache", () => ({
 import {
   resetSiteContentAction,
   saveFounderStatsAction,
+  saveInfrastructureAction,
   savePricingAction,
   saveTestimonialsAction,
 } from "@/app/admin/content/actions";
@@ -29,6 +30,7 @@ import { connectToDatabase } from "@/lib/mongoose";
 import { FOUNDER_STATS_DEFAULT, type FounderStatsContent } from "@/lib/site-content/founder-stats";
 import { getSiteContent } from "@/lib/site-content/get-site-content";
 import { SITE_CONTENT_REGISTRY } from "@/lib/site-content/registry";
+import { INFRASTRUCTURE_DEFAULT } from "@/lib/site-content/infrastructure";
 import { PRICING_DEFAULT, type PricingContent } from "@/lib/site-content/pricing";
 import { TESTIMONIALS_DEFAULT, type TestimonialsContent } from "@/lib/site-content/testimonials";
 import { basicAuthHeader, mockAdminRequestHeaders, stubAgencyAdminEnv } from "../helpers/agency-admin-request";
@@ -370,5 +372,46 @@ describe("savePricingAction", () => {
     const stale = await savePricingAction(pricingForm(PRICING_DEFAULT, 0));
     expect(stale.message).toMatch(/Someone saved this content/);
     expect(await getSiteContent("pricing")).toEqual(editedPricing());
+  });
+});
+
+describe("saveInfrastructureAction", () => {
+  function infrastructureForm(content: unknown, version = 0) {
+    const formData = new FormData();
+    formData.set("content", JSON.stringify(content));
+    formData.set("version", String(version));
+    return formData;
+  }
+
+  const edited = { ...INFRASTRUCTURE_DEFAULT, inboxPriceCents: 300, workspacePriceCents: 3900 };
+
+  it("saves, refreshes /pricing and the cold email service page, and the site then shows it", async () => {
+    mockAdminRequestHeaders(headersMock);
+    const result = await saveInfrastructureAction(infrastructureForm(edited));
+    expect(result).toMatchObject({ ok: true, version: 1, values: edited });
+    expect(updateTagMock).toHaveBeenCalledWith("site-content:infrastructure");
+    expect(revalidatePathMock).toHaveBeenCalledWith("/pricing");
+    expect(revalidatePathMock).toHaveBeenCalledWith("/services/cold-email-outreach");
+    expect(await getSiteContent("infrastructure")).toEqual(edited);
+  });
+
+  it("rejects fractional cents and a zero inbox minimum, saving nothing", async () => {
+    mockAdminRequestHeaders(headersMock);
+    const result = await saveInfrastructureAction(
+      infrastructureForm({ ...INFRASTRUCTURE_DEFAULT, inboxPriceCents: 2.5, inboxMinimum: 0 }),
+    );
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.fieldErrors).toEqual({ inboxPriceCents: "Use whole cents", inboxMinimum: "Enter 1 or more" });
+    expect(await SiteContent.countDocuments()).toBe(0);
+    expectNoRefresh();
+  });
+
+  it("refuses wrong credentials and cross-origin requests", async () => {
+    mockAdminRequestHeaders(headersMock, { authorization: basicAuthHeader("qa-agency-admin", "wrong") });
+    expect(await saveInfrastructureAction(infrastructureForm(edited))).toEqual({ ok: false, message: NOT_AUTHORIZED_MESSAGE });
+    mockAdminRequestHeaders(headersMock, { origin: "https://evil.example" });
+    expect(await saveInfrastructureAction(infrastructureForm(edited))).toEqual({ ok: false, message: ORIGIN_REJECTED_MESSAGE });
+    expect(await SiteContent.countDocuments()).toBe(0);
   });
 });

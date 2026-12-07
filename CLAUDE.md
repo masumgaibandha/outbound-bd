@@ -254,8 +254,9 @@ dashboard is careful to distinguish **collected** revenue (from actual
 recurring revenue, not cash in hand) — the two are never the same number and
 the UI labels them accordingly.
 
-**Site content (`/admin/content`).** Founder stats, testimonials and
-pricing are database content with a TS fallback. Each block is one
+**Site content (`/admin/content`).** Founder stats, testimonials,
+pricing and cold email infrastructure (inbox/domain/workspace prices,
+`site-content/infrastructure.ts`) are database content with a TS fallback. Each block is one
 `SiteContent` document (`{key, data, version}`); the TS files
 (`site-content/founder-stats.ts`, `site-content/testimonials.ts`,
 `pricing-catalog.ts`) hold the defaults. Pages read a block with

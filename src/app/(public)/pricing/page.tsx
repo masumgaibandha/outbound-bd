@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { ComparePlansTable } from "@/components/public/compare-plans-table";
 import { Container } from "@/components/public/container";
 import { FinalCtaSection } from "@/components/public/final-cta-section";
+import { InfrastructurePricingSection } from "@/components/public/infrastructure-pricing-section";
 import { OneTimeOfferSection } from "@/components/public/one-time-offer-section";
 import { PricingPlanCard } from "@/components/public/pricing-plan-card";
 import { SectionHeading } from "@/components/public/section-heading";
@@ -27,7 +28,8 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function PricingPage() {
-  const { managedPlans, oneTimeOffers, planNotes, terms } = resolvePricing(await getSiteContent("pricing"));
+  const [pricing, infrastructure] = await Promise.all([getSiteContent("pricing"), getSiteContent("infrastructure")]);
+  const { managedPlans, oneTimeOffers, planNotes, terms } = resolvePricing(pricing);
 
   return (
     <>
@@ -130,6 +132,8 @@ export default async function PricingPage() {
           ))}
         </div>
       </Section>
+
+      <InfrastructurePricingSection infrastructure={infrastructure} />
 
       <FinalCtaSection
         heading="Not sure which option fits?"

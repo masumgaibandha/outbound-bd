@@ -31,7 +31,7 @@ describe("site content registry", () => {
 
 describe("admin coverage", () => {
   it("lists the editable blocks in index order", () => {
-    expect(SITE_CONTENT_KEYS).toEqual(["founder-stats", "testimonials", "pricing"]);
+    expect(SITE_CONTENT_KEYS).toEqual(["founder-stats", "testimonials", "pricing", "infrastructure"]);
   });
 
   it.each(SITE_CONTENT_KEYS)("%s has its own /admin/content editor page", (key) => {
