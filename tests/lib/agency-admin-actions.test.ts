@@ -16,6 +16,8 @@ vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 import { connectToDatabase } from "@/lib/mongoose";
 import { Inquiry } from "@/lib/models/inquiry";
 import { LeadActivity } from "@/lib/models/lead-activity";
+import { LeadImportBatch } from "@/lib/models/lead-import-batch";
+import { commitImportAction, previewImportAction, undoImportAction } from "@/app/admin/leads/import/actions";
 import { RATE_LIMIT_COLLECTION } from "@/lib/masterclass/rate-limit";
 import {
   addNoteAction,
@@ -90,6 +92,7 @@ beforeEach(async () => {
   await Promise.all([
     Inquiry.deleteMany({}),
     LeadActivity.deleteMany({}),
+    LeadImportBatch.deleteMany({}),
     connection.connection.db?.collection(RATE_LIMIT_COLLECTION).deleteMany({}),
   ]);
 
@@ -386,5 +389,50 @@ describe("CRM actions (move, follow-up, edit, create)", () => {
 
     await expect(createLeadAction({ ok: true, message: "" }, form)).rejects.toThrow("NEXT_REDIRECT");
     expect(await Inquiry.findOne({ email: "kim@beta.io" }).lean()).toMatchObject({ source: "manual", channel: "linkedin" });
+  });
+});
+
+describe("CSV import actions", () => {
+  const importRequest = {
+    fileName: "list.csv",
+    channel: "linkedin",
+    onEmailDuplicate: "skip",
+    skipDomainDuplicates: true,
+    rows: [{ email: "kim@beta.io", name: "Kim" }],
+  };
+
+  it("refuse an unauthorized or cross-origin request without writing anything", async () => {
+    for (const headers of [{ authorization: null }, { origin: "https://evil.example.com" }]) {
+      mockRequestHeaders(headers);
+      expect((await previewImportAction(importRequest)).ok).toBe(false);
+      expect((await commitImportAction(importRequest)).ok).toBe(false);
+    }
+    expect(await Inquiry.countDocuments({})).toBe(0);
+    expect(await LeadImportBatch.countDocuments({})).toBe(0);
+  });
+
+  it("imports as the signed-in admin, and undo needs auth too", async () => {
+    mockRequestHeaders();
+    const result = await commitImportAction(importRequest);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(await LeadImportBatch.findById(result.batchId).lean()).toMatchObject({ actor: ADMIN_USER, createdCount: 1 });
+
+    mockRequestHeaders({ authorization: null });
+    expect((await undoImportAction(result.batchId)).ok).toBe(false);
+    expect(await Inquiry.countDocuments({})).toBe(1);
+
+    mockRequestHeaders();
+    expect(await undoImportAction(result.batchId)).toEqual({ ok: true, message: "Undone: removed 1 lead." });
+    expect(await Inquiry.countDocuments({})).toBe(0);
+  });
+
+  it("rejects a request that doesn't match the schema", async () => {
+    mockRequestHeaders();
+    expect(await commitImportAction({ ...importRequest, channel: "website-form" })).toMatchObject({ ok: false });
+    expect(await commitImportAction({ ...importRequest, rows: [] })).toEqual({
+      ok: false,
+      message: "The file has no rows to import.",
+    });
   });
 });

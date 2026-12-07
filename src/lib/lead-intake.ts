@@ -10,7 +10,11 @@ import {
   teamSizeLabel,
 } from "@/lib/agency-admin/labels";
 import { leadDomain } from "@/lib/agency-admin/lead-domain";
-import { Inquiry, type FormInquirySource, type InquiryAttribution } from "@/lib/models/inquiry";
+import {
+  Inquiry,
+  type FormInquirySource,
+  type InquiryAttribution,
+} from "@/lib/models/inquiry";
 import { LeadActivity, WEBSITE_ACTOR } from "@/lib/models/lead-activity";
 
 /**
@@ -78,11 +82,18 @@ const FILLABLE_FIELDS = [
 ] as const satisfies readonly (keyof FormLeadFields)[];
 
 function isBlank(value: unknown): boolean {
-  return value === undefined || value === null || (typeof value === "string" && value.trim() === "");
+  return (
+    value === undefined ||
+    value === null ||
+    (typeof value === "string" && value.trim() === "")
+  );
 }
 
 /** What they sent this time, with readable labels, for the timeline entry. Only the fields this form sent. */
-function submissionDetails(source: FormInquirySource, fields: FormLeadFields): Record<string, string> {
+function submissionDetails(
+  source: FormInquirySource,
+  fields: FormLeadFields,
+): Record<string, string> {
   const entries: [string, string | undefined][] = [
     ["source", source],
     ["Name", fields.name],
@@ -90,18 +101,30 @@ function submissionDetails(source: FormInquirySource, fields: FormLeadFields): R
     ["Website", fields.website],
     ["Service", fields.service ? serviceLabel(fields.service) : undefined],
     ["Need", fields.need ? needLabel(source, fields.need) : undefined],
-    ["Budget", fields.budgetRange ? budgetLabel(fields.budgetRange) : undefined],
+    [
+      "Budget",
+      fields.budgetRange ? budgetLabel(fields.budgetRange) : undefined,
+    ],
     ["Target market", fields.targetMarket],
     [
       "Monthly outreach volume",
-      fields.monthlyOutreachVolume ? outreachVolumeLabel(fields.monthlyOutreachVolume) : undefined,
+      fields.monthlyOutreachVolume
+        ? outreachVolumeLabel(fields.monthlyOutreachVolume)
+        : undefined,
     ],
     ["Current outreach setup", fields.currentOutreachSetup],
-    ["Active clients", fields.activeClients ? activeClientsLabel(fields.activeClients) : undefined],
+    [
+      "Active clients",
+      fields.activeClients
+        ? activeClientsLabel(fields.activeClients)
+        : undefined,
+    ],
     ["Team size", fields.teamSize ? teamSizeLabel(fields.teamSize) : undefined],
     ["Goals", fields.goals],
   ];
-  return Object.fromEntries(entries.filter((entry): entry is [string, string] => !isBlank(entry[1])));
+  return Object.fromEntries(
+    entries.filter((entry): entry is [string, string] => !isBlank(entry[1])),
+  );
 }
 
 export async function recordFormLead({
@@ -113,7 +136,10 @@ export async function recordFormLead({
 }: FormLeadInput): Promise<FormLeadResult> {
   const email = fields.email.trim().toLowerCase();
 
-  const open = await Inquiry.findOne({ email, status: { $nin: CLOSED_STATUSES } })
+  const open = await Inquiry.findOne({
+    email,
+    status: { $nin: CLOSED_STATUSES },
+  })
     .sort({ createdAt: -1 })
     .lean();
 
@@ -128,7 +154,11 @@ export async function recordFormLead({
       status: "NEW",
       ipAddress,
     });
-    return { outcome: "created", id: String(created._id), createdAt: created.createdAt };
+    return {
+      outcome: "created",
+      id: String(created._id),
+      createdAt: created.createdAt,
+    };
   }
 
   const recentMerge = await LeadActivity.exists({
@@ -142,25 +172,36 @@ export async function recordFormLead({
   const fill: Record<string, unknown> = {};
   for (const field of FILLABLE_FIELDS) {
     const incoming = fields[field];
-    if (!isBlank(incoming) && isBlank((open as Record<string, unknown>)[field])) fill[field] = incoming;
+    if (!isBlank(incoming) && isBlank((open as Record<string, unknown>)[field]))
+      fill[field] = incoming;
   }
-  if (fields.privacyConsent === true && open.privacyConsent !== true) fill.privacyConsent = true;
+  if (fields.privacyConsent === true && open.privacyConsent !== true)
+    fill.privacyConsent = true;
   // First-touch attribution: keep the original campaign if the lead has one.
   if (attribution && !open.attribution) fill.attribution = attribution;
   if (isBlank(open.domain)) {
-    const domain = leadDomain((fill.website as string | undefined) ?? open.website, email);
+    const domain = leadDomain(
+      (fill.website as string | undefined) ?? open.website,
+      email,
+    );
     if (domain) fill.domain = domain;
   }
 
   // Always bump updatedAt, so the lead rises in "recently updated" views even when nothing was empty.
-  await Inquiry.updateOne({ _id: open._id }, { $set: { ...fill, updatedAt: now } }, { timestamps: false });
+  await Inquiry.updateOne(
+    { _id: open._id },
+    { $set: { ...fill, updatedAt: now } },
+    { timestamps: false },
+  );
 
   await LeadActivity.create({
     leadId: open._id,
     type: "form-resubmitted",
     actor: WEBSITE_ACTOR,
     details: submissionDetails(source, fields),
-    changedFields: Object.keys(fill).filter((key) => key !== "domain" && key !== "attribution"),
+    changedFields: Object.keys(fill).filter(
+      (key) => key !== "domain" && key !== "attribution",
+    ),
     ipAddress,
     createdAt: now,
   });

@@ -41,6 +41,8 @@ export interface LeadActivityDocument {
   details?: Record<string, string>;
   /** "form-resubmitted" only: counted by the forms' per-IP rate limit, the way a new lead document is. */
   ipAddress?: string;
+  /** Set on entries a CSV import wrote (its notes, its "fill empty fields" updates), so undoing the import removes exactly those. */
+  importBatchId?: string;
   /** Set only on entries copied by migration 0003: `<leadId>:<kind>:<index>`. Unique, so a re-run skips what it already copied. */
   migrationKey?: string;
   createdAt: Date;
@@ -59,6 +61,7 @@ const leadActivitySchema = new Schema<LeadActivityDocument>(
     details: { type: Schema.Types.Mixed },
     ipAddress: { type: String },
     migrationKey: { type: String },
+    importBatchId: { type: String },
     createdAt: { type: Date, required: true, default: () => new Date() },
   },
   { versionKey: false },
@@ -67,6 +70,7 @@ const leadActivitySchema = new Schema<LeadActivityDocument>(
 leadActivitySchema.index({ leadId: 1, createdAt: -1 });
 leadActivitySchema.index({ createdAt: -1 });
 leadActivitySchema.index({ ipAddress: 1, createdAt: -1 }, { sparse: true });
+leadActivitySchema.index({ importBatchId: 1 }, { sparse: true });
 leadActivitySchema.index(
   { migrationKey: 1 },
   { unique: true, name: "uniq_migration_key", partialFilterExpression: { migrationKey: { $exists: true } } },

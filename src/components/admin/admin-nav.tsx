@@ -11,6 +11,7 @@ import {
   ClientsIcon,
   ContentIcon,
   DashboardIcon,
+  ImportIcon,
   LeadsIcon,
   PaymentsIcon,
 } from "@/components/admin/ui/icons";
@@ -33,6 +34,7 @@ export const ADMIN_NAV: NavGroup[] = [
     items: [
       { href: "/admin/leads", label: "Leads", icon: LeadsIcon },
       { href: "/admin/leads/board", label: "Board", icon: BoardIcon },
+      { href: "/admin/leads/import", label: "Import", icon: ImportIcon },
     ],
   },
   {

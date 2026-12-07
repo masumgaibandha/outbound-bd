@@ -11,7 +11,11 @@ import {
 import { EmptyState } from "@/components/admin/ui/empty-state";
 import { FilterBar } from "@/components/admin/ui/filter-bar";
 import { Field, inputClass, selectClass } from "@/components/admin/ui/form";
-import { DownloadIcon, PlusIcon } from "@/components/admin/ui/icons";
+import {
+  DownloadIcon,
+  ImportIcon,
+  PlusIcon,
+} from "@/components/admin/ui/icons";
 import { AdminPage, Card, PageHeader } from "@/components/admin/ui/page";
 import { Pagination } from "@/components/admin/ui/pagination";
 import { formatDhakaDateOnly } from "@/lib/agency-admin/format-date";
@@ -163,6 +167,13 @@ export default async function AdminLeadsPage({
         description="Every lead from the website forms and your own outreach. Times are Asia/Dhaka."
         actions={
           <>
+            <Link
+              href="/admin/leads/import"
+              className={adminButtonClass({ variant: "secondary" })}
+            >
+              <ImportIcon className="size-4" />
+              Import
+            </Link>
             <a
               href={csvHref}
               className={adminButtonClass({ variant: "secondary" })}
