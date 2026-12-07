@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import "../helpers/test-public-env";
 
-import { render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import type { ComponentProps } from "react";
 import { describe, expect, it, vi } from "vitest";
 
@@ -63,6 +63,18 @@ describe("LinkedIn Outreach in navigation", () => {
 });
 
 describe("/services/[slug]", () => {
+  it("links the free deliverability checker from the Email Deliverability page only", async () => {
+    await renderService("email-deliverability");
+    const card = screen.getByTestId("deliverability-checker-card");
+    expect(within(card).getByRole("link", { name: /Check my domain/ })).toHaveAttribute(
+      "href",
+      "/tools/email-deliverability-checker",
+    );
+    cleanup();
+    await renderService("cold-email-outreach");
+    expect(screen.queryByTestId("deliverability-checker-card")).not.toBeInTheDocument();
+  });
+
   it("statically generates every service, LinkedIn Outreach included", () => {
     expect(generateStaticParams()).toContainEqual({ slug: "linkedin-outreach" });
     expect(generateStaticParams()).toHaveLength(SERVICES.length);

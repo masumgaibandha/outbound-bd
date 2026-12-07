@@ -146,6 +146,12 @@ describe("/blog/[slug]", () => {
     expect(screen.getByText("Want this done for you?")).toBeInTheDocument();
     const cta = screen.getByRole("link", { name: STRATEGY_CALL_LABEL });
     expect(cta.getAttribute("href")).toBe(STRATEGY_CALL_HREF);
+
+    // The free checker card closes every post.
+    expect(within(screen.getByTestId("deliverability-checker-card")).getByRole("link", { name: /Check my domain/ })).toHaveAttribute(
+      "href",
+      "/tools/email-deliverability-checker",
+    );
   });
 
   it("adds Article JSON-LD", async () => {

@@ -5,6 +5,7 @@ import founderPortrait from "../../../public/images/founder/founder-hero.png";
 import { BlogPostCard, type BlogPostCardData } from "@/components/blog/blog-post-card";
 import { ButtonLink } from "@/components/public/button";
 import { Container } from "@/components/public/container";
+import { DeliverabilityCheckerCard } from "@/components/public/deliverability-checker-card";
 import { ArrowLeftIcon } from "@/components/public/icons";
 import { STRATEGY_CALL_HREF, STRATEGY_CALL_LABEL, STRATEGY_CALL_LINK_PROPS } from "@/components/public/site-config";
 import { BLOG_AUTHOR_NAME, formatPostDate, readingTimeLabel } from "@/lib/blog/format";
@@ -85,9 +86,11 @@ export function BlogArticle({ post, related = [] }: { post: BlogArticleData; rel
 
           <div className="blog-prose mt-10" dangerouslySetInnerHTML={{ __html: post.bodyHtml }} />
 
+          <DeliverabilityCheckerCard className="mt-14" />
+
           <aside
             aria-labelledby="blog-cta-heading"
-            className="bg-ink dot-grid mt-14 rounded-2xl px-6 py-9 text-center sm:px-10"
+            className="bg-ink dot-grid mt-6 rounded-2xl px-6 py-9 text-center sm:px-10"
           >
             <h2 id="blog-cta-heading" className="font-heading text-on-dark text-2xl text-balance md:text-3xl">
               Want this done for you?

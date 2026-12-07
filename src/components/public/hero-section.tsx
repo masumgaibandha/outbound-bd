@@ -1,4 +1,5 @@
 import Image from "next/image";
+import Link from "next/link";
 
 import founderHero from "../../../public/images/founder/founder-hero.png";
 import { ButtonLink } from "@/components/public/button";
@@ -9,9 +10,11 @@ import {
   homeHeroMetrics,
   homeHeroTrustLine,
 } from "@/components/public/home-copy";
+import { ArrowRightIcon } from "@/components/public/icons";
 import { MarketplaceProofLinks } from "@/components/public/marketplace-links";
 import { ScrollToSectionLink } from "@/components/public/scroll-to-section-link";
 import {
+  DELIVERABILITY_CHECKER_HREF,
   STRATEGY_CALL_HREF,
   STRATEGY_CALL_LABEL,
   STRATEGY_CALL_LINK_PROPS,
@@ -55,6 +58,14 @@ export function HeroSection({ stats }: { stats: FounderStatsContent }) {
                 {HOME_HERO_SECONDARY_CTA.label}
               </ScrollToSectionLink>
             </div>
+
+            <Link
+              href={DELIVERABILITY_CHECKER_HREF}
+              className="text-action focus-visible:outline-action mt-5 inline-flex items-center gap-1.5 rounded-sm text-sm font-semibold underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4"
+            >
+              Free deliverability check
+              <ArrowRightIcon width={15} height={15} aria-hidden="true" />
+            </Link>
 
             <p className="text-ink-muted mt-6 text-sm">{homeHeroTrustLine(stats)}</p>
           </div>

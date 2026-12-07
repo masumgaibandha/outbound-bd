@@ -60,6 +60,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  window.history.replaceState(null, "", "/");
 });
 
 function jsonResponse(body: unknown, status = 200) {
@@ -73,6 +74,35 @@ describe("Email Deliverability Checker page", () => {
     expect(metadata.alternates?.canonical).toBe("/tools/email-deliverability-checker");
     render(<EmailDeliverabilityCheckerPage />);
     expect(screen.getByRole("heading", { level: 1, name: "Email Deliverability Checker" })).toBeInTheDocument();
+  });
+
+  it("fills the field from ?domain= and runs the check on load, normalized the same way", async () => {
+    window.history.replaceState(null, "", "/tools/email-deliverability-checker?domain=https%3A%2F%2Fwww.Acme.com%2Fabout");
+    fetchMock.mockResolvedValueOnce(jsonResponse({ ok: true, resultId: "R".repeat(22), result: RESULT, cached: false }));
+    render(<EmailDeliverabilityCheckerPage />);
+
+    expect(screen.getByLabelText("Your domain")).toHaveValue("https://www.Acme.com/about");
+    await screen.findByTestId("deliverability-results");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock.mock.calls[0][0]).toBe("/api/tools/deliverability-check");
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ domain: "acme.com" });
+    // The address now names the domain that was checked.
+    expect(window.location.search).toBe("?domain=acme.com");
+  });
+
+  it("shows the validation message for a bad ?domain= and never calls the API", async () => {
+    window.history.replaceState(null, "", "/tools/email-deliverability-checker?domain=127.0.0.1");
+    render(<EmailDeliverabilityCheckerPage />);
+    expect(await screen.findByRole("alert")).toHaveTextContent("not an IP address");
+    expect(screen.getByLabelText("Your domain")).toHaveValue("127.0.0.1");
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("does nothing on load without ?domain=", async () => {
+    render(<EmailDeliverabilityCheckerPage />);
+    await Promise.resolve();
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
   it("checks input in the browser before calling the API", async () => {

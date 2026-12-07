@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { ButtonLink, buttonClass } from "@/components/public/button";
 import { DeliverabilityReportForm } from "@/components/public/deliverability-report-form";
@@ -17,7 +17,7 @@ import {
   type DeliverabilityResult,
   type SectionResult,
 } from "@/lib/tools/deliverability/result";
-import { normalizeDomainInput } from "@/lib/tools/domain-input";
+import { DOMAIN_QUERY_PARAM, normalizeDomainInput } from "@/lib/tools/domain-input";
 
 /** The CTA at the end of every result, as worded by the owner. Uses the shared booking link. */
 export const AUDIT_CTA_LABEL = "Want this fixed? Book a free 15-minute audit";
@@ -110,6 +110,10 @@ function ScorePanel({ result, cached }: { result: DeliverabilityResult; cached: 
  * The free checker: type a domain, get a score and a plain-English fix for
  * everything that isn't right. Basic results need no signup; the PDF report
  * asks for a name and email. Every result ends with the audit CTA.
+ *
+ * A `?domain=` query parameter fills the field and runs the check straight
+ * away, validated by the same normalizeDomainInput() as typing it. It is read
+ * in the browser after load, so the page itself stays static.
  */
 export function DeliverabilityChecker() {
   const inputRef = useRef<HTMLInputElement>(null);
@@ -118,9 +122,17 @@ export function DeliverabilityChecker() {
   const [checking, setChecking] = useState(false);
   const [response, setResponse] = useState<{ resultId: string; result: DeliverabilityResult; cached: boolean } | null>(null);
 
+  // Guards the ?domain= auto-run against React's double effect run in development.
+  const autoRunRef = useRef(false);
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const raw = String(new FormData(event.currentTarget).get("domain") ?? "");
+    await runCheck(String(new FormData(event.currentTarget).get("domain") ?? ""));
+  }
+
+  async function runCheck(raw: string) {
+    // Waits a tick so no state is set synchronously inside the mount effect.
+    await Promise.resolve();
     const normalized = normalizeDomainInput(raw);
     if (!normalized.ok) {
       setInputError(normalized.message);
@@ -145,6 +157,10 @@ export function DeliverabilityChecker() {
       } | null;
       if (res.ok && json?.ok && json.resultId && json.result) {
         setResponse({ resultId: json.resultId, result: json.result, cached: json.cached === true });
+        // Keeps the address in step with the result, so a reload or a shared link shows the same domain.
+        const url = new URL(window.location.href);
+        url.searchParams.set(DOMAIN_QUERY_PARAM, json.result.domain);
+        window.history.replaceState(window.history.state, "", url);
         return;
       }
       if (res.status === 400 && json?.message) setInputError(json.message);
@@ -155,6 +171,15 @@ export function DeliverabilityChecker() {
       setChecking(false);
     }
   }
+
+  useEffect(() => {
+    if (autoRunRef.current) return;
+    autoRunRef.current = true;
+    const raw = new URLSearchParams(window.location.search).get(DOMAIN_QUERY_PARAM);
+    if (raw === null || !raw.trim()) return;
+    if (inputRef.current) inputRef.current.value = raw;
+    void runCheck(raw);
+  }, []);
 
   const result = response?.result;
 

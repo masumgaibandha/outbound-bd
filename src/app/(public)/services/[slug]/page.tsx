@@ -7,6 +7,7 @@ import { ButtonLink } from "@/components/public/button";
 import { US_SPORTING_GOODS_CASE_STUDY } from "@/components/public/case-studies-data";
 import { CaseStudyCard } from "@/components/public/case-study-card";
 import { Container } from "@/components/public/container";
+import { DeliverabilityCheckerCard } from "@/components/public/deliverability-checker-card";
 import { FinalCtaSection } from "@/components/public/final-cta-section";
 import {
   INFRASTRUCTURE_SERVICE_SLUG,
@@ -30,6 +31,9 @@ import { getServicePricingLine, PLAN_TOOLS_INCLUDED_NOTE } from "@/lib/pricing-c
 import { getPublicInfrastructure } from "@/lib/infrastructure/get-public-infrastructure";
 import { getSiteContent } from "@/lib/site-content/get-site-content";
 import { resolvePricing } from "@/lib/site-content/pricing";
+
+/** The service page that also links to the free deliverability checker. */
+const DELIVERABILITY_SERVICE_SLUG = "email-deliverability";
 
 type ServicePageProps = {
   params: Promise<{ slug: string }>;
@@ -329,6 +333,7 @@ export default async function ServicePage({ params }: ServicePageProps) {
             See pricing
           </ButtonLink>
         </div>
+        {service.slug === DELIVERABILITY_SERVICE_SLUG ? <DeliverabilityCheckerCard className="mt-5" /> : null}
       </Section>
 
       {/* 7. Cold email infrastructure (cold email outreach only) */}

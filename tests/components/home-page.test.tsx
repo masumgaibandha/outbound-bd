@@ -45,10 +45,11 @@ describe("homepage", () => {
     const { container } = render(await HomePage());
     const sections = Array.from(container.querySelectorAll(":scope > section"));
 
-    expect(sections).toHaveLength(9);
+    expect(sections).toHaveLength(10);
     expect(within(sections[0] as HTMLElement).getByRole("heading", { level: 1 })).toBeInTheDocument();
-    expect(sections.slice(1, 8).map((s) => s.id)).toEqual([
+    expect(sections.slice(1, 9).map((s) => s.id)).toEqual([
       "tools",
+      "deliverability-check",
       "services",
       "why-cold-email-fails",
       "results",
@@ -56,7 +57,30 @@ describe("homepage", () => {
       "testimonials",
       "pricing",
     ]);
-    expect(within(sections[8] as HTMLElement).getByRole("link", { name: STRATEGY_CALL_LABEL })).toBeInTheDocument();
+    expect(within(sections[9] as HTMLElement).getByRole("link", { name: STRATEGY_CALL_LABEL })).toBeInTheDocument();
+  });
+
+  it("links the free deliverability check from the hero, under the main buttons", async () => {
+    render(await HomePage());
+    const hero = document.querySelector("section") as HTMLElement;
+    expect(within(hero).getByRole("link", { name: "Free deliverability check" })).toHaveAttribute(
+      "href",
+      "/tools/email-deliverability-checker",
+    );
+  });
+
+  it("has a deliverability check form after the proof bar that GETs the checker with ?domain=", async () => {
+    render(await HomePage());
+    const check = section("deliverability-check");
+    expect(within(check).getByRole("heading", { level: 2, name: "Is your domain ready to send?" })).toBeInTheDocument();
+    expect(within(check).getByText("Check SPF, DKIM, DMARC and MX free in 10 seconds")).toBeInTheDocument();
+    const form = within(check).getByTestId("home-deliverability-form");
+    expect(form).toHaveAttribute("action", "/tools/email-deliverability-checker");
+    expect(form).toHaveAttribute("method", "get");
+    const input = within(check).getByLabelText("Your domain");
+    expect(input).toHaveAttribute("name", "domain");
+    expect(input).toBeRequired();
+    expect(within(check).getByRole("button", { name: "Check my domain" })).toHaveAttribute("type", "submit");
   });
 
   it("alternates into dark Ink bands for Results, Testimonials and the final CTA", async () => {

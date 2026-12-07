@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { FinalCtaSection } from "@/components/public/final-cta-section";
 import { HeroSection } from "@/components/public/hero-section";
 import { HOME_FINAL_CTA } from "@/components/public/home-copy";
+import { HomeDeliverabilityCheckSection } from "@/components/public/home-deliverability-check-section";
 import { HomeResultsSection } from "@/components/public/home-results-section";
 import { HomeWhyFailsSection } from "@/components/public/home-why-fails-section";
 import { PricingTeaserSection } from "@/components/public/pricing-teaser-section";
@@ -31,6 +32,7 @@ export default async function HomePage() {
     <>
       <HeroSection stats={stats} />
       <ProofBarSection stats={stats} />
+      <HomeDeliverabilityCheckSection />
       <ServicesSection />
       <HomeWhyFailsSection />
       <HomeResultsSection />

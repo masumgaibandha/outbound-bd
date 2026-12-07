@@ -14,6 +14,12 @@
  *   suffixes .local, .internal and .arpa.
  */
 
+/**
+ * The checker page's query parameter (?domain=acme.com): it fills the field
+ * and runs the check on load. The homepage form submits under this name.
+ */
+export const DOMAIN_QUERY_PARAM = "domain";
+
 export const MAX_DOMAIN_LENGTH = 253;
 export const MAX_LABEL_LENGTH = 63;
 const MAX_RAW_INPUT = 2048;
