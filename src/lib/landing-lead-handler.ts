@@ -1,6 +1,5 @@
 import "server-only";
 
-import type { HydratedDocument } from "mongoose";
 import { NextResponse } from "next/server";
 import type { z } from "zod";
 
@@ -14,7 +13,8 @@ import {
   isRateLimited,
   logLeadSubmissionSkipped,
 } from "@/lib/inquiry-submission";
-import { Inquiry, type FormInquirySource, type InquiryDocument } from "@/lib/models/inquiry";
+import { recordFormLead } from "@/lib/lead-intake";
+import { Inquiry, type FormInquirySource } from "@/lib/models/inquiry";
 import { connectToDatabase } from "@/lib/mongoose";
 
 /**
@@ -110,7 +110,7 @@ export async function handleLandingLeadPost(
   // Every database operation for this submission lives in this one block —
   // same fix as /api/inquiries: a failure here returns a friendly JSON 500
   // and logs a non-sensitive diagnostic instead of an unhandled throw.
-  let created: HydratedDocument<InquiryDocument>;
+  let created: { id: string; createdAt: Date };
   try {
     await connectToDatabase();
 
@@ -136,13 +136,13 @@ export async function handleLandingLeadPost(
       return NextResponse.json({ ok: true }, { status: 201 });
     }
 
-    created = await Inquiry.create({
-      ...parsed.data,
-      attribution,
-      source,
-      status: "NEW",
-      ipAddress,
-    });
+    // A new lead, or merged into this email's open lead (see lead-intake.ts).
+    const result = await recordFormLead({ source, fields: parsed.data, attribution, ipAddress });
+    if (result.outcome === "duplicate") {
+      logLeadSubmissionSkipped(route, "duplicate");
+      return NextResponse.json({ ok: true }, { status: 201 });
+    }
+    created = result;
   } catch (error) {
     console.error(
       JSON.stringify({
@@ -159,7 +159,7 @@ export async function handleLandingLeadPost(
   // Internal notification, labeled with the source — best-effort and
   // strictly after persistence, same contract as /api/inquiries.
   const notificationResult = await sendContactNotification({
-    inquiryId: String(created._id),
+    inquiryId: created.id,
     source,
     name: parsed.data.name,
     email: parsed.data.email,
@@ -175,7 +175,7 @@ export async function handleLandingLeadPost(
     console.error(
       JSON.stringify({
         event: "contact_notification_failed",
-        inquiryId: String(created._id),
+        inquiryId: created.id,
         errorCode: notificationResult.errorCode,
       }),
     );
@@ -183,7 +183,7 @@ export async function handleLandingLeadPost(
 
   // Auto-reply to the prospect — best-effort, never affects this response.
   const autoReplyResult = await sendAgencyAutoReply({
-    inquiryId: String(created._id),
+    inquiryId: created.id,
     name: parsed.data.name,
     email: parsed.data.email,
     topic: autoReplyTopic,
@@ -196,7 +196,7 @@ export async function handleLandingLeadPost(
     console.error(
       JSON.stringify({
         event: "agency_auto_reply_failed",
-        inquiryId: String(created._id),
+        inquiryId: created.id,
         errorCode: autoReplyResult.errorCode,
       }),
     );
@@ -208,7 +208,7 @@ export async function handleLandingLeadPost(
     record,
     email: parsed.data.email,
     ipAddress,
-    inquiryId: String(created._id),
+    inquiryId: created.id,
     source,
   });
 

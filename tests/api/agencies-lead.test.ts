@@ -24,6 +24,7 @@ vi.mock("@/lib/tracking/capi", () => ({
 import { POST } from "@/app/api/agencies-lead/route";
 import { connectToDatabase } from "@/lib/mongoose";
 import { Inquiry } from "@/lib/models/inquiry";
+import { LeadActivity } from "@/lib/models/lead-activity";
 
 function validPayload(overrides: Record<string, unknown> = {}) {
   return {
@@ -65,6 +66,7 @@ beforeAll(async () => {
 
 beforeEach(async () => {
   await Inquiry.deleteMany({});
+  await LeadActivity.deleteMany({});
   sendMock.mockReset();
   sendMock.mockResolvedValue({ data: { id: "email_1" }, error: null });
   sendLeadEventMock.mockReset();
@@ -74,6 +76,7 @@ beforeEach(async () => {
 
 afterEach(async () => {
   await Inquiry.deleteMany({});
+  await LeadActivity.deleteMany({});
   vi.unstubAllEnvs();
   vi.restoreAllMocks();
 });
@@ -204,7 +207,7 @@ describe("POST /api/agencies-lead", () => {
     logSpy.mockRestore();
   });
 
-  it("does not treat a contact-form lead with the same email as a duplicate (source-scoped)", async () => {
+  it("merges into an open contact-form lead with the same email instead of creating a second lead", async () => {
     await Inquiry.create({
       source: "contact",
       name: "Alex Agency",
@@ -222,7 +225,9 @@ describe("POST /api/agencies-lead", () => {
 
     const response = await POST(postRequest(validPayload()));
     expect(response.status).toBe(201);
-    expect(await Inquiry.countDocuments({ email: "alex@someagency.com" })).toBe(2);
+    expect(await Inquiry.countDocuments({ email: "alex@someagency.com" })).toBe(1);
+    const activity = await LeadActivity.findOne({ type: "form-resubmitted" }).lean();
+    expect(activity?.details?.source).toBe("agencies-landing");
   });
 
   it("rate-limits after 3 submissions from the same IP within the window, shared with /api/inquiries's own counter", async () => {

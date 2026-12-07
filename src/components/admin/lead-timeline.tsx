@@ -16,6 +16,16 @@ const FIELD_LABELS: Record<string, string> = {
   company: "company",
   website: "website",
   channel: "channel",
+  service: "service",
+  targetMarket: "target market",
+  monthlyOutreachVolume: "outreach volume",
+  budgetRange: "budget",
+  currentOutreachSetup: "current setup",
+  goals: "goals",
+  need: "need",
+  activeClients: "active clients",
+  teamSize: "team size",
+  privacyConsent: "privacy consent",
 };
 
 function describe(entry: LeadActivityView): { title: ReactNode; body?: ReactNode } {
@@ -55,18 +65,26 @@ function describe(entry: LeadActivityView): { title: ReactNode; body?: ReactNode
     case "form-resubmitted": {
       const form = entry.details?.source as InquirySource | undefined;
       const lines = Object.entries(entry.details ?? {}).filter(([key]) => key !== "source");
+      const filled = (entry.changedFields ?? []).map((field) => FIELD_LABELS[field] ?? field);
       return {
-        title: <>Submitted the {form ? (SOURCE_LABELS[form] ?? form).toLowerCase() : "form"} again</>,
+        title: <>Submitted the {form ? (SOURCE_LABELS[form] ?? form).toLowerCase() : "website form"}</>,
         body:
-          lines.length > 0 ? (
-            <dl className="grid gap-1 text-sm">
-              {lines.map(([key, value]) => (
-                <div key={key} className="flex gap-2">
-                  <dt className="shrink-0 text-ink-muted">{key}:</dt>
-                  <dd className="min-w-0 break-words text-ink">{value}</dd>
-                </div>
-              ))}
-            </dl>
+          lines.length > 0 || filled.length > 0 ? (
+            <div className="flex flex-col gap-2">
+              {lines.length > 0 ? (
+                <dl className="grid gap-1 text-sm">
+                  {lines.map(([key, value]) => (
+                    <div key={key} className="flex gap-2">
+                      <dt className="shrink-0 text-ink-muted">{key}:</dt>
+                      <dd className="min-w-0 break-words text-ink">{value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              ) : null}
+              {filled.length > 0 ? (
+                <p className="text-xs text-ink-muted">Added to the lead, which had no {filled.join(", ")} yet.</p>
+              ) : null}
+            </div>
           ) : undefined,
       };
     }

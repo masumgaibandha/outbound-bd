@@ -3,6 +3,7 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 
 import { Inquiry, type InquirySource } from "@/lib/models/inquiry";
+import { LeadActivity } from "@/lib/models/lead-activity";
 import { sendLeadEvent } from "@/lib/tracking/capi";
 import {
   AGENCY_AD_CONSENT_COOKIE,
@@ -90,11 +91,14 @@ export function logLeadSubmissionSkipped(
 /** Requires an already-open database connection — call after `connectToDatabase()`. */
 export async function isRateLimited(ipAddress: string): Promise<boolean> {
   if (ipAddress === "unknown") return false;
-  const recentCount = await Inquiry.countDocuments({
-    ipAddress,
-    createdAt: { $gte: new Date(Date.now() - RATE_LIMIT_WINDOW_MS) },
-  });
-  return recentCount >= RATE_LIMIT_MAX;
+  const since = new Date(Date.now() - RATE_LIMIT_WINDOW_MS);
+  // A submission either creates a lead or is merged into an open one as a
+  // "form-resubmitted" activity (see lead-intake.ts), so count both.
+  const [newLeads, merges] = await Promise.all([
+    Inquiry.countDocuments({ ipAddress, createdAt: { $gte: since } }),
+    LeadActivity.countDocuments({ ipAddress, type: "form-resubmitted", createdAt: { $gte: since } }),
+  ]);
+  return newLeads + merges >= RATE_LIMIT_MAX;
 }
 
 export interface DispatchLeadCapiInput {

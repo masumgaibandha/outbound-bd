@@ -1,4 +1,3 @@
-import type { HydratedDocument } from "mongoose";
 import { NextResponse } from "next/server";
 
 import { sendAgencyAutoReply } from "@/lib/agency-auto-reply";
@@ -12,7 +11,8 @@ import {
   isRateLimited,
   logLeadSubmissionSkipped,
 } from "@/lib/inquiry-submission";
-import { Inquiry, type InquiryDocument } from "@/lib/models/inquiry";
+import { recordFormLead } from "@/lib/lead-intake";
+import { Inquiry } from "@/lib/models/inquiry";
 
 // A resubmit of the same person/company within this window is almost
 // always an accidental double-click or a retried request, not two distinct
@@ -75,7 +75,7 @@ export async function POST(request: Request) {
   // between. Catching it here instead returns a friendly JSON message and
   // logs a non-sensitive diagnostic (error name only — never a connection
   // string, stack trace, or visitor data).
-  let created: HydratedDocument<InquiryDocument>;
+  let created: { id: string; createdAt: Date };
   try {
     await connectToDatabase();
 
@@ -101,12 +101,13 @@ export async function POST(request: Request) {
       return NextResponse.json({ ok: true }, { status: 201 });
     }
 
-    created = await Inquiry.create({
-      ...parsed.data,
-      source: "contact",
-      status: "NEW",
-      ipAddress,
-    });
+    // A new lead, or merged into this email's open lead (see lead-intake.ts).
+    const result = await recordFormLead({ source: "contact", fields: parsed.data, ipAddress });
+    if (result.outcome === "duplicate") {
+      logLeadSubmissionSkipped(ROUTE, "duplicate");
+      return NextResponse.json({ ok: true }, { status: 201 });
+    }
+    created = result;
   } catch (error) {
     console.error(
       JSON.stringify({
@@ -125,7 +126,7 @@ export async function POST(request: Request) {
   // stored. Awaited (not fire-and-forget) so a failure is observed and
   // logged before the serverless invocation ends, but never rethrown.
   const notificationResult = await sendContactNotification({
-    inquiryId: String(created._id),
+    inquiryId: created.id,
     source: "contact",
     name: parsed.data.name,
     email: parsed.data.email,
@@ -144,7 +145,7 @@ export async function POST(request: Request) {
     console.error(
       JSON.stringify({
         event: "contact_notification_failed",
-        inquiryId: String(created._id),
+        inquiryId: created.id,
         errorCode: notificationResult.errorCode,
       }),
     );
@@ -155,7 +156,7 @@ export async function POST(request: Request) {
   // persistence like the notification above, so it is never reached for a
   // honeypot/timing-tripped, duplicate, or validation-failed submission.
   const autoReplyResult = await sendAgencyAutoReply({
-    inquiryId: String(created._id),
+    inquiryId: created.id,
     name: parsed.data.name,
     email: parsed.data.email,
     variant: "contact",
@@ -167,7 +168,7 @@ export async function POST(request: Request) {
     console.error(
       JSON.stringify({
         event: "agency_auto_reply_failed",
-        inquiryId: String(created._id),
+        inquiryId: created.id,
         errorCode: autoReplyResult.errorCode,
       }),
     );
@@ -182,7 +183,7 @@ export async function POST(request: Request) {
     record,
     email: parsed.data.email,
     ipAddress,
-    inquiryId: String(created._id),
+    inquiryId: created.id,
     source: "contact",
   });
 

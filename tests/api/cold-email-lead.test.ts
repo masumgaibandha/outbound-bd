@@ -23,6 +23,7 @@ import { POST as postAgenciesLead } from "@/app/api/agencies-lead/route";
 import { POST } from "@/app/api/cold-email-lead/route";
 import { connectToDatabase } from "@/lib/mongoose";
 import { Inquiry } from "@/lib/models/inquiry";
+import { LeadActivity } from "@/lib/models/lead-activity";
 
 function validPayload(overrides: Record<string, unknown> = {}) {
   return {
@@ -62,6 +63,7 @@ beforeAll(async () => {
 
 beforeEach(async () => {
   await Inquiry.deleteMany({});
+  await LeadActivity.deleteMany({});
   sendMock.mockReset();
   sendMock.mockResolvedValue({ data: { id: "email_1" }, error: null });
   sendLeadEventMock.mockReset();
@@ -71,6 +73,7 @@ beforeEach(async () => {
 
 afterEach(async () => {
   await Inquiry.deleteMany({});
+  await LeadActivity.deleteMany({});
   vi.unstubAllEnvs();
   vi.restoreAllMocks();
 });
@@ -148,7 +151,7 @@ describe("POST /api/cold-email-lead", () => {
     expect(saved?.teamSize).toBeUndefined();
   });
 
-  it("scopes the duplicate window to its own source", async () => {
+  it("merges into an open lead from another form, once per double submit", async () => {
     await Inquiry.create({
       source: "agencies-landing",
       name: "Sam Founder",
@@ -161,7 +164,8 @@ describe("POST /api/cold-email-lead", () => {
     await POST(coldEmailRequest(validPayload()));
     await POST(coldEmailRequest(validPayload(), { "x-forwarded-for": "203.0.113.9" }));
 
-    expect(await Inquiry.countDocuments({ source: "cold-email-landing" })).toBe(1);
+    expect(await Inquiry.countDocuments({ email: "sam@somecompany.com" })).toBe(1);
+    expect(await LeadActivity.countDocuments({ type: "form-resubmitted", "details.source": "cold-email-landing" })).toBe(1);
   });
 
   it("silently skips a honeypot submission without saving", async () => {

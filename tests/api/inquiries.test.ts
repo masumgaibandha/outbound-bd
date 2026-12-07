@@ -30,6 +30,7 @@ vi.mock("@/lib/tracking/capi", () => ({
 import { POST } from "@/app/api/inquiries/route";
 import { connectToDatabase } from "@/lib/mongoose";
 import { Inquiry } from "@/lib/models/inquiry";
+import { LeadActivity } from "@/lib/models/lead-activity";
 
 function validPayload(overrides: Record<string, unknown> = {}) {
   return {
@@ -64,6 +65,7 @@ beforeAll(async () => {
 
 beforeEach(async () => {
   await Inquiry.deleteMany({});
+  await LeadActivity.deleteMany({});
   sendMock.mockReset();
   sendMock.mockResolvedValue({ data: { id: "email_1" }, error: null });
   sendLeadEventMock.mockReset();
@@ -73,6 +75,7 @@ beforeEach(async () => {
 
 afterEach(async () => {
   await Inquiry.deleteMany({});
+  await LeadActivity.deleteMany({});
   vi.unstubAllEnvs();
   vi.restoreAllMocks();
 });
@@ -203,12 +206,74 @@ describe("POST /api/inquiries", () => {
     logSpy.mockRestore();
   });
 
-  it("allows a second inquiry from a different company for the same email", async () => {
+  it("merges a second submission from the same email into the open lead as a form-resubmitted activity", async () => {
+    await POST(postRequest(validPayload()));
+    const response = await POST(postRequest(validPayload({ company: "A Different Co", goals: "Second message" })));
+
+    expect(response.status).toBe(201);
+    const leads = await Inquiry.find({ email: "jordan@acme.com" }).lean();
+    expect(leads).toHaveLength(1);
+    // Nothing the lead already had is overwritten.
+    expect(leads[0]).toMatchObject({ company: "Acme Inc", status: "NEW", channel: "website-form", domain: "acme.com" });
+
+    const activity = await LeadActivity.findOne({ leadId: leads[0]._id }).lean();
+    expect(activity).toMatchObject({ type: "form-resubmitted", actor: "website", changedFields: [] });
+    expect(activity?.details).toMatchObject({ source: "contact", Company: "A Different Co", Goals: "Second message" });
+  });
+
+  it("ignores a double submit of the merged form within 5 minutes", async () => {
     await POST(postRequest(validPayload()));
     await POST(postRequest(validPayload({ company: "A Different Co" })));
+    await POST(postRequest(validPayload({ company: "A Different Co" })));
 
-    const count = await Inquiry.countDocuments({ email: "jordan@acme.com" });
-    expect(count).toBe(2);
+    expect(await LeadActivity.countDocuments({ type: "form-resubmitted" })).toBe(1);
+  });
+
+  it("starts a new lead when the email's earlier lead is Won or Lost", async () => {
+    await POST(postRequest(validPayload()));
+    await Inquiry.updateOne({ email: "jordan@acme.com" }, { $set: { status: "LOST" } });
+    await POST(postRequest(validPayload({ company: "A Different Co" })));
+
+    expect(await Inquiry.countDocuments({ email: "jordan@acme.com" })).toBe(2);
+    expect(await LeadActivity.countDocuments({})).toBe(0);
+  });
+
+  it("fills only empty fields on a lead added by hand, and keeps its stage and channel", async () => {
+    const manual = await Inquiry.create({
+      source: "manual",
+      channel: "linkedin",
+      name: "Jordan From LinkedIn",
+      email: "jordan@acme.com",
+      status: "REPLIED",
+    });
+
+    await POST(postRequest(validPayload()));
+
+    const lead = await Inquiry.findById(manual._id).lean();
+    expect(lead).toMatchObject({
+      name: "Jordan From LinkedIn",
+      source: "manual",
+      channel: "linkedin",
+      status: "REPLIED",
+      company: "Acme Inc",
+      domain: "acme.com",
+      privacyConsent: true,
+    });
+    const activity = await LeadActivity.findOne({ leadId: manual._id }).lean();
+    expect(activity?.changedFields).toEqual(expect.arrayContaining(["company", "website", "service", "goals"]));
+  });
+
+  it("counts merged submissions toward the per-IP rate limit", async () => {
+    const headers = { "x-forwarded-for": "203.0.113.55" };
+    for (const company of ["One", "Two", "Three"]) {
+      await POST(postRequest(validPayload({ company, goals: `Message number ${company}, about our outreach.` }), headers));
+      // Past the 5-minute double-submit guard, still inside the 10-minute rate window.
+      await LeadActivity.updateMany({}, { $set: { createdAt: new Date(Date.now() - 6 * 60 * 1000) } });
+    }
+    expect(await Inquiry.countDocuments({})).toBe(1);
+    expect(await LeadActivity.countDocuments({ type: "form-resubmitted" })).toBe(2);
+    const response = await POST(postRequest(validPayload({ company: "Four" }), headers));
+    expect(response.status).toBe(429);
   });
 });
 

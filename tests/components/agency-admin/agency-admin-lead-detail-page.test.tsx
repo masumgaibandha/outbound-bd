@@ -107,6 +107,25 @@ describe("AdminLeadDetailPage", () => {
     expect(screen.getByText("Replied", { selector: "strong" })).toBeInTheDocument();
   });
 
+  it("shows a merged form submission with what was sent and which empty fields it filled", async () => {
+    const created = await createLead();
+    await LeadActivity.create({
+      leadId: created._id,
+      type: "form-resubmitted",
+      actor: "website",
+      details: { source: "agencies-landing", Budget: "$2,000+ / month", Goals: "Twenty meetings a month" },
+      changedFields: ["budgetRange"],
+      createdAt: new Date("2026-09-04T00:00:00Z"),
+    });
+
+    const element = await AdminLeadDetailPage({ params: Promise.resolve({ id: String(created._id) }) });
+    render(element);
+
+    expect(screen.getByText("Submitted the agencies landing page")).toBeInTheDocument();
+    expect(screen.getByText("Twenty meetings a month")).toBeInTheDocument();
+    expect(screen.getByText("Added to the lead, which had no budget yet.")).toBeInTheDocument();
+  });
+
   it("shows a neutral message (not the create form) for a non-WON lead with no client yet", async () => {
     const created = await createLead({ status: "CONTACTED" });
     const element = await AdminLeadDetailPage({ params: Promise.resolve({ id: String(created._id) }) });
