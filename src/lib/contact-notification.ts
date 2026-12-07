@@ -5,7 +5,7 @@ import { Resend } from "resend";
 import { ACTIVE_CLIENTS_OPTIONS, AGENCY_NEED_OPTIONS } from "@/lib/agency-inquiry-schema";
 import { COLD_EMAIL_NEED_OPTIONS, TEAM_SIZE_OPTIONS } from "@/lib/cold-email-inquiry-schema";
 import { BUDGET_RANGE_OPTIONS, SERVICE_INTEREST_OPTIONS } from "@/lib/inquiry-schema";
-import type { InquirySource } from "@/lib/models/inquiry";
+import type { FormInquirySource } from "@/lib/models/inquiry";
 
 /**
  * Internal "new lead" notification - sent to CONTACT_NOTIFICATION_EMAIL
@@ -24,7 +24,7 @@ export type SendContactNotificationResult = { ok: true } | { ok: false; errorCod
 
 export interface ContactNotificationInput {
   inquiryId: string;
-  source: InquirySource;
+  source: FormInquirySource;
   name: string;
   email: string;
   website: string;
@@ -45,7 +45,7 @@ export interface ContactNotificationInput {
   need?: string;
 }
 
-const SOURCE_LABELS: Record<InquirySource, string> = {
+const SOURCE_LABELS: Record<FormInquirySource, string> = {
   contact: "Contact form",
   "agencies-landing": "Agencies landing page",
   "cold-email-landing": "Cold email landing page",

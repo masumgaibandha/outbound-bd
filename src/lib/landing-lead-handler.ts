@@ -14,7 +14,7 @@ import {
   isRateLimited,
   logLeadSubmissionSkipped,
 } from "@/lib/inquiry-submission";
-import { Inquiry, type InquiryDocument, type InquirySource } from "@/lib/models/inquiry";
+import { Inquiry, type FormInquirySource, type InquiryDocument } from "@/lib/models/inquiry";
 import { connectToDatabase } from "@/lib/mongoose";
 
 /**
@@ -39,7 +39,7 @@ export interface LandingLeadInput {
 
 export interface LandingLeadRouteConfig {
   route: string;
-  source: Exclude<InquirySource, "contact">;
+  source: Exclude<FormInquirySource, "contact">;
   schema: z.ZodType<LandingLeadInput>;
   /** Completes the auto-reply's "Thanks for reaching out about cold email for ___." line. */
   autoReplyTopic: string;

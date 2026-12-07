@@ -47,7 +47,7 @@ export async function changeStatusAction(
   const statusResult = leadStatusValueSchema.safeParse(formData.get("status"));
   if (!statusResult.success) return { ok: false, message: "Select a valid status." };
 
-  const updated = await changeLeadStatus(idResult.data, statusResult.data as InquiryStatus);
+  const updated = await changeLeadStatus(idResult.data, statusResult.data as InquiryStatus, authorized.actor);
   if (!updated) return { ok: false, message: "Lead not found." };
 
   revalidatePath(`/admin/leads/${idResult.data}`);
@@ -73,7 +73,7 @@ export async function addNoteAction(
     return { ok: false, message: textResult.error.issues[0]?.message ?? "Invalid note." };
   }
 
-  const updated = await addLeadNote(idResult.data, textResult.data);
+  const updated = await addLeadNote(idResult.data, textResult.data, authorized.actor);
   if (!updated) return { ok: false, message: "Lead not found." };
 
   revalidatePath(`/admin/leads/${idResult.data}`);

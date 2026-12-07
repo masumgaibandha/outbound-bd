@@ -27,10 +27,11 @@ vi.mock("@/lib/site-content/get-site-content", async () => {
 import { connectToDatabase } from "@/lib/mongoose";
 import { Client } from "@/lib/models/client";
 import { Inquiry } from "@/lib/models/inquiry";
+import { LeadActivity } from "@/lib/models/lead-activity";
 import AdminLeadDetailPage from "@/app/admin/leads/[id]/page";
 
 afterEach(async () => {
-  await Promise.all([Inquiry.deleteMany({}), Client.deleteMany({})]);
+  await Promise.all([Inquiry.deleteMany({}), Client.deleteMany({}), LeadActivity.deleteMany({})]);
 });
 
 afterAll(async () => {
@@ -82,28 +83,28 @@ describe("AdminLeadDetailPage", () => {
     expect(websiteLink?.getAttribute("rel")).toBe("noopener noreferrer");
   });
 
-  it("shows 'No status changes yet' and 'No notes yet' for a document with neither", async () => {
+  it("shows only the creation entry in the timeline for a lead with no activity", async () => {
     const created = await createLead();
     const element = await AdminLeadDetailPage({ params: Promise.resolve({ id: String(created._id) }) });
     render(element);
 
-    expect(screen.getByText("No status changes yet.")).toBeInTheDocument();
-    expect(screen.getByText("No notes yet.")).toBeInTheDocument();
+    expect(screen.getByText(/^Lead created · Contact form/)).toBeInTheDocument();
   });
 
-  it("shows notes newest first", async () => {
-    const created = await createLead({
-      notes: [
-        { text: "First note", createdAt: new Date("2026-09-01T00:00:00Z") },
-        { text: "Second note", createdAt: new Date("2026-09-02T00:00:00Z") },
-      ],
-    });
+  it("shows notes and stage changes newest first, with who made them", async () => {
+    const created = await createLead();
+    await LeadActivity.create([
+      { leadId: created._id, type: "note", actor: "qa-admin", text: "First note", createdAt: new Date("2026-09-01T00:00:00Z") },
+      { leadId: created._id, type: "status", actor: "qa-admin", fromStatus: "NEW", toStatus: "REPLIED", createdAt: new Date("2026-09-02T00:00:00Z") },
+      { leadId: created._id, type: "note", actor: "qa-admin", text: "Second note", createdAt: new Date("2026-09-03T00:00:00Z") },
+    ]);
 
     const element = await AdminLeadDetailPage({ params: Promise.resolve({ id: String(created._id) }) });
     render(element);
 
     const noteTexts = screen.getAllByText(/^(First|Second) note$/).map((node) => node.textContent);
     expect(noteTexts).toEqual(["Second note", "First note"]);
+    expect(screen.getByText("Replied", { selector: "strong" })).toBeInTheDocument();
   });
 
   it("shows a neutral message (not the create form) for a non-WON lead with no client yet", async () => {

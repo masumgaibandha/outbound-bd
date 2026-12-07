@@ -7,6 +7,8 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 
 import { connectToDatabase } from "@/lib/mongoose";
 import { Inquiry } from "@/lib/models/inquiry";
+import { LeadActivity } from "@/lib/models/lead-activity";
+import { listLeadActivity } from "@/lib/agency-admin/lead-activity-repository";
 import {
   addLeadNote,
   buildLeadsFilterQuery,
@@ -22,7 +24,7 @@ beforeAll(async () => {
 });
 
 afterEach(async () => {
-  await Inquiry.deleteMany({});
+  await Promise.all([Inquiry.deleteMany({}), LeadActivity.deleteMany({})]);
 });
 
 afterAll(async () => {
@@ -122,18 +124,27 @@ describe("findLeadById / changeLeadStatus / addLeadNote", () => {
     expect(missing).toBeNull();
   });
 
-  it("changing status sets status and appends a statusHistory entry", async () => {
+  it("changing status sets status and records a status activity with the stage it moved from", async () => {
     const created = await createLead();
-    const updated = await changeLeadStatus(String(created._id), "CONTACTED");
+    const updated = await changeLeadStatus(String(created._id), "CONTACTED", "qa-admin");
     expect(updated?.status).toBe("CONTACTED");
-    expect(updated?.statusHistory).toHaveLength(1);
-    expect(updated?.statusHistory[0].status).toBe("CONTACTED");
 
-    const again = await changeLeadStatus(String(created._id), "CALL_BOOKED");
-    expect(again?.statusHistory).toHaveLength(2);
+    await changeLeadStatus(String(created._id), "REPLIED", "qa-admin");
+    const history = await listLeadActivity(String(created._id));
+    expect(history.map((entry) => [entry.type, entry.fromStatus, entry.toStatus, entry.actor])).toEqual([
+      ["status", "CONTACTED", "REPLIED", "qa-admin"],
+      ["status", "NEW", "CONTACTED", "qa-admin"],
+    ]);
   });
 
-  it("an existing NEW document with no statusHistory field still loads and can transition", async () => {
+  it("re-saving the current stage changes nothing and records nothing", async () => {
+    const created = await createLead({ status: "CONTACTED" });
+    const updated = await changeLeadStatus(String(created._id), "CONTACTED", "qa-admin");
+    expect(updated?.status).toBe("CONTACTED");
+    expect(await listLeadActivity(String(created._id))).toEqual([]);
+  });
+
+  it("an existing NEW document with no CRM fields still loads and can transition", async () => {
     const connection = await connectToDatabase();
     const db = connection.connection.db;
     if (!db) throw new Error("no db");
@@ -153,25 +164,27 @@ describe("findLeadById / changeLeadStatus / addLeadNote", () => {
     expect(found?.statusHistory).toEqual([]);
     expect(found?.notes).toEqual([]);
 
-    const updated = await changeLeadStatus(inserted.insertedId.toString(), "CONTACTED");
-    expect(updated?.statusHistory).toHaveLength(1);
+    const updated = await changeLeadStatus(inserted.insertedId.toString(), "CONTACTED", "qa-admin");
+    expect(updated?.status).toBe("CONTACTED");
+    expect(await listLeadActivity(inserted.insertedId.toString())).toHaveLength(1);
   });
 
-  it("adding a note appends to the notes array without touching status", async () => {
+  it("adding a note records a note activity without touching status", async () => {
     const created = await createLead();
-    const updated = await addLeadNote(String(created._id), "Called, left voicemail.");
-    expect(updated?.notes).toHaveLength(1);
-    expect(updated?.notes[0].text).toBe("Called, left voicemail.");
+    const updated = await addLeadNote(String(created._id), "Called, left voicemail.", "qa-admin");
     expect(updated?.status).toBe("NEW");
+    await addLeadNote(String(created._id), "Follow-up scheduled.", "qa-admin");
 
-    const again = await addLeadNote(String(created._id), "Follow-up scheduled.");
-    expect(again?.notes).toHaveLength(2);
+    const history = await listLeadActivity(String(created._id));
+    expect(history.map((entry) => entry.text)).toEqual(["Follow-up scheduled.", "Called, left voicemail."]);
+    expect(history.every((entry) => entry.type === "note")).toBe(true);
   });
 
-  it("returns null for a status change or note on a nonexistent lead", async () => {
+  it("returns null for a status change or note on a nonexistent lead, and records nothing", async () => {
     const missingId = new mongoose.Types.ObjectId().toString();
-    expect(await changeLeadStatus(missingId, "WON")).toBeNull();
-    expect(await addLeadNote(missingId, "note")).toBeNull();
+    expect(await changeLeadStatus(missingId, "WON", "qa-admin")).toBeNull();
+    expect(await addLeadNote(missingId, "note", "qa-admin")).toBeNull();
+    expect(await LeadActivity.countDocuments({})).toBe(0);
   });
 });
 

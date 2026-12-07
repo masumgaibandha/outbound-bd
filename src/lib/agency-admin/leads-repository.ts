@@ -4,6 +4,7 @@ import type { QueryFilter } from "mongoose";
 
 import type { LeadFiltersInput } from "@/lib/agency-admin/validation";
 import { dhakaDateOnlyToUtcEndExclusive, dhakaDateOnlyToUtcStart } from "@/lib/agency-admin/timezone";
+import { recordLeadActivity } from "@/lib/agency-admin/lead-activity-repository";
 import { Inquiry, type InquiryDocument, type InquiryStatus } from "@/lib/models/inquiry";
 import { connectToDatabase } from "@/lib/mongoose";
 
@@ -52,11 +53,11 @@ export interface LeadListRow {
   createdAt: Date;
   name: string;
   email: string;
-  website: string;
+  website?: string;
   source: InquiryDocument["source"];
   service?: string;
   need?: string;
-  budgetRange: string;
+  budgetRange?: string;
   activeClients?: string;
   teamSize?: string;
   utmCampaign?: string;
@@ -144,36 +145,32 @@ export async function findLeadById(id: string): Promise<LeadDetail | null> {
 }
 
 /**
- * Appends a `statusHistory` entry and sets `status` in one atomic update.
- * `null` if `id` doesn't match any document. A no-op status change (same
- * value) still records a history entry — the operator explicitly chose to
- * re-save it, which is itself a fact worth keeping, not a distinct
- * "unchanged" branch to special-case.
+ * Sets `status` and records a "status" activity with the stage it moved
+ * from (read atomically, from the same update). `null` if `id` doesn't
+ * match any document. Re-saving the stage a lead is already in changes
+ * nothing and records nothing — a board drop back into the same column
+ * isn't an event.
  */
-export async function changeLeadStatus(id: string, status: InquiryStatus): Promise<LeadDetail | null> {
+export async function changeLeadStatus(id: string, status: InquiryStatus, actor: string): Promise<LeadDetail | null> {
   await connectToDatabase();
-  const changedAt = new Date();
-  const doc = await Inquiry.findByIdAndUpdate(
-    id,
-    {
-      $set: { status },
-      $push: { statusHistory: { status, changedAt } },
-    },
-    { returnDocument: "after" },
-  ).lean<(InquiryDocument & { _id: unknown }) | null>();
-  if (!doc) return null;
-  return toLeadDetail(doc);
+  const before = await Inquiry.findByIdAndUpdate(id, { $set: { status } }, { returnDocument: "before" }).lean<
+    (InquiryDocument & { _id: unknown }) | null
+  >();
+  if (!before) return null;
+  if (before.status !== status) {
+    await recordLeadActivity({ leadId: id, type: "status", actor, fromStatus: before.status, toStatus: status });
+  }
+  return toLeadDetail({ ...before, status });
 }
 
-/** Append-only — no edit/delete in this round. `null` if `id` doesn't match any document. */
-export async function addLeadNote(id: string, text: string): Promise<LeadDetail | null> {
+/** Records a "note" activity and marks the lead as just updated. Append-only. `null` if `id` doesn't match any document. */
+export async function addLeadNote(id: string, text: string, actor: string): Promise<LeadDetail | null> {
   await connectToDatabase();
-  const doc = await Inquiry.findByIdAndUpdate(
-    id,
-    { $push: { notes: { text, createdAt: new Date() } } },
-    { returnDocument: "after" },
-  ).lean<(InquiryDocument & { _id: unknown }) | null>();
+  const doc = await Inquiry.findByIdAndUpdate(id, { $set: { updatedAt: new Date() } }, { returnDocument: "after", timestamps: false }).lean<
+    (InquiryDocument & { _id: unknown }) | null
+  >();
   if (!doc) return null;
+  await recordLeadActivity({ leadId: id, type: "note", actor, text });
   return toLeadDetail(doc);
 }
 

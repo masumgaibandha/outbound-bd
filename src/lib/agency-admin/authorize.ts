@@ -26,12 +26,16 @@ import { isRequestSameOrigin } from "@/lib/masterclass/origin-validation";
  * Read-only route handlers (the CSV exports) call `requireAgencyAdmin()`
  * directly instead — the origin check here is specifically CSRF
  * defense-in-depth for state-changing requests, not a general auth gate.
+ *
+ * On success it returns the verified Basic Auth username as `actor`, which
+ * the CRM records on every lead activity it writes.
  */
-export type AuthorizeActionResult = { ok: true } | { ok: false; message: string };
+export type AuthorizeActionResult = { ok: true; actor: string } | { ok: false; message: string };
 
 export async function authorizeAgencyAdminAction(): Promise<AuthorizeActionResult> {
+  let actor: string;
   try {
-    await requireAgencyAdmin();
+    actor = await requireAgencyAdmin();
   } catch (error) {
     if (error instanceof UnauthorizedAgencyAdminError) {
       return { ok: false, message: NOT_AUTHORIZED_MESSAGE };
@@ -45,5 +49,5 @@ export async function authorizeAgencyAdminAction(): Promise<AuthorizeActionResul
     return { ok: false, message: ORIGIN_REJECTED_MESSAGE };
   }
 
-  return { ok: true };
+  return { ok: true, actor };
 }

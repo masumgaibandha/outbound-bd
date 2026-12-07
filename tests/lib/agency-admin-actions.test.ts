@@ -15,6 +15,7 @@ vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
 import { connectToDatabase } from "@/lib/mongoose";
 import { Inquiry } from "@/lib/models/inquiry";
+import { LeadActivity } from "@/lib/models/lead-activity";
 import { RATE_LIMIT_COLLECTION } from "@/lib/masterclass/rate-limit";
 import { changeStatusAction, addNoteAction } from "@/app/admin/leads/actions";
 import { NOT_AUTHORIZED_MESSAGE, ORIGIN_REJECTED_MESSAGE } from "@/lib/agency-admin/messages";
@@ -81,6 +82,7 @@ beforeEach(async () => {
   const connection = await connectToDatabase();
   await Promise.all([
     Inquiry.deleteMany({}),
+    LeadActivity.deleteMany({}),
     connection.connection.db?.collection(RATE_LIMIT_COLLECTION).deleteMany({}),
   ]);
 
@@ -101,7 +103,7 @@ afterAll(async () => {
 });
 
 describe("changeStatusAction", () => {
-  it("updates status and appends a statusHistory entry for an authorized request", async () => {
+  it("updates status and records a status activity by the signed-in admin for an authorized request", async () => {
     const lead = await createLead();
     mockRequestHeaders();
 
@@ -112,7 +114,9 @@ describe("changeStatusAction", () => {
     expect(result.ok).toBe(true);
     const fresh = await Inquiry.findById(lead._id);
     expect(fresh?.status).toBe("CONTACTED");
-    expect(fresh?.statusHistory).toHaveLength(1);
+    const activity = await LeadActivity.find({ leadId: lead._id }).lean();
+    expect(activity).toHaveLength(1);
+    expect(activity[0]).toMatchObject({ type: "status", fromStatus: "NEW", toStatus: "CONTACTED", actor: ADMIN_USER });
   });
 
   it("rejects an unauthorized request and never mutates the document", async () => {
@@ -222,9 +226,9 @@ describe("addNoteAction", () => {
     const result = await addNoteAction(String(lead._id), { ok: true, message: "" }, formData);
 
     expect(result.ok).toBe(true);
-    const fresh = await Inquiry.findById(lead._id);
-    expect(fresh?.notes).toHaveLength(1);
-    expect(fresh?.notes[0].text).toBe("Called, left voicemail.");
+    const notes = await LeadActivity.find({ leadId: lead._id, type: "note" }).lean();
+    expect(notes).toHaveLength(1);
+    expect(notes[0]).toMatchObject({ text: "Called, left voicemail.", actor: ADMIN_USER });
   });
 
   it("rejects an empty note", async () => {
@@ -236,8 +240,7 @@ describe("addNoteAction", () => {
     const result = await addNoteAction(String(lead._id), { ok: true, message: "" }, formData);
 
     expect(result.ok).toBe(false);
-    const fresh = await Inquiry.findById(lead._id);
-    expect(fresh?.notes).toHaveLength(0);
+    expect(await LeadActivity.countDocuments({ leadId: lead._id })).toBe(0);
   });
 
   it("rejects an unauthorized request and never mutates the document", async () => {
@@ -249,8 +252,7 @@ describe("addNoteAction", () => {
     const result = await addNoteAction(String(lead._id), { ok: true, message: "" }, formData);
 
     expect(result).toEqual({ ok: false, message: NOT_AUTHORIZED_MESSAGE });
-    const fresh = await Inquiry.findById(lead._id);
-    expect(fresh?.notes).toHaveLength(0);
+    expect(await LeadActivity.countDocuments({ leadId: lead._id })).toBe(0);
   });
 
   it("succeeds when Origin matches the forwarded host", async () => {
@@ -273,8 +275,7 @@ describe("addNoteAction", () => {
     const result = await addNoteAction(String(lead._id), { ok: true, message: "" }, formData);
 
     expect(result).toEqual({ ok: false, message: ORIGIN_REJECTED_MESSAGE });
-    const fresh = await Inquiry.findById(lead._id);
-    expect(fresh?.notes).toHaveLength(0);
+    expect(await LeadActivity.countDocuments({ leadId: lead._id })).toBe(0);
   });
 
   it("rejects when the Origin header is missing entirely, even with correct credentials", async () => {
@@ -286,7 +287,6 @@ describe("addNoteAction", () => {
     const result = await addNoteAction(String(lead._id), { ok: true, message: "" }, formData);
 
     expect(result).toEqual({ ok: false, message: ORIGIN_REJECTED_MESSAGE });
-    const fresh = await Inquiry.findById(lead._id);
-    expect(fresh?.notes).toHaveLength(0);
+    expect(await LeadActivity.countDocuments({ leadId: lead._id })).toBe(0);
   });
 });

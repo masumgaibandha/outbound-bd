@@ -3,14 +3,15 @@ import "server-only";
 import { Schema, model, models } from "mongoose";
 
 /**
- * The agency admin pipeline (Round 4A, `/admin/leads`). Every document
- * created before this pipeline existed stored the literal string "NEW" and
- * keeps working unchanged — this is a superset of the old single-value type,
- * not a migration.
+ * The agency admin pipeline (Round 4A, `/admin/leads`; "REPLIED" added with
+ * the CRM in Phase 1). Every document created before this pipeline existed
+ * stored the literal string "NEW" and keeps working unchanged — each
+ * addition is a superset of the old type, not a migration.
  */
 export type InquiryStatus =
   | "NEW"
   | "CONTACTED"
+  | "REPLIED"
   | "CALL_BOOKED"
   | "PROPOSAL_SENT"
   | "WON"
@@ -29,7 +30,28 @@ export type InquiryStatus =
  * or a `.lean()` read, which is why `scripts/migrations/0002-backfill-inquiry-source.ts`
  * exists — see that file's doc comment.
  */
-export type InquirySource = "contact" | "agencies-landing" | "cold-email-landing";
+export type InquirySource = FormInquirySource | "manual" | "import";
+
+/** The public forms. "manual" (added in `/admin/leads/new`) and "import" (CSV) are the CRM's own ways in. */
+export type FormInquirySource = "contact" | "agencies-landing" | "cold-email-landing";
+
+/**
+ * Where the lead came from as a sales channel (CRM, Phase 1) — separate
+ * from `source`, which is how the record entered the database (which form,
+ * added by hand, or a CSV import). Every form submission is "website-form";
+ * staff pick the channel for a manual or imported lead.
+ * `scripts/migrations/0003-crm-leads.ts` backfilled it on every document
+ * that predates it, for the same raw-filter/`.lean()` reason 0002 exists.
+ */
+export type LeadChannel =
+  | "website-form"
+  | "cold-email"
+  | "linkedin"
+  | "upwork"
+  | "fiverr"
+  | "free-tool"
+  | "referral"
+  | "other";
 
 /** First-touch ad/campaign attribution, captured client-side on landing — see src/lib/agency-attribution.ts. Only ever populated for the two landing-page sources; a contact-form submission has none of this. */
 export interface InquiryAttribution {
@@ -42,13 +64,18 @@ export interface InquiryAttribution {
   landingPath?: string;
 }
 
-/** One entry per status transition, oldest first as stored — `/admin/leads` reads them newest-first. Never rewritten or removed once appended. */
+/**
+ * One entry per status transition, oldest first as stored. Legacy: since
+ * the CRM (Phase 1) every status change and note is a `LeadActivity`
+ * document instead (see `models/lead-activity.ts`); migration 0003 copied
+ * these arrays there. Kept on old documents, no longer written.
+ */
 export interface InquiryStatusHistoryEntry {
   status: InquiryStatus;
   changedAt: Date;
 }
 
-/** Append-only private admin note — no edit/delete in this round (see CLAUDE.md's Round 4A note). */
+/** Append-only private admin note. Legacy, like `statusHistory`: new notes are `LeadActivity` documents. */
 export interface InquiryNote {
   text: string;
   createdAt: Date;
@@ -56,20 +83,32 @@ export interface InquiryNote {
 
 export interface InquiryDocument {
   source: InquirySource;
+  channel: LeadChannel;
   name: string;
   email: string;
-  /** Contact-form only ("company name"). Absent for an agencies-landing lead. */
+  /** Contact form, manual and imported leads. Absent for a landing-page lead. */
   company?: string;
-  /** "Company website" for the contact form, "agency website" for the agencies landing form — same field, same normalizeWebsite() handling, either way. */
-  website: string;
+  /**
+   * "Company website" for the contact form, "agency website" for the
+   * agencies landing form — same field, same normalizeWebsite() handling,
+   * either way. Every public form still requires it (their Zod schemas);
+   * only a manual or imported lead may lack one.
+   */
+  website?: string;
+  /** Lowercased host of `website` (no "www."), else the email's domain unless it is a free mailbox. Used for duplicate checks. See `lead-domain.ts`. */
+  domain?: string;
+  /** Start of the Asia/Dhaka day the next follow-up is due. Absent when none is planned. */
+  nextFollowUpAt?: Date;
+  /** Set on every lead created by one CSV import, so that import can be undone. */
+  importBatchId?: string;
   /** Contact-form only. */
   service?: string;
   /** Contact-form only. */
   targetMarket?: string;
   /** Contact-form only. */
   monthlyOutreachVolume?: string;
-  /** Both forms populate this — option sets differ (see BUDGET_RANGE_OPTIONS vs AGENCY_BUDGET_OPTIONS) but the field/semantics are shared. */
-  budgetRange: string;
+  /** Every form populates this — option sets differ (see BUDGET_RANGE_OPTIONS vs AGENCY_BUDGET_OPTIONS) but the field/semantics are shared. Absent on a manual or imported lead. */
+  budgetRange?: string;
   /** Contact-form only. */
   currentOutreachSetup?: string;
   /** Contact-form only. */
@@ -81,7 +120,8 @@ export interface InquiryDocument {
   /** Both landing forms: agencies-landing uses AGENCY_NEED_OPTIONS, cold-email-landing uses COLD_EMAIL_NEED_OPTIONS. */
   need?: string;
   attribution?: InquiryAttribution;
-  privacyConsent: boolean;
+  /** Always `true` for a form submission (the form schemas require it). Absent on a manual or imported lead, which never saw the form. */
+  privacyConsent?: boolean;
   status: InquiryStatus;
   /** Empty for every document created before Round 4A, including legacy ones with no `source` at all — the admin UI shows "No status changes yet" rather than treating that as an error. */
   statusHistory: InquiryStatusHistoryEntry[];
@@ -123,21 +163,25 @@ const noteSchema = new Schema<InquiryNote>(
 const inquirySchema = new Schema<InquiryDocument>(
   {
     source: { type: String, required: true, default: "contact" },
+    channel: { type: String, required: true, default: "website-form" },
     name: { type: String, required: true, trim: true },
     email: { type: String, required: true, trim: true, lowercase: true },
     company: { type: String, trim: true },
-    website: { type: String, required: true, trim: true },
+    website: { type: String, trim: true },
+    domain: { type: String, trim: true, lowercase: true },
+    nextFollowUpAt: { type: Date },
+    importBatchId: { type: String },
     service: { type: String },
     targetMarket: { type: String, trim: true },
     monthlyOutreachVolume: { type: String },
-    budgetRange: { type: String, required: true },
+    budgetRange: { type: String },
     currentOutreachSetup: { type: String, trim: true, default: "" },
     goals: { type: String, trim: true },
     activeClients: { type: String },
     teamSize: { type: String },
     need: { type: String },
     attribution: { type: attributionSchema },
-    privacyConsent: { type: Boolean, required: true },
+    privacyConsent: { type: Boolean },
     status: { type: String, required: true, default: "NEW" },
     statusHistory: { type: [statusHistorySchema], default: [] },
     notes: { type: [noteSchema], default: [] },
@@ -157,6 +201,11 @@ inquirySchema.index({ email: 1, source: 1, createdAt: -1 });
 inquirySchema.index({ createdAt: -1 });
 inquirySchema.index({ status: 1, createdAt: -1 });
 inquirySchema.index({ source: 1, createdAt: -1 });
+// CRM (Phase 1): follow-up queue, duplicate checks, channel filter, import undo.
+inquirySchema.index({ nextFollowUpAt: 1, status: 1 });
+inquirySchema.index({ domain: 1 });
+inquirySchema.index({ channel: 1, createdAt: -1 });
+inquirySchema.index({ importBatchId: 1 }, { sparse: true });
 
 export const Inquiry =
   models.Inquiry ?? model<InquiryDocument>("Inquiry", inquirySchema);

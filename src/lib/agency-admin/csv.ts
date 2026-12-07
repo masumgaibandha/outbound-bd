@@ -30,7 +30,7 @@ export function buildLeadsCsv(leads: LeadListRow[]): string {
     utcInstantToDhakaDateOnly(lead.createdAt),
     lead.name,
     lead.email,
-    lead.website,
+    lead.website ?? "",
     SOURCE_LABELS[lead.source],
     serviceOrNeedLabel(lead.source, lead.service, lead.need),
     budgetLabel(lead.budgetRange),

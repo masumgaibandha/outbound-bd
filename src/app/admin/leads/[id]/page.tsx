@@ -6,6 +6,8 @@ import type { ReactNode } from "react";
 import { ClientLinkOrCreateForm } from "@/components/admin/client-link-or-create-form";
 import { LeadNoteForm } from "@/components/admin/lead-note-form";
 import { LeadStatusForm } from "@/components/admin/lead-status-form";
+import { LeadTimeline } from "@/components/admin/lead-timeline";
+import { listLeadActivity } from "@/lib/agency-admin/lead-activity-repository";
 import { findClientBySourceInquiryId } from "@/lib/agency-admin/clients-repository";
 import {
   SOURCE_LABELS,
@@ -54,8 +56,7 @@ export default async function AdminLeadDetailPage({ params }: AdminLeadDetailPag
   const existingClient = await findClientBySourceInquiryId(idResult.data);
   const { managedPlans } = resolvePricing(await getSiteContent("pricing"));
 
-  const statusHistory = [...lead.statusHistory].reverse();
-  const notes = [...lead.notes].reverse();
+  const activities = await listLeadActivity(lead.id);
 
   return (
     <main className="mx-auto max-w-3xl px-4 py-8">
@@ -131,18 +132,6 @@ export default async function AdminLeadDetailPage({ params }: AdminLeadDetailPag
           <LeadStatusForm id={lead.id} currentStatus={lead.status} />
         </div>
 
-        {statusHistory.length === 0 ? (
-          <p className="mt-4 text-sm text-gray-500">No status changes yet.</p>
-        ) : (
-          <ul className="mt-4 divide-y divide-gray-100 text-sm">
-            {statusHistory.map((entry, index) => (
-              <li key={index} className="flex items-center justify-between py-1.5">
-                <span className="text-gray-700">{STATUS_LABELS[entry.status]}</span>
-                <span className="text-gray-500">{formatDateTime(entry.changedAt)}</span>
-              </li>
-            ))}
-          </ul>
-        )}
       </section>
 
       <section className="mt-4 rounded-lg border border-gray-200 bg-white p-4">
@@ -154,29 +143,20 @@ export default async function AdminLeadDetailPage({ params }: AdminLeadDetailPag
           defaultName={lead.name}
           defaultCompany={lead.company ?? ""}
           defaultEmail={lead.email}
-          defaultWebsite={lead.website}
+          defaultWebsite={lead.website ?? ""}
           suggestedMonthlyCents={suggestedMonthlyCentsByPlan(managedPlans)}
         />
       </section>
 
       <section className="mt-4 rounded-lg border border-gray-200 bg-white p-4">
-        <h2 className="text-sm font-semibold text-gray-900">Private notes</h2>
+        <h2 className="text-sm font-semibold text-gray-900">Activity</h2>
         <div className="mt-3">
           <LeadNoteForm id={lead.id} />
         </div>
 
-        {notes.length === 0 ? (
-          <p className="mt-4 text-sm text-gray-500">No notes yet.</p>
-        ) : (
-          <ul className="mt-4 space-y-3 text-sm">
-            {notes.map((note, index) => (
-              <li key={index} className="rounded-md bg-gray-50 p-3">
-                <p className="whitespace-pre-wrap text-gray-800">{note.text}</p>
-                <p className="mt-1 text-xs text-gray-500">{formatDateTime(note.createdAt)}</p>
-              </li>
-            ))}
-          </ul>
-        )}
+        <div className="mt-6">
+          <LeadTimeline activities={activities} createdAt={lead.createdAt} source={lead.source} channel={lead.channel ?? "website-form"} />
+        </div>
       </section>
     </main>
   );
