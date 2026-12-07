@@ -8,8 +8,11 @@ import { FormErrorBanner, fieldClass } from "@/components/public/form-fields";
 import { AlertTriangleIcon, ArrowUpRightIcon } from "@/components/public/icons";
 import { EXTERNAL_LINK_PROPS, STRATEGY_CALL_HREF, STRATEGY_CALL_LINK_PROPS } from "@/components/public/site-config";
 import {
-  STATUS_LABELS,
+  SCORING_SUMMARY,
+  SECTION_WEIGHTS,
+  isScored,
   scoreVerdict,
+  sectionStatusLabel,
   type CheckStatus,
   type DeliverabilityResult,
   type SectionResult,
@@ -27,10 +30,10 @@ const STATUS_CLASSES: Record<CheckStatus, string> = {
   "not-checked": "bg-canvas-alt text-ink-muted ring-hairline",
 };
 
-function StatusBadge({ status }: { status: CheckStatus }) {
+function StatusBadge({ section }: { section: SectionResult }) {
   return (
-    <span className={`inline-flex rounded-full px-3 py-1 text-xs font-semibold ring-1 ring-inset ${STATUS_CLASSES[status]}`}>
-      {STATUS_LABELS[status]}
+    <span className={`inline-flex rounded-full px-3 py-1 text-xs font-semibold ring-1 ring-inset ${STATUS_CLASSES[section.status]}`}>
+      {sectionStatusLabel(section)}
     </span>
   );
 }
@@ -40,7 +43,14 @@ function SectionCard({ section }: { section: SectionResult }) {
     <li className="border-hairline bg-surface rounded-2xl border p-5 md:p-6" data-testid={`section-${section.key}`}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h3 className="font-heading text-ink text-xl font-bold tracking-tight">{section.name}</h3>
-        <StatusBadge status={section.status} />
+        <div className="flex items-center gap-3">
+          {isScored(section) && section.points !== undefined ? (
+            <span className="text-ink-muted text-sm tabular-nums">
+              {section.points} of {SECTION_WEIGHTS[section.key]} points
+            </span>
+          ) : null}
+          <StatusBadge section={section} />
+        </div>
       </div>
       <p className="text-ink mt-2 leading-relaxed">{section.summary}</p>
       {section.details.length > 0 ? (
@@ -56,6 +66,12 @@ function SectionCard({ section }: { section: SectionResult }) {
         <div className="border-action mt-4 border-l-2 pl-4">
           <p className="text-action text-xs font-semibold tracking-[0.14em] uppercase">How to fix it</p>
           <p className="text-ink mt-1 text-sm leading-relaxed">{section.fix}</p>
+        </div>
+      ) : null}
+      {section.tip ? (
+        <div className="border-hairline mt-4 border-l-2 pl-4">
+          <p className="text-ink-muted text-xs font-semibold tracking-[0.14em] uppercase">Tip</p>
+          <p className="text-ink mt-1 text-sm leading-relaxed">{section.tip}</p>
         </div>
       ) : null}
       {section.link ? (
@@ -82,8 +98,7 @@ function ScorePanel({ result, cached }: { result: DeliverabilityResult; cached: 
       <div>
         <h2 className="font-heading text-on-dark text-2xl font-bold tracking-tight">{scoreVerdict(result.score)}</h2>
         <p className="text-on-dark-muted mt-2 text-sm leading-relaxed">
-          {result.domain} · SPF 25, DMARC 25, DKIM 20, MX 15 and blocklists 15 points, scaled over the checks that
-          ran. &ldquo;Needs work&rdquo; earns half.
+          {result.domain} · {SCORING_SUMMARY}
           {cached ? " Checked in the last 10 minutes, so this is the saved result." : ""}
         </p>
       </div>
@@ -217,7 +232,8 @@ export function DeliverabilityChecker() {
           <div className="border-hairline bg-surface rounded-2xl border p-6 md:p-8">
             <h2 className="font-heading text-ink text-2xl font-bold tracking-tight">Get the full PDF report</h2>
             <p className="text-ink-muted mt-2 mb-6 text-sm leading-relaxed">
-              Every check and every fix in one document you can forward to whoever manages your domain.
+              We&apos;ll email you every check and every fix in one PDF you can forward to whoever manages your
+              domain.
             </p>
             <DeliverabilityReportForm key={response.resultId} resultId={response.resultId} domain={result.domain} />
           </div>

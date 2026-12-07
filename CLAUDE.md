@@ -252,15 +252,21 @@ on 12 common selectors. 2s per lookup, 8s total; slow lookups are "timed
 out" and left out of the score. Blocklists are off unless
 `TOOLS_BLOCKLIST_SPAMHAUS_DBL` / `TOOLS_BLOCKLIST_SURBL` is "true"; off,
 the section links to check.spamhaus.org. Score weights: SPF 25, DMARC 25,
-DKIM 20, MX 15, blocklists 15, scaled over the sections checked. Input goes
+DKIM 20, MX 15, blocklists 15, scaled over the sections checked, earned
+part by part (`POINTS` in `check.ts`): SPF one record 10, ≤10 lookups 10,
+~all/-all 5 (a no-points tip from 8 lookups); DMARC record 10,
+quarantine/reject 10, rua 5 (missing rua is a tip: "Pass, with a tip");
+DKIM found 20, not found 10; MX 15. Input goes
 through `normalizeDomainInput()` (client and server). Results are
 `ToolCheck` documents (24h TTL, random `publicId`); the same domain
-within 10 minutes reuses the stored result. Rate limits use the masterclass
+within 10 minutes reuses the stored result, but only one stored under the
+current `SCORING_VERSION` (`result.ts`): bump it whenever points change.
+Rate limits use the masterclass
 limiter with `TOOLS_RATE_LIMIT_SECRET`: 10 checks / 10 min per IP, 3
 reports / hour per email. The PDF report (`@react-pdf/renderer`, built-in
 fonts) needs name, email and Turnstile (action `deliverability_report`),
-is built from the stored result, emailed via Resend and downloadable with a
-per-result token. `recordToolReportLead()` creates a lead (channel and
+is built from the stored result and sent by email only (Resend; no
+download, and a failed send returns an error). `recordToolReportLead()` creates a lead (channel and
 source `free-tool`, `tool`, `toolResultId`, `domain`) or updates an
 open one without touching its channel; marketing consent is a separate,
 optional box and is only ever set, never cleared. Activity type

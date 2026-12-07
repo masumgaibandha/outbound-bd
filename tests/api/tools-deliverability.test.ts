@@ -22,13 +22,12 @@ vi.mock("resend", () => ({
 }));
 
 import { POST as checkPOST } from "@/app/api/tools/deliverability-check/route";
-import { GET as downloadGET } from "@/app/api/tools/deliverability-report/download/route";
 import { POST as reportPOST } from "@/app/api/tools/deliverability-report/route";
 import { Inquiry } from "@/lib/models/inquiry";
 import { LeadActivity } from "@/lib/models/lead-activity";
 import { ToolCheck } from "@/lib/models/tool-check";
 import { connectToDatabase } from "@/lib/mongoose";
-import type { DeliverabilityResult } from "@/lib/tools/deliverability/result";
+import { SCORING_VERSION, type DeliverabilityResult } from "@/lib/tools/deliverability/result";
 
 function fakeResult(domain: string): DeliverabilityResult {
   return {
@@ -107,8 +106,7 @@ describe("POST /api/tools/deliverability-check", () => {
     expect(json.resultId).toMatch(/^[A-Za-z0-9_-]{16,}$/);
     expect(runCheckMock).toHaveBeenCalledWith("acme.com");
     const stored = await ToolCheck.findOne({ publicId: json.resultId }).lean();
-    expect(stored).toMatchObject({ tool: "deliverability-checker", domain: "acme.com", score: 72 });
-    expect(stored?.downloadToken).toBeUndefined();
+    expect(stored).toMatchObject({ tool: "deliverability-checker", domain: "acme.com", score: 72, scoringVersion: SCORING_VERSION });
   });
 
   it("rejects bad input without running anything", async () => {
@@ -128,6 +126,23 @@ describe("POST /api/tools/deliverability-check", () => {
     await ToolCheck.updateOne({ publicId: first.json.resultId }, { $set: { createdAt: new Date(Date.now() - 11 * 60 * 1000) } });
     const third = await runCheck("acme.com");
     expect(third.json.cached).toBe(false);
+    expect(runCheckMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("checks again instead of reusing a result scored under an older scoring version", async () => {
+    const first = await runCheck("acme.com");
+    await ToolCheck.updateOne({ publicId: first.json.resultId }, { $set: { scoringVersion: SCORING_VERSION - 1 } });
+    await ToolCheck.collection.insertOne({
+      publicId: "legacyResultWithoutVersion1",
+      tool: "deliverability-checker",
+      domain: "acme.com",
+      result: fakeResult("acme.com"),
+      score: 50,
+      createdAt: new Date(),
+    });
+    const second = await runCheck("acme.com");
+    expect(second.json.cached).toBe(false);
+    expect(second.json.resultId).not.toBe(first.json.resultId);
     expect(runCheckMock).toHaveBeenCalledTimes(2);
   });
 
@@ -159,12 +174,12 @@ describe("POST /api/tools/deliverability-check", () => {
 });
 
 describe("POST /api/tools/deliverability-report", () => {
-  it("creates a free-tool lead, emails the PDF and returns a working download link", async () => {
+  it("creates a free-tool lead and emails the PDF, with no download link", async () => {
     const { json: check } = await runCheck("acme.com");
     const response = await reportPOST(post("/api/tools/deliverability-report", reportBody(check.resultId, { marketingConsent: true })));
     const json = await response.json();
     expect(response.status).toBe(200);
-    expect(json).toMatchObject({ ok: true, emailed: true });
+    expect(json).toEqual({ ok: true });
 
     expect(turnstileMock).toHaveBeenCalledWith(expect.objectContaining({ token: "tok", expectedAction: "deliverability_report" }));
 
@@ -190,15 +205,8 @@ describe("POST /api/tools/deliverability-report", () => {
     expect(email.attachments[0].filename).toBe("deliverability-report-acme.com.pdf");
     expect(Buffer.from(email.attachments[0].content).subarray(0, 5).toString()).toBe("%PDF-");
 
-    const download = await downloadGET(new Request(`http://localhost:3000${json.downloadUrl}`));
-    expect(download.status).toBe(200);
-    expect(download.headers.get("Content-Type")).toBe("application/pdf");
-    expect(Buffer.from(await download.arrayBuffer()).subarray(0, 5).toString()).toBe("%PDF-");
-
-    const wrongToken = await downloadGET(
-      new Request(`http://localhost:3000/api/tools/deliverability-report/download?id=${check.resultId}&token=nope`),
-    );
-    expect(wrongToken.status).toBe(404);
+    const stored = await ToolCheck.findOne({ publicId: check.resultId }).lean<Record<string, unknown>>();
+    expect(stored).not.toHaveProperty("downloadToken");
   }, 30_000);
 
   it("updates an open lead with the same email without changing its channel or clearing consent", async () => {
@@ -230,14 +238,16 @@ describe("POST /api/tools/deliverability-report", () => {
     expect(await LeadActivity.countDocuments({ leadId: existing._id, type: "tool-report" })).toBe(1);
   }, 30_000);
 
-  it("still offers the download when the email fails", async () => {
+  it("reports an error, and offers no download, when the email fails", async () => {
     sendMock.mockResolvedValue({ data: null, error: { name: "validation_error", message: "x" } });
     const { json: check } = await runCheck("acme.com");
     const response = await reportPOST(post("/api/tools/deliverability-report", reportBody(check.resultId)));
     const json = await response.json();
-    expect(response.status).toBe(200);
-    expect(json).toMatchObject({ ok: true, emailed: false });
-    expect(json.downloadUrl).toContain("token=");
+    expect(response.status).toBe(502);
+    expect(json).toMatchObject({ ok: false, message: expect.stringContaining("couldn't send your report") });
+    expect(json).not.toHaveProperty("downloadUrl");
+    // The request is still recorded in the CRM.
+    expect(await Inquiry.countDocuments({ email: "rina@brightco.com" })).toBe(1);
   }, 30_000);
 
   it("allows 3 reports per hour per email", async () => {

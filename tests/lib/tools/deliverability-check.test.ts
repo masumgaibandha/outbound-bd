@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { BLOCKLIST_PROVIDERS } from "@/lib/tools/deliverability/blocklists";
 import { runDeliverabilityCheck } from "@/lib/tools/deliverability/check";
 import type { DnsClient } from "@/lib/tools/deliverability/dns";
-import { SECTION_ORDER } from "@/lib/tools/deliverability/result";
+import { SECTION_ORDER, sectionStatusLabel } from "@/lib/tools/deliverability/result";
 
 type Answers = {
   mx?: Record<string, { exchange: string; priority: number }[]>;
@@ -96,8 +96,10 @@ describe("runDeliverabilityCheck", () => {
     expect(multiple.sections.find((s) => s.key === "spf")?.status).toBe("fail");
     const dmarc = multiple.sections.find((s) => s.key === "dmarc");
     expect(dmarc?.status).toBe("partial");
+    expect(dmarc?.points).toBe(10);
     expect(dmarc?.fix).toContain("p=quarantine");
-    expect(dmarc?.fix).toContain("rua=");
+    expect(dmarc?.fix).not.toContain("rua=");
+    expect(dmarc?.tip).toContain("rua=mailto:dmarc@acme.com");
 
     const plusAll = await runDeliverabilityCheck("acme.com", { dns: fakeDns({ txt: { "acme.com": ["v=spf1 +all"] } }) });
     expect(plusAll.sections.find((s) => s.key === "spf")?.status).toBe("fail");
@@ -112,6 +114,67 @@ describe("runDeliverabilityCheck", () => {
 
     const softEnd = await runDeliverabilityCheck("acme.com", { dns: fakeDns({ txt: { "acme.com": ["v=spf1 mx ?all"] } }) });
     expect(softEnd.sections.find((s) => s.key === "spf")?.status).toBe("partial");
+  });
+
+  it("scores an outboundbd.com-style setup (p=quarantine, no rua) about 94, with the rua as a tip", async () => {
+    const result = await runDeliverabilityCheck("acme.com", {
+      dns: fakeDns({
+        mx: { "acme.com": [{ exchange: "acme-com.mail.protection.outlook.com", priority: 0 }] },
+        txt: {
+          "acme.com": ["v=spf1 include:spf.protection.outlook.com -all"],
+          "spf.protection.outlook.com": ["v=spf1 ip4:40.92.0.0/15 -all"],
+          "_dmarc.acme.com": ["v=DMARC1; p=quarantine; pct=100; fo=1; adkim=r; aspf=r"],
+          "selector1._domainkey.acme.com": ["v=DKIM1; k=rsa; p=MIIBIjANBg"],
+        },
+      }),
+    });
+    const dmarc = result.sections.find((s) => s.key === "dmarc");
+    expect(dmarc).toMatchObject({ status: "pass", points: 20 });
+    expect(dmarc?.fix).toBeUndefined();
+    expect(dmarc?.tip).toContain("rua=mailto:dmarc@acme.com");
+    expect(sectionStatusLabel(dmarc!)).toBe("Pass, with a tip");
+    // 80 of 85 (blocklists not checked).
+    expect(result.score).toBe(94);
+  });
+
+  it("scores p=none with a report address below p=quarantine without one", async () => {
+    const result = await runDeliverabilityCheck("acme.com", {
+      dns: fakeDns({
+        ...HEALTHY,
+        txt: { ...HEALTHY.txt, "_dmarc.acme.com": ["v=DMARC1; p=none; rua=mailto:dmarc@acme.com"] },
+      }),
+    });
+    const dmarc = result.sections.find((s) => s.key === "dmarc");
+    expect(dmarc).toMatchObject({ status: "partial", points: 15 });
+    expect(dmarc?.tip).toBeUndefined();
+    expect(sectionStatusLabel(dmarc!)).toBe("Needs work");
+    // 75 of 85: DMARC record 10 + rua 5, no points for p=none.
+    expect(result.score).toBe(88);
+  });
+
+  it("scores SPF part by part and warns from 8 lookups without taking points", async () => {
+    const spfWith = async (record: string, extra: Record<string, string[]> = {}) => {
+      const result = await runDeliverabilityCheck("acme.com", { dns: fakeDns({ txt: { "acme.com": [record], ...extra } }) });
+      return result.sections.find((s) => s.key === "spf")!;
+    };
+    const includes = (n: number) => Array.from({ length: n }, (_, i) => `include:i${i}.com`).join(" ");
+
+    const eight = await spfWith(`v=spf1 ${includes(8)} ~all`);
+    expect(eight).toMatchObject({ status: "pass", points: 25 });
+    expect(eight.tip).toContain("8 of the 10");
+    expect(sectionStatusLabel(eight)).toBe("Pass, with a tip");
+
+    const seven = await spfWith(`v=spf1 ${includes(7)} ~all`);
+    expect(seven).toMatchObject({ status: "pass", points: 25 });
+    expect(seven.tip).toBeUndefined();
+
+    expect(await spfWith(`v=spf1 ${includes(11)} ~all`)).toMatchObject({ status: "fail", points: 15 });
+    expect(await spfWith("v=spf1 mx ?all")).toMatchObject({ status: "partial", points: 20 });
+    expect(await spfWith("v=spf1 mx")).toMatchObject({ status: "partial", points: 20 });
+    expect(await spfWith("v=spf1 +all")).toMatchObject({ status: "fail", points: 20 });
+    expect(
+      await spfWith("v=spf1 redirect=_spf.acme.com", { "_spf.acme.com": ["v=spf1 ip4:192.0.2.0/24 -all"] }),
+    ).toMatchObject({ status: "pass", points: 25 });
   });
 
   it("marks slow lookups as timed out and leaves them out of the score", async () => {

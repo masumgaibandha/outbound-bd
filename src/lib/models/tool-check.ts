@@ -9,9 +9,12 @@ import { Schema, model, models } from "mongoose";
  * check for the same domain within 10 minutes returns the stored result.
  *
  * `publicId` is the id the browser sees: random, so one result can't be
- * guessed from another (Mongo ObjectIds are sequential). The PDF download
- * also needs `downloadToken`, set only once someone has asked for the
- * report with their name and email.
+ * guessed from another (Mongo ObjectIds are sequential). The PDF report is
+ * only ever emailed, never downloaded, so nothing else is needed to fetch
+ * a result.
+ *
+ * `scoringVersion` is the `SCORING_VERSION` the score was worked out
+ * under; the cache only reuses results from the current version.
  */
 export type ToolName = "deliverability-checker";
 
@@ -21,7 +24,7 @@ export interface ToolCheckDocument {
   domain: string;
   result: unknown;
   score: number | null;
-  downloadToken?: string;
+  scoringVersion?: number;
   createdAt: Date;
 }
 
@@ -34,7 +37,7 @@ const toolCheckSchema = new Schema<ToolCheckDocument>(
     domain: { type: String, required: true, lowercase: true, trim: true },
     result: { type: Schema.Types.Mixed, required: true },
     score: { type: Number, default: null },
-    downloadToken: { type: String },
+    scoringVersion: { type: Number },
     createdAt: { type: Date, required: true, default: () => new Date() },
   },
   { versionKey: false, minimize: false },

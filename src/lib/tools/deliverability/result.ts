@@ -24,6 +24,18 @@ export interface SectionResult {
   details: string[];
   /** Plain-English fix, present whenever the status isn't "pass". */
   fix?: string;
+  /**
+   * A recommendation that costs no points, e.g. "add a DMARC report
+   * address" or "your SPF record is close to the lookup limit". A pass
+   * with a tip shows as "Pass, with a tip".
+   */
+  tip?: string;
+  /**
+   * Points earned, out of `SECTION_WEIGHTS[key]`. Set on every pass,
+   * partial and fail; left out when the section timed out or wasn't
+   * checked, since those don't count towards the score.
+   */
+  points?: number;
   /** e.g. "run it on check.spamhaus.org". */
   link?: SectionLink;
 }
@@ -39,7 +51,12 @@ export interface DeliverabilityResult {
   sections: SectionResult[];
 }
 
-/** Points per section. Sections that weren't checked or timed out are left out, and the score is scaled over the rest. */
+/**
+ * Points per section. Sections that weren't checked or timed out are left
+ * out, and the score is scaled over the rest. A section earns its points
+ * part by part (see `check.ts`), so a small gap costs a few points and a
+ * missing record costs them all.
+ */
 export const SECTION_WEIGHTS: Record<SectionKey, number> = {
   spf: 25,
   dmarc: 25,
@@ -51,17 +68,26 @@ export const SECTION_WEIGHTS: Record<SectionKey, number> = {
 /** Display order. */
 export const SECTION_ORDER: SectionKey[] = ["spf", "dmarc", "dkim", "mx", "blocklists"];
 
-/** Pass earns every point, partial half, fail none. */
-const STATUS_SHARE: Partial<Record<CheckStatus, number>> = { pass: 1, partial: 0.5, fail: 0 };
+/**
+ * Bump whenever the points a check earns change, so results stored under
+ * older scoring are never served from the 10-minute cache.
+ */
+export const SCORING_VERSION = 2;
+
+const SCORED_STATUSES: ReadonlySet<CheckStatus> = new Set(["pass", "partial", "fail"]);
+
+/** Pass, partial and fail count towards the score; timed out and not checked don't. */
+export function isScored(section: Pick<SectionResult, "status">): boolean {
+  return SCORED_STATUSES.has(section.status);
+}
 
 export function scoreSections(sections: readonly SectionResult[]): number | null {
   let earned = 0;
   let possible = 0;
   for (const section of sections) {
-    const share = STATUS_SHARE[section.status];
-    if (share === undefined) continue;
+    if (!isScored(section)) continue;
     const weight = SECTION_WEIGHTS[section.key];
-    earned += weight * share;
+    earned += Math.min(Math.max(section.points ?? 0, 0), weight);
     possible += weight;
   }
   if (possible === 0) return null;
@@ -75,6 +101,16 @@ export const STATUS_LABELS: Record<CheckStatus, string> = {
   "timed-out": "Timed out",
   "not-checked": "Not checked",
 };
+
+/** The badge text for one section: "Pass, with a tip" when a pass carries a recommendation. */
+export function sectionStatusLabel(section: Pick<SectionResult, "status" | "tip">): string {
+  if (section.status === "pass" && section.tip) return "Pass, with a tip";
+  return STATUS_LABELS[section.status];
+}
+
+/** How the score is worked out: the line under the score, on the page and in the PDF. */
+export const SCORING_SUMMARY =
+  "SPF 25, DMARC 25, DKIM 20, MX 15 and blocklists 15 points, scaled over the checks that ran. Each check earns its points part by part, so a small gap costs a few points and a missing record costs them all.";
 
 /** A one-word read of the score for the headline. */
 export function scoreVerdict(score: number | null): string {

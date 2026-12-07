@@ -28,9 +28,17 @@ const RESULT: DeliverabilityResult = {
   score: 64,
   domainFound: true,
   sections: [
-    { key: "spf", name: "SPF", status: "fail", summary: "No SPF record found.", details: [], fix: "Add a TXT record on acme.com." },
-    { key: "dmarc", name: "DMARC", status: "pass", summary: "DMARC is enforced.", details: ["v=DMARC1; p=reject"] },
-    { key: "dkim", name: "DKIM", status: "partial", summary: "Not found on common selectors.", details: [], fix: "Turn on DKIM." },
+    { key: "spf", name: "SPF", status: "fail", points: 0, summary: "No SPF record found.", details: [], fix: "Add a TXT record on acme.com." },
+    {
+      key: "dmarc",
+      name: "DMARC",
+      status: "pass",
+      points: 20,
+      summary: "DMARC is enforced (p=reject).",
+      details: ["v=DMARC1; p=reject"],
+      tip: "Add rua=mailto:dmarc@acme.com to your DMARC record.",
+    },
+    { key: "dkim", name: "DKIM", status: "partial", points: 10, summary: "Not found on common selectors.", details: [], fix: "Turn on DKIM." },
     { key: "mx", name: "MX (mail server)", status: "timed-out", summary: "Timed out: your DNS didn't answer in time.", details: [], fix: "Run it again." },
     {
       key: "blocklists",
@@ -88,7 +96,16 @@ describe("Email Deliverability Checker page", () => {
     expect(within(results).getByTestId("deliverability-score")).toHaveTextContent("64/100");
     expect(within(screen.getByTestId("section-spf")).getByText("Fail")).toBeInTheDocument();
     expect(within(screen.getByTestId("section-spf")).getByText("Add a TXT record on acme.com.")).toBeInTheDocument();
-    expect(within(screen.getByTestId("section-dmarc")).queryByText("How to fix it")).not.toBeInTheDocument();
+    expect(within(results).queryByText(/earns half/)).not.toBeInTheDocument();
+    expect(within(results).getByText(/a small gap costs a few points/)).toBeInTheDocument();
+    expect(within(screen.getByTestId("section-spf")).getByText("0 of 25 points")).toBeInTheDocument();
+    const dmarc = screen.getByTestId("section-dmarc");
+    expect(within(dmarc).queryByText("How to fix it")).not.toBeInTheDocument();
+    expect(within(dmarc).getByText("Pass, with a tip")).toBeInTheDocument();
+    expect(within(dmarc).getByText("20 of 25 points")).toBeInTheDocument();
+    expect(within(dmarc).getByText("Add rua=mailto:dmarc@acme.com to your DMARC record.")).toBeInTheDocument();
+    expect(within(screen.getByTestId("section-dkim")).getByText("10 of 20 points")).toBeInTheDocument();
+    expect(within(screen.getByTestId("section-mx")).queryByText(/points/)).not.toBeInTheDocument();
     expect(within(screen.getByTestId("section-mx")).getByText("Timed out")).toBeInTheDocument();
     expect(within(screen.getByTestId("section-blocklists")).getByRole("link", { name: /check\.spamhaus\.org/ })).toHaveAttribute(
       "href",
@@ -103,7 +120,7 @@ describe("Email Deliverability Checker page", () => {
   it("asks for name, email and Turnstile for the PDF, with marketing consent optional and unticked", async () => {
     fetchMock
       .mockResolvedValueOnce(jsonResponse({ ok: true, resultId: "R".repeat(22), result: RESULT, cached: false }))
-      .mockResolvedValueOnce(jsonResponse({ ok: true, emailed: true, downloadUrl: "/api/tools/deliverability-report/download?id=x&token=y" }));
+      .mockResolvedValueOnce(jsonResponse({ ok: true }));
     const user = userEvent.setup();
     render(<EmailDeliverabilityCheckerPage />);
     await user.type(screen.getByLabelText("Your domain"), "acme.com");
@@ -127,10 +144,28 @@ describe("Email Deliverability Checker page", () => {
       marketingConsent: false,
       turnstileToken: "tok",
     });
-    expect(await screen.findByText(/Sent to rina@brightco.com/)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Download the PDF/ })).toHaveAttribute(
-      "href",
-      "/api/tools/deliverability-report/download?id=x&token=y",
-    );
+    const status = await screen.findByRole("status");
+    expect(status).toHaveTextContent("Check your inbox, the report is on its way");
+    expect(status).toHaveTextContent("rina@brightco.com");
+    expect(screen.queryByRole("link", { name: /Download/ })).not.toBeInTheDocument();
+  });
+
+  it("shows the error and keeps the form when the report email can't be sent", async () => {
+    fetchMock
+      .mockResolvedValueOnce(jsonResponse({ ok: true, resultId: "R".repeat(22), result: RESULT, cached: false }))
+      .mockResolvedValueOnce(
+        jsonResponse({ ok: false, message: "We couldn't send your report just now. Please try again in a few minutes." }, 502),
+      );
+    const user = userEvent.setup();
+    render(<EmailDeliverabilityCheckerPage />);
+    await user.type(screen.getByLabelText("Your domain"), "acme.com");
+    await user.click(screen.getByRole("button", { name: "Check my domain" }));
+    await screen.findByTestId("deliverability-results");
+    await user.type(screen.getByLabelText(/^Name/), "Rina Owner");
+    await user.type(screen.getByLabelText(/^Email/), "rina@brightco.com");
+    await user.click(screen.getByRole("button", { name: "Email me the PDF" }));
+    expect(await screen.findByText(/couldn't send your report/)).toBeInTheDocument();
+    expect(screen.queryByText(/Check your inbox/)).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Email me the PDF" })).toBeInTheDocument();
   });
 });

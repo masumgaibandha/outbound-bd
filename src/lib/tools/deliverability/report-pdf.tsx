@@ -4,8 +4,11 @@ import { Document, Link, Page, StyleSheet, Text, View, renderToBuffer } from "@r
 
 import { CALENDLY_URL } from "@/components/public/site-config";
 import {
-  STATUS_LABELS,
+  SCORING_SUMMARY,
+  SECTION_WEIGHTS,
+  isScored,
   scoreVerdict,
+  sectionStatusLabel,
   type CheckStatus,
   type DeliverabilityResult,
 } from "@/lib/tools/deliverability/result";
@@ -67,6 +70,10 @@ const styles = StyleSheet.create({
   fixBox: { marginTop: 8, borderLeftWidth: 3, borderLeftColor: COLORS.action, paddingLeft: 8 },
   fixLabel: { fontFamily: "Helvetica-Bold", fontSize: 8, color: COLORS.action, letterSpacing: 1, textTransform: "uppercase" },
   fixText: { marginTop: 2, lineHeight: 1.45 },
+  tipBox: { marginTop: 8, borderLeftWidth: 3, borderLeftColor: COLORS.hairline, paddingLeft: 8 },
+  tipLabel: { fontFamily: "Helvetica-Bold", fontSize: 8, color: COLORS.muted, letterSpacing: 1, textTransform: "uppercase" },
+  sectionMeta: { flexDirection: "row", alignItems: "center" },
+  points: { fontSize: 9, color: COLORS.muted, marginRight: 8 },
   link: { color: COLORS.action },
   cta: { marginTop: 22, backgroundColor: COLORS.action, borderRadius: 10, padding: 18 },
   ctaTitle: { fontFamily: "Times-Bold", fontSize: 15, color: "#ffffff" },
@@ -79,7 +86,7 @@ const dateFormat = new Intl.DateTimeFormat("en-US", { dateStyle: "long", timeSty
 
 export interface ReportPdfInput {
   result: DeliverabilityResult;
-  /** Who asked for it, for the cover line. Left out of the download, which doesn't know it. */
+  /** Who asked for it, for the cover line. */
   name?: string;
 }
 
@@ -107,10 +114,7 @@ function ReportDocument({ result, name }: ReportPdfInput) {
           </View>
           <View style={styles.scoreText}>
             <Text style={styles.scoreVerdict}>{scoreVerdict(result.score)}</Text>
-            <Text style={styles.scoreNote}>
-              SPF 25, DMARC 25, DKIM 20, MX 15 and blocklists 15 points, scaled over the checks that ran. Anything
-              marked &quot;Needs work&quot; earns half.
-            </Text>
+            <Text style={styles.scoreNote}>{SCORING_SUMMARY}</Text>
           </View>
         </View>
 
@@ -124,7 +128,14 @@ function ReportDocument({ result, name }: ReportPdfInput) {
           <View key={section.key} style={styles.section} wrap={false}>
             <View style={styles.sectionHead}>
               <Text style={styles.sectionName}>{section.name}</Text>
-              <Text style={[styles.pill, STATUS_COLORS[section.status]]}>{STATUS_LABELS[section.status].toUpperCase()}</Text>
+              <View style={styles.sectionMeta}>
+                {isScored(section) && section.points !== undefined ? (
+                  <Text style={styles.points}>
+                    {section.points} of {SECTION_WEIGHTS[section.key]} points
+                  </Text>
+                ) : null}
+                <Text style={[styles.pill, STATUS_COLORS[section.status]]}>{sectionStatusLabel(section).toUpperCase()}</Text>
+              </View>
             </View>
             <Text style={styles.summary}>{section.summary}</Text>
             {section.details.map((detail) => (
@@ -136,6 +147,12 @@ function ReportDocument({ result, name }: ReportPdfInput) {
               <View style={styles.fixBox}>
                 <Text style={styles.fixLabel}>How to fix it</Text>
                 <Text style={styles.fixText}>{section.fix}</Text>
+              </View>
+            ) : null}
+            {section.tip ? (
+              <View style={styles.tipBox}>
+                <Text style={styles.tipLabel}>Tip</Text>
+                <Text style={styles.fixText}>{section.tip}</Text>
               </View>
             ) : null}
             {section.link ? (

@@ -10,14 +10,15 @@ import { sendDeliverabilityReportEmail } from "@/lib/tools/deliverability/report
 import { renderDeliverabilityReportPdf } from "@/lib/tools/deliverability/report-pdf";
 import { REPORT_TURNSTILE_ACTION, reportRequestSchema } from "@/lib/tools/deliverability/report-request-schema";
 import { getToolsRateLimitSecret, getToolsTurnstileSecret } from "@/lib/tools/env";
-import { ensureDownloadToken, findCheckByPublicId } from "@/lib/tools/tool-checks-repository";
+import { findCheckByPublicId } from "@/lib/tools/tool-checks-repository";
 
 /**
  * "Get the full PDF report": name, email, Turnstile and an optional,
  * separate marketing consent box. Builds the PDF from the stored result
- * (never a new check), emails it, records the request in the CRM (see
- * `recordToolReportLead()`) and returns a download link. At most 3 reports
- * per hour per email.
+ * (never a new check), records the request in the CRM (see
+ * `recordToolReportLead()`) and emails it. The report is sent by email
+ * only: there is no download link, so the email address has to be real.
+ * At most 3 reports per hour per email.
  */
 
 const TOOL = "deliverability-checker";
@@ -76,7 +77,6 @@ export async function POST(request: Request) {
     );
   }
 
-  let downloadToken: string | null;
   let pdf: Buffer;
   let stored: NonNullable<Awaited<ReturnType<typeof findCheckByPublicId>>>;
   try {
@@ -90,7 +90,6 @@ export async function POST(request: Request) {
     if (!found) return json({ ok: false, message: "This result has expired. Run the check again." }, 404);
     stored = found;
 
-    downloadToken = await ensureDownloadToken(resultId);
     const result = stored.result;
     await recordToolReportLead({
       name,
@@ -115,15 +114,8 @@ export async function POST(request: Request) {
   if (!emailResult.ok) {
     // Non-sensitive: never the name or email.
     console.error(JSON.stringify({ event: "tool_report_email_failed", errorCode: emailResult.errorCode }));
+    return json({ ok: false, message: "We couldn't send your report just now. Please try again in a few minutes." }, 502);
   }
 
-  const params = new URLSearchParams({ id: resultId, token: downloadToken ?? "" });
-  return json(
-    {
-      ok: true,
-      emailed: emailResult.ok,
-      downloadUrl: `/api/tools/deliverability-report/download?${params.toString()}`,
-    },
-    200,
-  );
+  return json({ ok: true }, 200);
 }

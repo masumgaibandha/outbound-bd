@@ -6,7 +6,7 @@ import { useRef, useState, type FormEvent } from "react";
 import { TurnstileWidget, type TurnstileWidgetHandle } from "@/components/masterclass/TurnstileWidget";
 import { buttonClass } from "@/components/public/button";
 import { FormErrorBanner, FormField, fieldClass } from "@/components/public/form-fields";
-import { ArrowDownIcon, CircleCheckIcon } from "@/components/public/icons";
+import { CircleCheckIcon } from "@/components/public/icons";
 import { REPORT_TURNSTILE_ACTION, reportRequestSchema } from "@/lib/tools/deliverability/report-request-schema";
 
 type FieldName = "name" | "email";
@@ -15,8 +15,8 @@ const SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? "";
 
 /**
  * "Get the full PDF report": name, email, Turnstile, and a separate,
- * optional marketing box (unticked by default). The report is emailed and
- * offered as a download.
+ * optional marketing box (unticked by default). The report is sent by
+ * email only; there is no download.
  */
 export function DeliverabilityReportForm({ resultId, domain }: { resultId: string; domain: string }) {
   const turnstileRef = useRef<TurnstileWidgetHandle>(null);
@@ -25,25 +25,23 @@ export function DeliverabilityReportForm({ resultId, domain }: { resultId: strin
   const [errors, setErrors] = useState<Partial<Record<FieldName, string>>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const [sent, setSent] = useState<{ email: string; emailed: boolean; downloadUrl: string } | null>(null);
+  const [sentTo, setSentTo] = useState<string | null>(null);
 
   if (!SITE_KEY) {
     return <p className="text-ink-muted text-sm">PDF reports aren&apos;t available right now. Your results above are complete.</p>;
   }
 
-  if (sent) {
+  if (sentTo) {
     return (
-      <div role="status" className="flex flex-col gap-4">
-        <p className="text-ink flex items-start gap-2.5 text-sm leading-relaxed">
-          <CircleCheckIcon width={18} height={18} aria-hidden="true" className="text-success mt-0.5 shrink-0" />
-          {sent.emailed
-            ? `Sent to ${sent.email}. It can take a minute to arrive.`
-            : "We couldn't email it just now, but you can download it here."}
-        </p>
-        <a href={sent.downloadUrl} className={buttonClass({ tone: "ink", className: "self-start" })}>
-          <ArrowDownIcon width={16} height={16} aria-hidden="true" />
-          Download the PDF
-        </a>
+      <div role="status" className="flex items-start gap-2.5">
+        <CircleCheckIcon width={20} height={20} aria-hidden="true" className="text-success mt-0.5 shrink-0" />
+        <div>
+          <p className="text-ink font-semibold">Check your inbox, the report is on its way</p>
+          <p className="text-ink-muted mt-1 text-sm leading-relaxed">
+            We sent it to <span className="text-ink font-medium break-all">{sentTo}</span>. It can take a minute to
+            arrive, so check your spam folder if you don&apos;t see it.
+          </p>
+        </div>
       </div>
     );
   }
@@ -84,12 +82,10 @@ export function DeliverabilityReportForm({ resultId, domain }: { resultId: strin
       const json = (await response.json().catch(() => null)) as {
         ok?: boolean;
         message?: string;
-        emailed?: boolean;
-        downloadUrl?: string;
         fieldErrors?: Partial<Record<FieldName, string>>;
       } | null;
-      if (response.ok && json?.ok && json.downloadUrl) {
-        setSent({ email: parsed.data.email, emailed: json.emailed === true, downloadUrl: json.downloadUrl });
+      if (response.ok && json?.ok) {
+        setSentTo(parsed.data.email.trim());
         return;
       }
       if (json?.fieldErrors) setErrors(json.fieldErrors);

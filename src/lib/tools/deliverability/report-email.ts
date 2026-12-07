@@ -3,13 +3,14 @@ import "server-only";
 import { Resend } from "resend";
 
 import { REPORT_BOOKING_URL, REPORT_CTA_LABEL, reportFileName } from "@/lib/tools/deliverability/report-pdf";
-import { STATUS_LABELS, type DeliverabilityResult } from "@/lib/tools/deliverability/result";
+import { sectionStatusLabel, type DeliverabilityResult } from "@/lib/tools/deliverability/result";
 
 /**
  * Emails the PDF report to the person who asked for it, from the same
  * sender as the agency auto-replies (`AGENCY_AUTOREPLY_FROM`, with the same
  * default). Plain text plus the PDF attached. Never throws: a failure is
- * returned so the caller can still offer the download.
+ * returned so the caller can tell the visitor to try again (email is the
+ * only way the report is delivered).
  */
 
 const DEFAULT_FROM = "Masum from Outbound BD <masum@updates.outboundbd.com>";
@@ -21,7 +22,7 @@ function firstName(name: string): string {
 }
 
 export function buildReportEmailText(name: string, result: DeliverabilityResult): string {
-  const lines = result.sections.map((section) => `- ${section.name}: ${STATUS_LABELS[section.status]}. ${section.summary}`);
+  const lines = result.sections.map((section) => `- ${section.name}: ${sectionStatusLabel(section)}. ${section.summary}`);
   return [
     `Hi ${firstName(name)},`,
     "",

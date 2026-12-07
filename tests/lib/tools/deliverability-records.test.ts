@@ -73,42 +73,47 @@ describe("DKIM records", () => {
 });
 
 describe("scoreSections", () => {
-  function section(key: SectionResult["key"], status: SectionResult["status"]): SectionResult {
-    return { key, name: key, status, summary: "", details: [] };
+  function section(key: SectionResult["key"], status: SectionResult["status"], points?: number): SectionResult {
+    return { key, name: key, status, summary: "", details: [], points };
   }
 
-  it("weights SPF 25, DMARC 25, DKIM 20, MX 15, blocklists 15", () => {
+  it("adds the points each section earned, out of SPF 25, DMARC 25, DKIM 20, MX 15, blocklists 15", () => {
     expect(
       scoreSections([
-        section("spf", "pass"),
-        section("dmarc", "pass"),
-        section("dkim", "pass"),
-        section("mx", "pass"),
-        section("blocklists", "pass"),
+        section("spf", "pass", 25),
+        section("dmarc", "pass", 25),
+        section("dkim", "pass", 20),
+        section("mx", "pass", 15),
+        section("blocklists", "pass", 15),
       ]),
     ).toBe(100);
     expect(
       scoreSections([
-        section("spf", "fail"),
-        section("dmarc", "partial"),
-        section("dkim", "pass"),
-        section("mx", "pass"),
-        section("blocklists", "pass"),
+        section("spf", "fail", 15),
+        section("dmarc", "partial", 15),
+        section("dkim", "pass", 20),
+        section("mx", "pass", 15),
+        section("blocklists", "pass", 15),
       ]),
-    ).toBe(Math.round(12.5 + 20 + 15 + 15));
+    ).toBe(80);
   });
 
   it("scales over the sections that were checked", () => {
     // Blocklists not checked: 85 points possible.
     expect(
       scoreSections([
-        section("spf", "pass"),
-        section("dmarc", "partial"),
-        section("dkim", "partial"),
-        section("mx", "pass"),
+        section("spf", "pass", 25),
+        section("dmarc", "partial", 15),
+        section("dkim", "partial", 10),
+        section("mx", "pass", 15),
         section("blocklists", "not-checked"),
       ]),
-    ).toBe(Math.round(((25 + 12.5 + 10 + 15) / 85) * 100));
+    ).toBe(Math.round((65 / 85) * 100));
+    expect(scoreSections([section("spf", "pass", 25), section("mx", "timed-out")])).toBe(100);
     expect(scoreSections([section("spf", "timed-out"), section("blocklists", "not-checked")])).toBeNull();
+  });
+
+  it("never counts more than a section is worth, or less than nothing", () => {
+    expect(scoreSections([section("mx", "pass", 99), section("dkim", "fail", -5)])).toBe(Math.round((15 / 35) * 100));
   });
 });

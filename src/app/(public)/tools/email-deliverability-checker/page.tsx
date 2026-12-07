@@ -24,23 +24,26 @@ const CHECKS = [
   {
     name: "SPF",
     points: 25,
-    description: "One record that lists who may send as you, within the 10-lookup limit, ending in ~all or -all.",
+    description:
+      "One valid record listing who may send as you (10), within the 10-lookup limit (10), ending in ~all or -all (5). We warn you from 8 lookups.",
   },
   {
     name: "DMARC",
     points: 25,
-    description: "A policy of quarantine or reject, with a report address so you see who sends as you.",
+    description:
+      "A record (10) with a quarantine or reject policy (10; p=none earns 0 here) and a report address (5), which is a tip, not a fail.",
   },
   {
     name: "DKIM",
     points: 20,
-    description: "A signing key on one of the 12 most common selectors (google, selector1, k1 and others).",
+    description:
+      "A signing key on one of the 12 most common selectors, like google, selector1 or k1 (20). Not found earns 10, since you may use a custom one.",
   },
-  { name: "MX", points: 15, description: "A mail server, so replies reach you and your domain looks real." },
+  { name: "MX", points: 15, description: "A mail server, so replies reach you and your domain looks real (15)." },
   {
     name: "Blocklists",
     points: 15,
-    description: "Not checked here: we link you to check.spamhaus.org, which checks it properly.",
+    description: "Not checked here, so left out of your score: we link you to check.spamhaus.org, which checks it properly.",
   },
 ];
 
