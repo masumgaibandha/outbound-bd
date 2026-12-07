@@ -148,7 +148,18 @@ export function SiteHeader() {
           id="mobile-nav"
           className="border-hairline bg-canvas fixed inset-x-0 top-18 bottom-0 z-40 border-t md:top-20 lg:hidden"
         >
-          <nav aria-label="Primary" className="h-full overflow-y-auto px-6 py-6">
+          {/*
+           * Closes on any link tap too: the pathname check above misses a
+           * link to the current page (e.g. Infrastructure Pricing while on
+           * /pricing), which would leave the panel covering the page.
+           */}
+          <nav
+            aria-label="Primary"
+            className="h-full overflow-y-auto px-6 py-6"
+            onClick={(event) => {
+              if ((event.target as Element).closest("a")) setIsMenuOpen(false);
+            }}
+          >
             <ul className="flex flex-col">
               {NAV_ITEMS.map((item) => (
                 <MobileNavItem key={item.label} item={item} pathname={pathname} />

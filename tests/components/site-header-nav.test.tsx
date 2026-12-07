@@ -184,6 +184,17 @@ describe("SiteHeader mobile menu", () => {
     await user.keyboard("{Escape}");
     expect(document.getElementById("mobile-nav")).toBeNull();
   });
+
+  it("closes when a link to the current page is tapped (no pathname change)", async () => {
+    mockPathname = "/pricing";
+    const user = userEvent.setup();
+    render(<SiteHeader />);
+    await user.click(screen.getByRole("button", { name: "Open menu" }));
+    const mobile = document.getElementById("mobile-nav")!;
+    await user.click(within(mobile).getByText("Services"));
+    await user.click(within(mobile).getByRole("link", { name: "Infrastructure Pricing" }));
+    expect(document.getElementById("mobile-nav")).toBeNull();
+  });
 });
 
 describe("SiteFooter", () => {
