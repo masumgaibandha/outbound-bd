@@ -2,21 +2,29 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import Link from "next/link";
 
+import { AdminMobileBar } from "@/components/admin/admin-mobile-bar";
+import { AdminNav } from "@/components/admin/admin-nav";
+import { ExternalIcon } from "@/components/admin/ui/icons";
+import { Logo } from "@/components/public/logo";
 import { UnauthorizedAgencyAdminError, requireAgencyAdmin } from "@/lib/agency-admin/admin-auth";
 
 /**
- * Shared shell for every `/admin/**` page — the Round 4A agency leads admin.
- * Fully separate from `/masterclass/admin` (own credentials, own layout, own
- * rate-limit scope — see CLAUDE.md's "Round 4A" note). Deliberately plain
- * Tailwind utilities, not the public site's branded HeroUI components, per
- * that same decision: this is an internal operator tool, not a marketing
- * page, and must never load the Meta Pixel or the consent banner — neither
- * is imported anywhere in this tree.
+ * Shared shell for every `/admin/**` page — the agency admin (leads/CRM,
+ * clients, payments, site content, blog). Fully separate from
+ * `/masterclass/admin` (own credentials, own layout, own rate-limit scope —
+ * see CLAUDE.md's "Round 4A" note), and must never load the Meta Pixel or
+ * the consent banner — neither is imported anywhere in this tree.
+ *
+ * Styled with the brand tokens and the shared `src/components/admin/ui`
+ * kit: an ink sidebar from `lg` up, a top bar with a slide-out drawer below
+ * it. Plain Tailwind on the tokens rather than more HeroUI components, so
+ * the admin adds no HeroUI stylesheets to the CSS every public page loads
+ * (see the note at the top of globals.css).
  *
  * `requireAgencyAdmin()` here covers every child page's initial render;
  * every mutating Server Action re-checks independently too (see
- * `leads/actions.ts`) — belt-and-suspenders, same pattern as the masterclass
- * admin.
+ * `src/lib/agency-admin/authorize.ts`) — belt-and-suspenders, same pattern
+ * as the masterclass admin.
  */
 export const metadata: Metadata = {
   title: "Agency Admin",
@@ -27,16 +35,38 @@ export const dynamic = "force-dynamic";
 
 function NotAuthorized() {
   return (
-    <main className="mx-auto max-w-md px-5 py-16 font-sans">
-      <h1 className="text-lg font-semibold text-gray-900">Not authorized</h1>
-      <p className="mt-1 text-sm text-gray-600">Sign in with valid admin credentials to view this page.</p>
+    <main className="flex min-h-screen items-center justify-center bg-canvas px-5 font-sans">
+      <div className="w-full max-w-sm rounded-xl border border-hairline bg-surface p-8 text-center shadow-sm">
+        <h1 className="text-xl text-ink">Not authorized</h1>
+        <p className="mt-2 text-sm text-ink-muted">Sign in with valid admin credentials to view this page.</p>
+      </div>
     </main>
   );
 }
 
+function SidebarFooter({ username }: { username: string }) {
+  return (
+    <div className="flex flex-col gap-3 text-xs">
+      <Link
+        href="/"
+        target="_blank"
+        rel="noopener noreferrer"
+        className="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-on-dark-muted transition-colors hover:bg-white/5 hover:text-on-dark"
+      >
+        <ExternalIcon className="size-4" />
+        View site
+      </Link>
+      <p className="px-3 text-on-dark-muted/80">
+        Signed in as <span className="font-medium text-on-dark">{username}</span>
+      </p>
+    </div>
+  );
+}
+
 export default async function AgencyAdminLayout({ children }: { children: ReactNode }) {
+  let username: string;
   try {
-    await requireAgencyAdmin();
+    username = await requireAgencyAdmin();
   } catch (error) {
     if (error instanceof UnauthorizedAgencyAdminError) {
       return <NotAuthorized />;
@@ -44,30 +74,30 @@ export default async function AgencyAdminLayout({ children }: { children: ReactN
     throw error;
   }
 
+  const logo = (
+    <Link href="/admin" className="flex items-center gap-2.5" aria-label="Admin dashboard">
+      <Logo surface="dark" className="h-7 w-auto" />
+      <span className="rounded-md bg-white/10 px-1.5 py-0.5 text-[0.6rem] font-semibold tracking-[0.14em] text-on-dark-muted uppercase">
+        Admin
+      </span>
+    </Link>
+  );
+
   return (
-    <div className="min-h-screen bg-gray-50 font-sans text-gray-900">
-      <nav className="flex flex-wrap items-center gap-x-5 gap-y-2 border-b border-gray-200 bg-white px-4 py-3 text-sm">
-        <strong className="mr-1">Agency Admin</strong>
-        <Link href="/admin" className="text-gray-700 hover:text-blue-600">
-          Dashboard
-        </Link>
-        <Link href="/admin/leads" className="text-gray-700 hover:text-blue-600">
-          Leads
-        </Link>
-        <Link href="/admin/clients" className="text-gray-700 hover:text-blue-600">
-          Clients
-        </Link>
-        <Link href="/admin/payments" className="text-gray-700 hover:text-blue-600">
-          Payments
-        </Link>
-        <Link href="/admin/blog" className="text-gray-700 hover:text-blue-600">
-          Blog
-        </Link>
-        <Link href="/admin/content" className="text-gray-700 hover:text-blue-600">
-          Content
-        </Link>
-      </nav>
-      {children}
+    <div className="min-h-screen bg-canvas font-sans text-ink lg:grid lg:grid-cols-[16rem_minmax(0,1fr)]">
+      <aside className="sticky top-0 hidden h-screen flex-col bg-ink px-5 py-6 lg:flex">
+        {logo}
+        <div className="mt-10 flex-1 overflow-y-auto">
+          <AdminNav />
+        </div>
+        <div className="border-t border-white/10 pt-4">
+          <SidebarFooter username={username} />
+        </div>
+      </aside>
+
+      <AdminMobileBar logo={logo} footer={<SidebarFooter username={username} />} />
+
+      <div className="min-w-0">{children}</div>
     </div>
   );
 }

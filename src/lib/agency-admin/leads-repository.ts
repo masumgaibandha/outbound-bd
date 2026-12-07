@@ -177,6 +177,15 @@ export async function addLeadNote(id: string, text: string): Promise<LeadDetail 
   return toLeadDetail(doc);
 }
 
+/** How many leads sit in each stage right now, across all time (not the dashboard's date range). Stages with no leads are absent. */
+export async function getPipelineStageCounts(): Promise<Partial<Record<InquiryStatus, number>>> {
+  await connectToDatabase();
+  const rows = await Inquiry.aggregate<{ _id: InquiryStatus; count: number }>([
+    { $group: { _id: "$status", count: { $sum: 1 } } },
+  ]);
+  return Object.fromEntries(rows.map((row) => [row._id, row.count]));
+}
+
 export interface DashboardStats {
   totalLeads: number;
   bySource: { source: string; count: number }[];

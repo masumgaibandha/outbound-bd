@@ -58,6 +58,11 @@
      7.2:1 on surface, 7.0:1 on canvas, 6.4:1 on canvas-alt. */
   --color-error: #a8202f;
 
+  /* Muted forest green: positive states in /admin only (Won, paid, saved).
+     Never on public pages, so it can't compete with the terracotta CTA.
+     6.3:1 on surface. */
+  --color-success: #2f6a3f;
+
   --color-ink: #1a1815;
   --color-ink-muted: #57534e;
   --color-hairline: #e7e1d4;

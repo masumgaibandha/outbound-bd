@@ -1,7 +1,13 @@
 import type { Metadata } from "next";
 
+import { PipelineStages } from "@/components/admin/pipeline-stages";
+import { RevenueChart } from "@/components/admin/revenue-chart";
+import { FilterBar } from "@/components/admin/ui/filter-bar";
+import { Field, inputClass } from "@/components/admin/ui/form";
+import { AdminPage, Card, CardBody, CardHeader, PageHeader } from "@/components/admin/ui/page";
+import { StatCard } from "@/components/admin/ui/stat-card";
 import { getClientCounts, getCurrentMrrCents } from "@/lib/agency-admin/clients-repository";
-import { getDashboardStats } from "@/lib/agency-admin/leads-repository";
+import { getDashboardStats, getPipelineStageCounts } from "@/lib/agency-admin/leads-repository";
 import { SOURCE_LABELS, STATUS_LABELS } from "@/lib/agency-admin/labels";
 import { averageCents, formatCents } from "@/lib/agency-admin/money";
 import { getMonthlyCollectedSeries, getRevenueByType } from "@/lib/agency-admin/payments-repository";
@@ -25,6 +31,8 @@ function formatRate(count: number, total: number): string {
   return `${((count / total) * 100).toFixed(1)}%`;
 }
 
+const CLOSED_STATUSES: InquiryStatus[] = ["WON", "LOST"];
+
 export default async function AdminDashboardPage({ searchParams }: AdminDashboardPageProps) {
   const resolvedSearchParams = await searchParams;
   const parsed = parseLeadFilters(resolvedSearchParams);
@@ -32,155 +40,139 @@ export default async function AdminDashboardPage({ searchParams }: AdminDashboar
   const from = parsed.from ?? defaultRange.from;
   const to = parsed.to ?? defaultRange.to;
 
-  const [stats, revenueByType, mrrCents, clientCounts, monthlySeries] = await Promise.all([
+  const [stats, revenueByType, mrrCents, clientCounts, monthlySeries, stageCounts] = await Promise.all([
     getDashboardStats({ from, to }),
     getRevenueByType({ from, to }),
     getCurrentMrrCents(),
     getClientCounts(),
     getMonthlyCollectedSeries(6),
+    getPipelineStageCounts(),
   ]);
   const averageRevenuePerActiveClientCents = averageCents(mrrCents, clientCounts.active);
+  const openLeads = Object.entries(stageCounts)
+    .filter(([status]) => !CLOSED_STATUSES.includes(status as InquiryStatus))
+    .reduce((sum, [, count]) => sum + count, 0);
+  const collectedThisMonthCents = monthlySeries.at(-1)?.collectedCents ?? 0;
 
   return (
-    <main className="mx-auto max-w-5xl px-4 py-8">
-      <h1 className="text-xl font-semibold">Dashboard</h1>
-      <p className="mt-1 text-sm text-gray-600">Lead activity for the selected date range (Asia/Dhaka time).</p>
+    <AdminPage>
+      <PageHeader
+        title="Dashboard"
+        description="Pipeline, clients and revenue at a glance. All dates are Asia/Dhaka time."
+      />
 
-      <form method="GET" className="mt-4 flex flex-wrap items-end gap-3 rounded-lg border border-gray-200 bg-white p-4">
-        <div className="flex flex-col gap-1">
-          <label htmlFor="from" className="text-xs font-medium text-gray-600">
-            From
-          </label>
-          <input
-            id="from"
-            type="date"
-            name="from"
-            defaultValue={from}
-            className="rounded-md border border-gray-300 px-2 py-1.5 text-sm"
-          />
-        </div>
-        <div className="flex flex-col gap-1">
-          <label htmlFor="to" className="text-xs font-medium text-gray-600">
-            To
-          </label>
-          <input
-            id="to"
-            type="date"
-            name="to"
-            defaultValue={to}
-            className="rounded-md border border-gray-300 px-2 py-1.5 text-sm"
-          />
-        </div>
-        <button type="submit" className="rounded-md bg-blue-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-blue-700">
-          Apply
-        </button>
-        <a href="/admin" className="text-sm text-gray-600 hover:text-blue-600">
-          Reset to last 30 days
-        </a>
-      </form>
-
-      <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <StatCard label="Total leads" value={String(stats.totalLeads)} testId="total-leads" />
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
+        <StatCard label="Open leads" value={String(openLeads)} hint="Every stage except Won and Lost" testId="open-leads" />
         <StatCard
-          label="To call booked or beyond"
-          value={`${stats.toCallBookedOrBeyond} (${formatRate(stats.toCallBookedOrBeyond, stats.totalLeads)})`}
-        />
-        <StatCard label="To won" value={`${stats.toWon} (${formatRate(stats.toWon, stats.totalLeads)})`} />
-        <StatCard label="Average revenue per active client" value={formatCents(averageRevenuePerActiveClientCents)} />
-      </div>
-
-      <h2 className="mt-8 text-lg font-semibold">Revenue</h2>
-      <p className="mt-1 text-sm text-gray-600">
-        Collected is real cash received (from payments); MRR is committed recurring revenue from active clients, not
-        cash in hand. The two are never the same number and should not be read as interchangeable.
-      </p>
-
-      <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <StatCard
-          label="Collected in range (setup)"
-          value={formatCents(revenueByType.setupCents)}
-          testId="collected-setup"
+          label="Active clients"
+          value={String(clientCounts.active)}
+          testId="clients-active"
+          hint={
+            <>
+              <span data-testid="clients-paused">{clientCounts.paused}</span> paused ·{" "}
+              <span data-testid="clients-ended">{clientCounts.ended}</span> ended
+            </>
+          }
         />
         <StatCard
-          label="Collected in range (monthly)"
-          value={formatCents(revenueByType.monthlyCents)}
-          testId="collected-monthly"
-        />
-        <StatCard
-          label="Collected in range (total)"
-          value={formatCents(revenueByType.totalCents)}
-          testId="collected-total"
-        />
-        <StatCard
-          label="Current MRR (committed, not collected)"
+          label="Current MRR"
           value={formatCents(mrrCents)}
+          hint="Committed by active clients, not cash in hand"
           testId="current-mrr"
+          emphasis
+        />
+        <StatCard
+          label="Collected this month"
+          value={formatCents(collectedThisMonthCents)}
+          hint="Real payments received"
+          testId="collected-this-month"
         />
       </div>
 
-      <div className="mt-3 grid grid-cols-3 gap-3">
-        <StatCard label="Active clients" value={String(clientCounts.active)} testId="clients-active" />
-        <StatCard label="Paused clients" value={String(clientCounts.paused)} testId="clients-paused" />
-        <StatCard label="Ended clients" value={String(clientCounts.ended)} testId="clients-ended" />
+      <div className="mt-4 grid gap-4 lg:mt-6 lg:grid-cols-5">
+        <Card className="lg:col-span-2">
+          <CardHeader title="Leads by stage" description="Every lead, right now. Select a stage to see its leads." />
+          <CardBody className="px-3">
+            <PipelineStages counts={stageCounts} />
+          </CardBody>
+        </Card>
+        <Card className="lg:col-span-3">
+          <CardHeader
+            title="Collected revenue, last 6 months"
+            description="Payments received per calendar month. Always the last 6 months, whatever range is picked below."
+          />
+          <CardBody>
+            <RevenueChart series={monthlySeries} />
+          </CardBody>
+        </Card>
       </div>
 
-      <div className="mt-6 rounded-lg border border-gray-200 bg-white p-4">
-        <h3 className="text-sm font-semibold text-gray-900">Collected revenue, last 6 months</h3>
-        <p className="mt-1 text-xs text-gray-500">Always the last 6 calendar months (Asia/Dhaka), independent of the date range above.</p>
-        <ul className="mt-2 divide-y divide-gray-100 text-sm">
-          {monthlySeries.map((row) => (
-            <li key={row.month} className="flex items-center justify-between py-1.5">
-              <span className="text-gray-700">{row.month}</span>
-              <span className="font-medium text-gray-900">{formatCents(row.collectedCents)}</span>
-            </li>
-          ))}
-        </ul>
-      </div>
+      <section aria-labelledby="range-heading" className="mt-10">
+        <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
+          <div>
+            <h2 id="range-heading" className="text-xl text-ink">
+              Selected range
+            </h2>
+            <p className="mt-1 text-sm text-ink-muted">Leads created and payments received between these dates.</p>
+          </div>
+        </div>
 
-      <h2 className="mt-8 text-lg font-semibold">Leads</h2>
+        <FilterBar clearHref="/admin" className="lg:flex-nowrap">
+          <Field label="From" htmlFor="from" className="lg:w-44">
+            <input id="from" type="date" name="from" defaultValue={from} className={inputClass} />
+          </Field>
+          <Field label="To" htmlFor="to" className="lg:w-44">
+            <input id="to" type="date" name="to" defaultValue={to} className={inputClass} />
+          </Field>
+          <p className="self-center text-xs text-ink-muted sm:col-span-2 lg:mr-auto">Clear resets to the last 30 days.</p>
+        </FilterBar>
 
-      <div className="mt-3 grid gap-6 sm:grid-cols-2">
-        <BreakdownTable
-          title="Leads by source"
-          rows={stats.bySource.map((row) => ({
-            label: SOURCE_LABELS[row.source as InquirySource] ?? row.source,
-            count: row.count,
-          }))}
-        />
-        <BreakdownTable
-          title="Leads by status"
-          rows={stats.byStatus.map((row) => ({
-            label: STATUS_LABELS[row.status as InquiryStatus] ?? row.status,
-            count: row.count,
-          }))}
-        />
-        <BreakdownTable
-          title="Leads by UTM campaign"
-          rows={stats.byUtmCampaign.map((row) => ({ label: row.campaign, count: row.count }))}
-          emptyMessage="No UTM campaign data in this range."
-        />
-        <BreakdownTable
-          title="Leads by UTM content"
-          rows={stats.byUtmContent.map((row) => ({ label: row.content, count: row.count }))}
-          emptyMessage="No UTM content data in this range."
-        />
-      </div>
-    </main>
+        <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
+          <StatCard label="New leads" value={String(stats.totalLeads)} testId="total-leads" />
+          <StatCard
+            label="Reached call booked"
+            value={String(stats.toCallBookedOrBeyond)}
+            hint={`${formatRate(stats.toCallBookedOrBeyond, stats.totalLeads)} of new leads`}
+          />
+          <StatCard label="Won" value={String(stats.toWon)} hint={`${formatRate(stats.toWon, stats.totalLeads)} of new leads`} />
+          <StatCard label="Average MRR per active client" value={formatCents(averageRevenuePerActiveClientCents)} />
+          <StatCard label="Collected: setup fees" value={formatCents(revenueByType.setupCents)} testId="collected-setup" />
+          <StatCard label="Collected: monthly fees" value={formatCents(revenueByType.monthlyCents)} testId="collected-monthly" />
+          <StatCard label="Collected: total" value={formatCents(revenueByType.totalCents)} testId="collected-total" />
+        </div>
+
+        <div className="mt-4 grid gap-4 lg:grid-cols-2">
+          <BreakdownCard
+            title="Leads by source"
+            rows={stats.bySource.map((row) => ({
+              label: SOURCE_LABELS[row.source as InquirySource] ?? row.source,
+              count: row.count,
+            }))}
+          />
+          <BreakdownCard
+            title="Leads by stage"
+            rows={stats.byStatus.map((row) => ({
+              label: STATUS_LABELS[row.status as InquiryStatus] ?? row.status,
+              count: row.count,
+            }))}
+          />
+          <BreakdownCard
+            title="Leads by UTM campaign"
+            rows={stats.byUtmCampaign.map((row) => ({ label: row.campaign, count: row.count }))}
+            emptyMessage="No UTM campaign data in this range."
+          />
+          <BreakdownCard
+            title="Leads by UTM content"
+            rows={stats.byUtmContent.map((row) => ({ label: row.content, count: row.count }))}
+            emptyMessage="No UTM content data in this range."
+          />
+        </div>
+      </section>
+    </AdminPage>
   );
 }
 
-function StatCard({ label, value, testId }: { label: string; value: string; testId?: string }) {
-  return (
-    <div className="rounded-lg border border-gray-200 bg-white p-4">
-      <div className="text-2xl font-bold text-gray-900" data-testid={testId}>
-        {value}
-      </div>
-      <div className="mt-1 text-xs text-gray-500">{label}</div>
-    </div>
-  );
-}
-
-function BreakdownTable({
+function BreakdownCard({
   title,
   rows,
   emptyMessage = "No leads in this range.",
@@ -189,21 +181,29 @@ function BreakdownTable({
   rows: { label: string; count: number }[];
   emptyMessage?: string;
 }) {
+  const total = rows.reduce((sum, row) => sum + row.count, 0);
   return (
-    <div className="rounded-lg border border-gray-200 bg-white p-4">
-      <h2 className="text-sm font-semibold text-gray-900">{title}</h2>
-      {rows.length === 0 ? (
-        <p className="mt-2 text-sm text-gray-500">{emptyMessage}</p>
-      ) : (
-        <ul className="mt-2 divide-y divide-gray-100 text-sm">
-          {rows.map((row) => (
-            <li key={row.label} className="flex items-center justify-between py-1.5">
-              <span className="text-gray-700">{row.label}</span>
-              <span className="font-medium text-gray-900">{row.count}</span>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
+    <Card>
+      <CardHeader title={title} />
+      <CardBody>
+        {rows.length === 0 ? (
+          <p className="text-sm text-ink-muted">{emptyMessage}</p>
+        ) : (
+          <ul className="flex flex-col gap-2.5">
+            {rows.map((row) => (
+              <li key={row.label}>
+                <div className="flex items-baseline justify-between gap-3 text-sm">
+                  <span className="truncate text-ink">{row.label}</span>
+                  <span className="font-semibold tabular-nums">{row.count}</span>
+                </div>
+                <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-canvas-alt">
+                  <span className="block h-full rounded-full bg-action/60" style={{ width: `${(row.count / total) * 100}%` }} />
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </CardBody>
+    </Card>
   );
 }

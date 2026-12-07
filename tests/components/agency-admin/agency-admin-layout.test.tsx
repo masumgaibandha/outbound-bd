@@ -11,6 +11,13 @@ import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vites
 const headersMock = vi.hoisted(() => vi.fn());
 vi.mock("next/headers", () => ({ headers: headersMock }));
 
+// The real Logo needs Next's image loader for its static PNG imports — same
+// stand-in as tests/components/site-header-logo.test.tsx.
+vi.mock("@/components/public/logo", () => ({
+  // eslint-disable-next-line @next/next/no-img-element -- test-only stand-in for next/image, never shipped.
+  Logo: ({ className }: { className?: string }) => <img alt="Outbound BD" className={className} />,
+}));
+
 import { connectToDatabase } from "@/lib/mongoose";
 import { RATE_LIMIT_COLLECTION } from "@/lib/masterclass/rate-limit";
 import AgencyAdminLayout from "@/app/admin/layout";
@@ -76,6 +83,7 @@ describe("AgencyAdminLayout", () => {
     expect(screen.getByText("Secret leads content")).toBeInTheDocument();
     expect(screen.getByText("Dashboard")).toBeInTheDocument();
     expect(screen.getByText("Leads")).toBeInTheDocument();
+    expect(screen.getByText(ADMIN_USER)).toBeInTheDocument();
     expect(container.textContent).not.toContain(ADMIN_PASSWORD);
     expect(container.textContent).not.toContain("qa-agency-rate-limit-secret");
   });
