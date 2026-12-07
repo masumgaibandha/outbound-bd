@@ -42,6 +42,7 @@ export const SITE_CONTENT_REGISTRY = {
       "/about/founder",
       "/agencies",
       "/cold-email",
+      "/track-record",
       "/masterclass/lead-generation-cold-email",
     ],
   }),
@@ -51,7 +52,7 @@ export const SITE_CONTENT_REGISTRY = {
       "Client reviews from Upwork and Fiverr: quote, context line, source, verified 5-star rating, order, and whether each one is shown.",
     schema: testimonialsContentSchema,
     defaults: TESTIMONIALS_DEFAULT,
-    paths: ["/", "/about/founder", "/testimonials", "/results", "/agencies"],
+    paths: ["/", "/about/founder", "/testimonials", "/results", "/track-record", "/agencies"],
   }),
   pricing: defineEntry({
     title: "Pricing",
