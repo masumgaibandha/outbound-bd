@@ -66,3 +66,21 @@ describe("testimonials block", () => {
     ]);
   });
 });
+
+describe("Fiverr reviews checked on fiverr.com/expertlead (2026-12-07)", () => {
+  it("are in the defaults verbatim, visible and 5 stars", async () => {
+    const { TESTIMONIALS_DEFAULT: defaults } = await import("@/lib/site-content/testimonials");
+    const expected: Record<string, string> = {
+      "fiverr-technical-detail": "Masum was very good to work with. He provided us with many technical details we could not have received without his knowledge and experience.",
+      "fiverr-campaigns-live-quickly": "Excellent work! He clearly knows his stuff and guided me through every step. The setup was smooth and efficient. My campaigns were live quickly, and results followed soon after.",
+      "fiverr-best-sellers": "He delivered exactly what we needed. The entire experience was smooth and professional. Truly one of the best sellers we’ve worked with on Fiverr. Will definitely come back again.",
+      "fiverr-on-time-real-skill": "Masum was great to work with. He communicated clearly, delivered everything on time, and showed real skill in his work. We’re happy with the results and hope to work again soon.",
+      "fiverr-repeat-client": "Excellent experience working together. Communication was clear, delivery was on time, and the quality of work met expectations.",
+    };
+    for (const [id, quote] of Object.entries(expected)) {
+      const item = defaults.items.find((entry) => entry.id === id);
+      expect(item, id).toMatchObject({ source: "Fiverr", verifiedFiveStar: true, hidden: false });
+      expect(item!.quote.startsWith(quote), id).toBe(true);
+    }
+  });
+});

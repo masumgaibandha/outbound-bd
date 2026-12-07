@@ -18,8 +18,9 @@ export type Testimonial = {
   context: string;
   source: "Upwork" | "Fiverr";
   /**
-   * Star rating, set ONLY where the source review screenshot shows it
-   * (src/assets/results/upwork_Feedback_2.png, fiverr_review.png). Leave it
+   * Star rating, set ONLY where the source review shows it (the screenshots
+   * src/assets/results/upwork_Feedback_2.png, fiverr_review.png, or the live
+   * fiverr.com/expertlead profile, checked 2026-12-07). Leave it
    * unset for any review whose rating hasn't been checked; never guess.
    */
   rating?: 5;
@@ -47,6 +48,7 @@ export const testimonials: readonly Testimonial[] = [
       "Masum was very good to work with. He provided us with many technical details we could not have received without his knowledge and experience. I probably asked more questions than the average customer and he was always professional and very responsive. I would definitely recommend him and work with him again.",
     context: "Cold Email Infrastructure",
     source: "Fiverr",
+    rating: 5, // 5 stars on fiverr.com/expertlead (United States), checked 2026-12-07
   },
   {
     id: "upwork-multiple-domains",
@@ -61,7 +63,7 @@ export const testimonials: readonly Testimonial[] = [
       "Excellent experience working together. Communication was clear, delivery was on time, and the quality of work met expectations. Professional, responsive, and easy to collaborate with. Would recommend and work together again.",
     context: "Repeat Client · Cold Emails",
     source: "Fiverr",
-    rating: 5, // 5 stars in fiverr_review.png
+    rating: 5, // 5 stars in fiverr_review.png and on fiverr.com/expertlead (United States)
   },
   {
     id: "upwork-sixth-project",
@@ -76,5 +78,32 @@ export const testimonials: readonly Testimonial[] = [
       "Amazing as always. really wants to help, always available to make changes. highly recommend.",
     context: "Repeat Client · Cold Emails",
     source: "Fiverr",
+  },
+  // Added 2026-12-07. Each quote checked word for word against
+  // fiverr.com/expertlead on that date, 5 stars each. The apostrophes are
+  // the curly ones Fiverr shows.
+  {
+    id: "fiverr-campaigns-live-quickly",
+    quote:
+      "Excellent work! He clearly knows his stuff and guided me through every step. The setup was smooth and efficient. My campaigns were live quickly, and results followed soon after.",
+    context: "Cold Emails · United States",
+    source: "Fiverr",
+    rating: 5,
+  },
+  {
+    id: "fiverr-best-sellers",
+    quote:
+      "He delivered exactly what we needed. The entire experience was smooth and professional. Truly one of the best sellers we’ve worked with on Fiverr. Will definitely come back again.",
+    context: "Cold Emails · United Kingdom",
+    source: "Fiverr",
+    rating: 5,
+  },
+  {
+    id: "fiverr-on-time-real-skill",
+    quote:
+      "Masum was great to work with. He communicated clearly, delivered everything on time, and showed real skill in his work. We’re happy with the results and hope to work again soon.",
+    context: "Cold Emails · United States",
+    source: "Fiverr",
+    rating: 5,
   },
 ];

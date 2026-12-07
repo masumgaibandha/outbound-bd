@@ -112,7 +112,7 @@ describe("/admin/content/testimonials", () => {
   it("lists every testimonial with the code's featured placements", async () => {
     render(await TestimonialsContentPage());
     expect(screen.getByRole("heading", { level: 1, name: "Testimonials" })).toBeInTheDocument();
-    expect(screen.getAllByRole("listitem", { name: /^Testimonial [0-9]+$/ })).toHaveLength(6);
+    expect(screen.getAllByRole("listitem", { name: /^Testimonial [0-9]+$/ })).toHaveLength(9);
     expect(screen.getAllByText("Featured: Home and founder page")).toHaveLength(3);
     expect(screen.getAllByText("Featured: /agencies")).toHaveLength(2);
     expect(screen.getByText("Showing defaults")).toBeInTheDocument();

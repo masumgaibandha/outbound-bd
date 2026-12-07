@@ -72,7 +72,9 @@ describe("TestimonialsEditor", () => {
     const { version, content } = sentContent();
     expect(version).toBe("2");
     expect(content.items.map((item) => item.id).slice(0, 2)).toEqual([secondId, firstId]);
-    expect(content.items[0]).toMatchObject({ id: secondId, source: "Upwork", verifiedFiveStar: true });
+    // The checkbox toggles whatever the default was.
+    const secondDefault = TESTIMONIALS_DEFAULT.items.find((item) => item.id === secondId)!;
+    expect(content.items[0]).toMatchObject({ id: secondId, source: "Upwork", verifiedFiveStar: !secondDefault.verifiedFiveStar });
     expect(content.items[1]).toMatchObject({ id: firstId, hidden: true });
     expect(screen.getByText("Saved version 3")).toBeInTheDocument();
     expect(within(screen.getByRole("listitem", { name: "Testimonial 2" })).getByText("Hidden")).toBeInTheDocument();

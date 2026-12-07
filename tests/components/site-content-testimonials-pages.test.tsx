@@ -84,7 +84,8 @@ describe("pages read the testimonials from the content store", () => {
     expect(screen.queryByText(new RegExp(HIDDEN_QUOTE.slice(0, 40)))).not.toBeInTheDocument();
     const quotes = quotesInOrder();
     expect(quotes).toHaveLength(TESTIMONIALS_DEFAULT.items.length - 1);
-    expect(quotes[0]).toContain("Amazing as always");
+    // Saved order is the code order reversed, so the last code entry comes first.
+    expect(quotes[0]).toContain(TESTIMONIALS_DEFAULT.items.at(-1)!.quote.slice(0, 40));
   });
 
   it("home: the featured reviews minus the hidden one", async () => {

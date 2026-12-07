@@ -113,15 +113,15 @@ describe("/results page", () => {
     expect(within(dialog).getByText(`5 of ${campaignEvidence.length}`)).toBeInTheDocument();
   });
 
-  it("testimonials show all six reviews on dark cards, with stars only where the rating is confirmed", async () => {
+  it("testimonials show all nine reviews on dark cards, with stars only where the rating is confirmed", async () => {
     render(await ResultsPage());
     const scope = within(section("testimonials"));
     expect(scope.getByRole("heading", { level: 2, name: "What clients say" })).toBeInTheDocument();
     expect(scope.getByText("Real reviews from Upwork and Fiverr, copied word for word.")).toBeInTheDocument();
 
     const figures = section("testimonials").querySelectorAll("figure");
-    expect(figures).toHaveLength(6);
-    expect(testimonials).toHaveLength(6);
+    expect(figures).toHaveLength(9);
+    expect(testimonials).toHaveLength(9);
     testimonials.forEach((testimonial, index) => {
       const figure = within(figures[index] as HTMLElement);
       expect(figure.getByText(testimonial.quote)).toBeInTheDocument();
