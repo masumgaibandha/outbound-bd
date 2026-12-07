@@ -1,4 +1,5 @@
 import {
+  CHANNEL_LABELS,
   SOURCE_LABELS,
   STATUS_LABELS,
   activeClientsLabel,
@@ -15,14 +16,17 @@ const CSV_HEADER = [
   "Date",
   "Name",
   "Email",
+  "Company",
   "Website",
+  "Channel",
   "Source",
+  "Stage",
+  "Next follow-up",
   "Service or need",
   "Budget",
   "Active clients",
   "Team size",
   "UTM campaign",
-  "Status",
 ];
 
 export function buildLeadsCsv(leads: LeadListRow[]): string {
@@ -30,14 +34,17 @@ export function buildLeadsCsv(leads: LeadListRow[]): string {
     utcInstantToDhakaDateOnly(lead.createdAt),
     lead.name,
     lead.email,
+    lead.company ?? "",
     lead.website ?? "",
-    SOURCE_LABELS[lead.source],
+    CHANNEL_LABELS[lead.channel] ?? lead.channel,
+    SOURCE_LABELS[lead.source] ?? lead.source,
+    STATUS_LABELS[lead.status] ?? lead.status,
+    lead.nextFollowUpAt ? utcInstantToDhakaDateOnly(lead.nextFollowUpAt) : "",
     serviceOrNeedLabel(lead.source, lead.service, lead.need),
     budgetLabel(lead.budgetRange),
     lead.activeClients ? activeClientsLabel(lead.activeClients) : "",
     lead.teamSize ? teamSizeLabel(lead.teamSize) : "",
     lead.utmCampaign ?? "",
-    STATUS_LABELS[lead.status],
   ]);
 
   return buildCsv(CSV_HEADER, rows);

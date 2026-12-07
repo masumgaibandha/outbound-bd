@@ -35,9 +35,16 @@ async function createLead(overrides: Partial<Record<string, unknown>> = {}) {
 }
 
 describe("AdminLeadsPage", () => {
-  it("shows an empty state when no leads match", async () => {
+  it("shows a first-run empty state when there are no leads at all", async () => {
     await connectToDatabase();
     const element = await AdminLeadsPage({ searchParams: Promise.resolve({}) });
+    render(element);
+    expect(screen.getByText("No leads yet.")).toBeInTheDocument();
+  });
+
+  it("shows a filtered empty state when no leads match the filters", async () => {
+    await createLead();
+    const element = await AdminLeadsPage({ searchParams: Promise.resolve({ status: "WON" }) });
     render(element);
     expect(screen.getByText("No leads match these filters.")).toBeInTheDocument();
   });
@@ -92,6 +99,8 @@ describe("AdminLeadsPage", () => {
       "contact",
       "agencies-landing",
       "cold-email-landing",
+      "manual",
+      "import",
     ]);
   });
 

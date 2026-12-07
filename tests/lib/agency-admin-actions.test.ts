@@ -17,7 +17,14 @@ import { connectToDatabase } from "@/lib/mongoose";
 import { Inquiry } from "@/lib/models/inquiry";
 import { LeadActivity } from "@/lib/models/lead-activity";
 import { RATE_LIMIT_COLLECTION } from "@/lib/masterclass/rate-limit";
-import { changeStatusAction, addNoteAction } from "@/app/admin/leads/actions";
+import {
+  addNoteAction,
+  changeStatusAction,
+  createLeadAction,
+  moveLeadAction,
+  setFollowUpAction,
+  updateLeadDetailsAction,
+} from "@/app/admin/leads/actions";
 import { NOT_AUTHORIZED_MESSAGE, ORIGIN_REJECTED_MESSAGE } from "@/lib/agency-admin/messages";
 
 const ADMIN_USER = "qa-agency-admin";
@@ -288,5 +295,96 @@ describe("addNoteAction", () => {
 
     expect(result).toEqual({ ok: false, message: ORIGIN_REJECTED_MESSAGE });
     expect(await LeadActivity.countDocuments({ leadId: lead._id })).toBe(0);
+  });
+});
+
+describe("CRM actions (move, follow-up, edit, create)", () => {
+  it("moveLeadAction moves a lead and records who moved it", async () => {
+    const lead = await createLead();
+    mockRequestHeaders();
+
+    const result = await moveLeadAction(String(lead._id), "REPLIED");
+
+    expect(result.ok).toBe(true);
+    expect((await Inquiry.findById(lead._id))?.status).toBe("REPLIED");
+    expect(await LeadActivity.findOne({ leadId: lead._id }).lean()).toMatchObject({ toStatus: "REPLIED", actor: ADMIN_USER });
+  });
+
+  it("every CRM action refuses an unauthorized or cross-origin request without writing anything", async () => {
+    const lead = await createLead();
+    const id = String(lead._id);
+    const followUp = new FormData();
+    followUp.set("followUp", "2026-12-10");
+    const details = new FormData();
+    details.set("name", "Changed");
+    details.set("email", "changed@example.com");
+    details.set("channel", "linkedin");
+    const newLead = new FormData();
+    newLead.set("name", "New");
+    newLead.set("email", "new@example.com");
+    newLead.set("channel", "linkedin");
+
+    for (const headers of [{ authorization: null }, { origin: "https://evil.example.com" }]) {
+      mockRequestHeaders(headers);
+      expect((await moveLeadAction(id, "WON")).ok).toBe(false);
+      expect((await setFollowUpAction(id, { ok: true, message: "" }, followUp)).ok).toBe(false);
+      expect((await updateLeadDetailsAction(id, { ok: true, message: "" }, details)).ok).toBe(false);
+      expect((await createLeadAction({ ok: true, message: "" }, newLead)).ok).toBe(false);
+    }
+
+    const fresh = await Inquiry.findById(lead._id).lean();
+    expect(fresh).toMatchObject({ status: "NEW", name: "Test Lead" });
+    expect(fresh?.nextFollowUpAt).toBeUndefined();
+    expect(await Inquiry.countDocuments({})).toBe(1);
+    expect(await LeadActivity.countDocuments({})).toBe(0);
+  });
+
+  it("moveLeadAction rejects an unknown stage", async () => {
+    const lead = await createLead();
+    mockRequestHeaders();
+    expect((await moveLeadAction(String(lead._id), "ARCHIVED")).ok).toBe(false);
+  });
+
+  it("setFollowUpAction saves a date and clears it with the clear intent", async () => {
+    const lead = await createLead();
+    mockRequestHeaders();
+
+    const save = new FormData();
+    save.set("followUp", "2026-12-10");
+    expect((await setFollowUpAction(String(lead._id), { ok: true, message: "" }, save)).message).toBe("Follow-up saved.");
+
+    const clear = new FormData();
+    clear.set("followUp", "2026-12-10");
+    clear.set("intent", "clear");
+    expect((await setFollowUpAction(String(lead._id), { ok: true, message: "" }, clear)).message).toBe("Follow-up cleared.");
+    expect((await Inquiry.findById(lead._id).lean())?.nextFollowUpAt).toBeUndefined();
+  });
+
+  it("createLeadAction returns field errors and the submitted values for an invalid form", async () => {
+    mockRequestHeaders();
+    const form = new FormData();
+    form.set("name", "");
+    form.set("email", "not-an-email");
+    form.set("channel", "website-form");
+    form.set("note", "keep me");
+
+    const result = await createLeadAction({ ok: true, message: "" }, form);
+
+    expect(result.ok).toBe(false);
+    expect(Object.keys(result.fieldErrors ?? {}).sort()).toEqual(["channel", "email", "name"]);
+    expect(result.values?.note).toBe("keep me");
+    expect(await Inquiry.countDocuments({})).toBe(0);
+  });
+
+  it("createLeadAction creates the lead and redirects to it", async () => {
+    mockRequestHeaders();
+    const form = new FormData();
+    form.set("name", "Kim");
+    form.set("email", "kim@beta.io");
+    form.set("channel", "linkedin");
+    form.set("status", "NEW");
+
+    await expect(createLeadAction({ ok: true, message: "" }, form)).rejects.toThrow("NEXT_REDIRECT");
+    expect(await Inquiry.findOne({ email: "kim@beta.io" }).lean()).toMatchObject({ source: "manual", channel: "linkedin" });
   });
 });

@@ -52,9 +52,9 @@ describe("buildLeadsFilterQuery", () => {
     expect(buildLeadsFilterQuery({})).toEqual({});
   });
 
-  it("builds a case-insensitive $or search across name/email/website", () => {
+  it("builds a case-insensitive $or search across name/email/company/website/domain", () => {
     const query = buildLeadsFilterQuery({ q: "acme" });
-    expect(query.$or).toHaveLength(3);
+    expect(query.$or).toHaveLength(5);
   });
 
   it("escapes regex metacharacters in the search term", () => {

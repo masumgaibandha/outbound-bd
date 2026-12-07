@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 
 import { authorizeAgencyAdminAction } from "@/lib/agency-admin/authorize";
+import { recordLeadActivity } from "@/lib/agency-admin/lead-activity-repository";
 import {
   addClientNote,
   createClient,
@@ -87,6 +88,15 @@ export async function createClientAction(
   }
 
   const { client, alreadyExisted } = await createClient(parsed.data, sourceInquiryId);
+
+  if (sourceInquiryId && !alreadyExisted) {
+    await recordLeadActivity({
+      leadId: sourceInquiryId,
+      type: "converted",
+      actor: authorized.actor,
+      details: { clientId: client.id },
+    });
+  }
 
   revalidatePath("/admin/clients");
   revalidatePath("/admin");

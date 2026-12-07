@@ -123,6 +123,17 @@ export function DetailItem({ label, children }: { label: ReactNode; children: Re
   );
 }
 
-export function DetailList({ children, className }: { children: ReactNode; className?: string }) {
-  return <dl className={cx("grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2", className)}>{children}</dl>;
+/** Label/value pairs; two columns from `sm` up unless `columns={1}` (narrow cards, long values like emails). */
+export function DetailList({
+  children,
+  className,
+  columns = 2,
+}: {
+  children: ReactNode;
+  className?: string;
+  columns?: 1 | 2;
+}) {
+  return (
+    <dl className={cx("grid grid-cols-1 gap-x-6 gap-y-4", columns === 2 && "sm:grid-cols-2", className)}>{children}</dl>
+  );
 }

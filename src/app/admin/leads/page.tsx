@@ -1,11 +1,35 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import type { ReactNode } from "react";
 
-import { listLeadsPage } from "@/lib/agency-admin/leads-repository";
-import { SOURCE_LABELS, STATUS_LABELS, STATUS_VALUES, budgetLabel, serviceOrNeedLabel } from "@/lib/agency-admin/labels";
+import { LeadsViewTabs } from "@/components/admin/leads/leads-view-tabs";
+import { FollowUpDate, StageBadge } from "@/components/admin/leads/stage-badge";
+import { adminButtonClass } from "@/components/admin/ui/button";
+import {
+  DataTable,
+  type DataTableColumn,
+} from "@/components/admin/ui/data-table";
+import { EmptyState } from "@/components/admin/ui/empty-state";
+import { FilterBar } from "@/components/admin/ui/filter-bar";
+import { Field, inputClass, selectClass } from "@/components/admin/ui/form";
+import { DownloadIcon, PlusIcon } from "@/components/admin/ui/icons";
+import { AdminPage, Card, PageHeader } from "@/components/admin/ui/page";
+import { Pagination } from "@/components/admin/ui/pagination";
+import { formatDhakaDateOnly } from "@/lib/agency-admin/format-date";
+import {
+  CHANNEL_LABELS,
+  CHANNEL_VALUES,
+  SOURCE_LABELS,
+  SOURCE_VALUES,
+  STATUS_LABELS,
+  STATUS_VALUES,
+  isClosedStatus,
+  serviceOrNeedLabel,
+} from "@/lib/agency-admin/labels";
+import {
+  listLeadsPage,
+  type LeadListRow,
+} from "@/lib/agency-admin/leads-repository";
 import { leadsQueryString } from "@/lib/agency-admin/query";
-import { utcInstantToDhakaDateOnly } from "@/lib/agency-admin/timezone";
 import {
   LEADS_PAGE_SIZE,
   parseLeadFilters,
@@ -24,53 +48,234 @@ interface AdminLeadsPageProps {
   searchParams: Promise<RawSearchParams>;
 }
 
-export default async function AdminLeadsPage({ searchParams }: AdminLeadsPageProps) {
+const FOLLOW_UP_OPTIONS = [
+  { value: "today", label: "Due today or earlier" },
+  { value: "overdue", label: "Overdue" },
+  { value: "week", label: "Due within 7 days" },
+  { value: "none", label: "None planned" },
+] as const;
+
+const SORT_OPTIONS = [
+  { value: "newest", label: "Newest first" },
+  { value: "follow-up", label: "Next follow-up" },
+  { value: "updated", label: "Recently updated" },
+] as const;
+
+const COLUMNS: DataTableColumn<LeadListRow>[] = [
+  {
+    key: "name",
+    header: "Lead",
+    primary: true,
+    cell: (lead) => (
+      <div className="min-w-0">
+        <Link
+          href={`/admin/leads/${lead.id}`}
+          className="font-semibold text-ink hover:text-action"
+        >
+          {lead.name}
+        </Link>
+        <p className="truncate text-xs text-ink-muted">
+          {lead.company ?? lead.domain ?? lead.email}
+        </p>
+      </div>
+    ),
+  },
+  {
+    key: "stage",
+    header: "Stage",
+    cell: (lead) => <StageBadge status={lead.status} />,
+  },
+  {
+    key: "followUp",
+    header: "Follow-up",
+    cell: (lead) => (
+      <FollowUpDate
+        at={lead.nextFollowUpAt}
+        closed={isClosedStatus(lead.status)}
+      />
+    ),
+  },
+  {
+    key: "channel",
+    header: "Channel",
+    cell: (lead) => (
+      <span className="text-ink-muted">
+        {CHANNEL_LABELS[lead.channel] ?? lead.channel}
+        {lead.channel === "website-form" ? (
+          <span className="block text-xs text-ink-muted/80">
+            {SOURCE_LABELS[lead.source] ?? lead.source}
+          </span>
+        ) : null}
+      </span>
+    ),
+  },
+  {
+    key: "email",
+    header: "Email",
+    cell: (lead) => <span className="text-ink-muted">{lead.email}</span>,
+    hideOnMobile: true,
+  },
+  {
+    key: "interest",
+    header: "Interest",
+    cell: (lead) => (
+      <span className="text-ink-muted">
+        {serviceOrNeedLabel(lead.source, lead.service, lead.need)}
+      </span>
+    ),
+    hideOnMobile: true,
+  },
+  {
+    key: "created",
+    header: "Added",
+    cell: (lead) => (
+      <span className="whitespace-nowrap text-ink-muted">
+        {formatDhakaDateOnly(lead.createdAt)}
+      </span>
+    ),
+  },
+];
+
+export default async function AdminLeadsPage({
+  searchParams,
+}: AdminLeadsPageProps) {
   const resolvedSearchParams = await searchParams;
   const filters = parseLeadFilters(resolvedSearchParams);
+  const moreFiltersOn =
+    [filters.source, filters.followUp, filters.from, filters.to].filter(Boolean)
+      .length + (filters.sort && filters.sort !== "newest" ? 1 : 0);
   const page = parseLeadsPageParam(resolvedSearchParams.page);
 
-  const { leads, totalCount } = await listLeadsPage(filters, page, LEADS_PAGE_SIZE);
+  const { leads, totalCount } = await listLeadsPage(
+    filters,
+    page,
+    LEADS_PAGE_SIZE,
+  );
   const totalPages = Math.max(1, Math.ceil(totalCount / LEADS_PAGE_SIZE));
+  const hasFilters = Object.keys(filters).some((key) => key !== "sort");
 
   const csvHref = `/admin/leads/export?${leadsQueryString(filters)}`;
 
   return (
-    <main className="mx-auto max-w-6xl px-4 py-8">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-xl font-semibold">Leads</h1>
-        <a
-          href={csvHref}
-          className="rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50"
-        >
-          Download CSV
-        </a>
+    <AdminPage width="wide">
+      <PageHeader
+        title="Leads"
+        description="Every lead from the website forms and your own outreach. Times are Asia/Dhaka."
+        actions={
+          <>
+            <a
+              href={csvHref}
+              className={adminButtonClass({ variant: "secondary" })}
+            >
+              <DownloadIcon className="size-4" />
+              Download CSV
+            </a>
+            <Link href="/admin/leads/new" className={adminButtonClass()}>
+              <PlusIcon className="size-4" />
+              Add lead
+            </Link>
+          </>
+        }
+      />
+
+      <div className="mb-4">
+        <LeadsViewTabs active="table" />
       </div>
 
-      <form
-        method="GET"
-        className="mt-4 flex flex-wrap items-end gap-3 rounded-lg border border-gray-200 bg-white p-4"
+      <FilterBar
+        clearHref="/admin/leads"
+        moreActiveCount={moreFiltersOn}
+        more={
+          <>
+            <Field label="Source" htmlFor="leads-source" className="lg:w-48">
+              <select
+                id="leads-source"
+                name="source"
+                defaultValue={filters.source ?? ""}
+                className={selectClass}
+              >
+                <option value="">All</option>
+                {SOURCE_VALUES.map((source) => (
+                  <option key={source} value={source}>
+                    {SOURCE_LABELS[source]}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field
+              label="Follow-up"
+              htmlFor="leads-follow-up"
+              className="lg:w-56"
+            >
+              <select
+                id="leads-follow-up"
+                name="followUp"
+                defaultValue={filters.followUp ?? ""}
+                className={selectClass}
+              >
+                <option value="">Any</option>
+                {FOLLOW_UP_OPTIONS.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field label="From" htmlFor="leads-from" className="lg:w-40">
+              <input
+                id="leads-from"
+                type="date"
+                name="from"
+                defaultValue={filters.from ?? ""}
+                className={inputClass}
+              />
+            </Field>
+            <Field label="To" htmlFor="leads-to" className="lg:w-40">
+              <input
+                id="leads-to"
+                type="date"
+                name="to"
+                defaultValue={filters.to ?? ""}
+                className={inputClass}
+              />
+            </Field>
+            <Field label="Sort" htmlFor="leads-sort" className="lg:w-44">
+              <select
+                id="leads-sort"
+                name="sort"
+                defaultValue={filters.sort ?? "newest"}
+                className={selectClass}
+              >
+                {SORT_OPTIONS.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </Field>
+          </>
+        }
       >
-        <Field label="From">
+        <Field
+          label="Search"
+          htmlFor="leads-q"
+          className="sm:col-span-2 lg:w-64"
+        >
           <input
-            type="date"
-            name="from"
-            defaultValue={filters.from ?? ""}
-            className="rounded-md border border-gray-300 px-2 py-1.5 text-sm"
+            id="leads-q"
+            type="search"
+            name="q"
+            defaultValue={filters.q ?? ""}
+            placeholder="Name, email, company or website"
+            className={inputClass}
           />
         </Field>
-        <Field label="To">
-          <input
-            type="date"
-            name="to"
-            defaultValue={filters.to ?? ""}
-            className="rounded-md border border-gray-300 px-2 py-1.5 text-sm"
-          />
-        </Field>
-        <Field label="Status">
+        <Field label="Stage" htmlFor="leads-status" className="lg:w-40">
           <select
+            id="leads-status"
             name="status"
             defaultValue={filters.status ?? ""}
-            className="rounded-md border border-gray-300 px-2 py-1.5 text-sm"
+            className={selectClass}
           >
             <option value="">All</option>
             {STATUS_VALUES.map((status) => (
@@ -80,118 +285,77 @@ export default async function AdminLeadsPage({ searchParams }: AdminLeadsPagePro
             ))}
           </select>
         </Field>
-        <Field label="Source">
+        <Field label="Channel" htmlFor="leads-channel" className="lg:w-40">
           <select
-            name="source"
-            defaultValue={filters.source ?? ""}
-            className="rounded-md border border-gray-300 px-2 py-1.5 text-sm"
+            id="leads-channel"
+            name="channel"
+            defaultValue={filters.channel ?? ""}
+            className={selectClass}
           >
             <option value="">All</option>
-            <option value="contact">Contact form</option>
-            <option value="agencies-landing">Agencies landing page</option>
-            <option value="cold-email-landing">Cold email landing page</option>
+            {CHANNEL_VALUES.map((channel) => (
+              <option key={channel} value={channel}>
+                {CHANNEL_LABELS[channel]}
+              </option>
+            ))}
           </select>
         </Field>
-        <Field label="Search">
-          <input
-            type="text"
-            name="q"
-            defaultValue={filters.q ?? ""}
-            placeholder="Name, email, or website"
-            className="rounded-md border border-gray-300 px-2 py-1.5 text-sm"
-          />
-        </Field>
-        <button type="submit" className="rounded-md bg-blue-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-blue-700">
-          Filter
-        </button>
-        <Link href="/admin/leads" className="text-sm text-gray-600 hover:text-blue-600">
-          Clear
-        </Link>
-      </form>
+      </FilterBar>
 
-      <p className="mt-4 text-sm text-gray-600">
-        {totalCount} {totalCount === 1 ? "lead" : "leads"} found.
-      </p>
-
-      {leads.length === 0 ? (
-        <p className="mt-6 rounded-lg border border-gray-200 bg-white p-6 text-sm text-gray-600">
-          No leads match these filters.
-        </p>
-      ) : (
-        <div className="mt-4 overflow-x-auto rounded-lg border border-gray-200 bg-white">
-          <table className="w-full min-w-[900px] text-left text-sm">
-            <thead className="border-b border-gray-200 bg-gray-50 text-xs uppercase tracking-wide text-gray-500">
-              <tr>
-                <th className="px-3 py-2">Date</th>
-                <th className="px-3 py-2">Name</th>
-                <th className="px-3 py-2">Email</th>
-                <th className="px-3 py-2">Website</th>
-                <th className="px-3 py-2">Source</th>
-                <th className="px-3 py-2">Service or need</th>
-                <th className="px-3 py-2">Budget</th>
-                <th className="px-3 py-2">Active clients</th>
-                <th className="px-3 py-2">UTM campaign</th>
-                <th className="px-3 py-2">Status</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-100">
-              {leads.map((lead) => (
-                <tr key={lead.id} className="hover:bg-gray-50">
-                  <td className="whitespace-nowrap px-3 py-2 text-gray-600">
-                    {utcInstantToDhakaDateOnly(lead.createdAt)}
-                  </td>
-                  <td className="px-3 py-2">
-                    <Link href={`/admin/leads/${lead.id}`} className="font-medium text-blue-700 hover:underline">
-                      {lead.name}
-                    </Link>
-                  </td>
-                  <td className="px-3 py-2 text-gray-700">{lead.email}</td>
-                  <td className="max-w-[200px] truncate px-3 py-2 text-gray-700">{lead.website}</td>
-                  <td className="whitespace-nowrap px-3 py-2 text-gray-700">{SOURCE_LABELS[lead.source]}</td>
-                  <td className="px-3 py-2 text-gray-700">{serviceOrNeedLabel(lead.source, lead.service, lead.need)}</td>
-                  <td className="whitespace-nowrap px-3 py-2 text-gray-700">{budgetLabel(lead.budgetRange)}</td>
-                  <td className="whitespace-nowrap px-3 py-2 text-gray-700">{lead.activeClients ?? ""}</td>
-                  <td className="px-3 py-2 text-gray-700">{lead.utmCampaign ?? ""}</td>
-                  <td className="whitespace-nowrap px-3 py-2 text-gray-700">{STATUS_LABELS[lead.status]}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+      <Card className="mt-4 overflow-hidden" as="div">
+        <div className="flex items-center justify-between border-b border-hairline px-5 py-3">
+          <p className="text-sm text-ink-muted">
+            <span className="font-semibold text-ink">{totalCount}</span>{" "}
+            {totalCount === 1 ? "lead" : "leads"} found.
+          </p>
         </div>
-      )}
-
-      <div className="mt-4 flex items-center justify-between text-sm">
-        <span className="text-gray-600">
-          Page {page} of {totalPages}
-        </span>
-        <div className="flex gap-3">
-          {page > 1 ? (
-            <Link
-              href={`/admin/leads?${leadsQueryString(filters, { page: String(page - 1) })}`}
-              className="text-blue-700 hover:underline"
-            >
-              Previous
-            </Link>
-          ) : null}
-          {page < totalPages ? (
-            <Link
-              href={`/admin/leads?${leadsQueryString(filters, { page: String(page + 1) })}`}
-              className="text-blue-700 hover:underline"
-            >
-              Next
-            </Link>
-          ) : null}
-        </div>
-      </div>
-    </main>
-  );
-}
-
-function Field({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="flex flex-col gap-1">
-      <span className="text-xs font-medium text-gray-600">{label}</span>
-      {children}
-    </div>
+        <DataTable
+          columns={COLUMNS}
+          rows={leads}
+          rowKey={(lead) => lead.id}
+          caption="Leads"
+          minWidthClass="md:min-w-[960px]"
+          empty={
+            hasFilters ? (
+              <EmptyState
+                title="No leads match these filters."
+                description="Try a wider date range or clear the filters."
+                action={
+                  <Link
+                    href="/admin/leads"
+                    className={adminButtonClass({
+                      variant: "secondary",
+                      size: "sm",
+                    })}
+                  >
+                    Clear filters
+                  </Link>
+                }
+              />
+            ) : (
+              <EmptyState
+                title="No leads yet."
+                description="Website form submissions appear here automatically. You can also add a lead by hand or import a CSV."
+                action={
+                  <Link
+                    href="/admin/leads/new"
+                    className={adminButtonClass({ size: "sm" })}
+                  >
+                    Add lead
+                  </Link>
+                }
+              />
+            )
+          }
+        />
+        <Pagination
+          page={page}
+          totalPages={totalPages}
+          hrefForPage={(target) =>
+            `/admin/leads?${leadsQueryString(filters, { page: String(target) })}`
+          }
+        />
+      </Card>
+    </AdminPage>
   );
 }

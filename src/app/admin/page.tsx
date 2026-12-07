@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { FollowUpsCard } from "@/components/admin/follow-ups-card";
 import { PipelineStages } from "@/components/admin/pipeline-stages";
 import { RevenueChart } from "@/components/admin/revenue-chart";
 import { FilterBar } from "@/components/admin/ui/filter-bar";
@@ -7,8 +8,8 @@ import { Field, inputClass } from "@/components/admin/ui/form";
 import { AdminPage, Card, CardBody, CardHeader, PageHeader } from "@/components/admin/ui/page";
 import { StatCard } from "@/components/admin/ui/stat-card";
 import { getClientCounts, getCurrentMrrCents } from "@/lib/agency-admin/clients-repository";
-import { getDashboardStats, getPipelineStageCounts } from "@/lib/agency-admin/leads-repository";
-import { SOURCE_LABELS, STATUS_LABELS } from "@/lib/agency-admin/labels";
+import { getDashboardStats, getPipelineStageCounts, listDueFollowUps } from "@/lib/agency-admin/leads-repository";
+import { CLOSED_STATUSES, SOURCE_LABELS, STATUS_LABELS } from "@/lib/agency-admin/labels";
 import { averageCents, formatCents } from "@/lib/agency-admin/money";
 import { getMonthlyCollectedSeries, getRevenueByType } from "@/lib/agency-admin/payments-repository";
 import { defaultDhakaDateRange } from "@/lib/agency-admin/timezone";
@@ -31,8 +32,6 @@ function formatRate(count: number, total: number): string {
   return `${((count / total) * 100).toFixed(1)}%`;
 }
 
-const CLOSED_STATUSES: InquiryStatus[] = ["WON", "LOST"];
-
 export default async function AdminDashboardPage({ searchParams }: AdminDashboardPageProps) {
   const resolvedSearchParams = await searchParams;
   const parsed = parseLeadFilters(resolvedSearchParams);
@@ -40,13 +39,14 @@ export default async function AdminDashboardPage({ searchParams }: AdminDashboar
   const from = parsed.from ?? defaultRange.from;
   const to = parsed.to ?? defaultRange.to;
 
-  const [stats, revenueByType, mrrCents, clientCounts, monthlySeries, stageCounts] = await Promise.all([
+  const [stats, revenueByType, mrrCents, clientCounts, monthlySeries, stageCounts, followUps] = await Promise.all([
     getDashboardStats({ from, to }),
     getRevenueByType({ from, to }),
     getCurrentMrrCents(),
     getClientCounts(),
     getMonthlyCollectedSeries(6),
     getPipelineStageCounts(),
+    listDueFollowUps(8),
   ]);
   const averageRevenuePerActiveClientCents = averageCents(mrrCents, clientCounts.active);
   const openLeads = Object.entries(stageCounts)
@@ -90,13 +90,16 @@ export default async function AdminDashboardPage({ searchParams }: AdminDashboar
       </div>
 
       <div className="mt-4 grid gap-4 lg:mt-6 lg:grid-cols-5">
+        <div className="lg:col-span-3">
+          <FollowUpsCard leads={followUps.leads} totalCount={followUps.totalCount} />
+        </div>
         <Card className="lg:col-span-2">
           <CardHeader title="Leads by stage" description="Every lead, right now. Select a stage to see its leads." />
           <CardBody className="px-3">
             <PipelineStages counts={stageCounts} />
           </CardBody>
         </Card>
-        <Card className="lg:col-span-3">
+        <Card className="lg:col-span-5">
           <CardHeader
             title="Collected revenue, last 6 months"
             description="Payments received per calendar month. Always the last 6 months, whatever range is picked below."

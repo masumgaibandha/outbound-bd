@@ -1,6 +1,7 @@
 import { z } from "zod";
 
-import { SOURCE_VALUES, STATUS_VALUES } from "@/lib/agency-admin/labels";
+import { CHANNEL_VALUES, MANUAL_CHANNEL_VALUES, SOURCE_VALUES, STATUS_VALUES } from "@/lib/agency-admin/labels";
+import { normalizeWebsite } from "@/lib/normalize-website";
 import { isValidDateOnly } from "@/lib/agency-admin/timezone";
 
 /**
@@ -19,6 +20,15 @@ export const leadStatusValueSchema = z.enum(STATUS_VALUES as [string, ...string[
 
 export const leadSourceValueSchema = z.enum(SOURCE_VALUES as [string, ...string[]]);
 
+export const leadChannelValueSchema = z.enum(CHANNEL_VALUES as [string, ...string[]]);
+
+/** "overdue": due before today; "today": due today or earlier; "week": due within 7 days (overdue included); "none": no follow-up planned. Closed leads never count as due. */
+export const FOLLOW_UP_FILTER_VALUES = ["overdue", "today", "week", "none"] as const;
+export type FollowUpFilter = (typeof FOLLOW_UP_FILTER_VALUES)[number];
+
+export const LEAD_SORT_VALUES = ["newest", "follow-up", "updated"] as const;
+export type LeadSort = (typeof LEAD_SORT_VALUES)[number];
+
 const MAX_SEARCH_LENGTH = 200;
 
 export const leadFiltersSchema = z.object({
@@ -26,6 +36,9 @@ export const leadFiltersSchema = z.object({
   to: dateOnlySchema.optional(),
   status: leadStatusValueSchema.optional(),
   source: leadSourceValueSchema.optional(),
+  channel: leadChannelValueSchema.optional(),
+  followUp: z.enum(FOLLOW_UP_FILTER_VALUES).optional(),
+  sort: z.enum(LEAD_SORT_VALUES).optional(),
   q: z.string().trim().max(MAX_SEARCH_LENGTH, "Search is too long").optional(),
 });
 
@@ -67,6 +80,21 @@ export function parseLeadFilters(searchParams: RawSearchParams): LeadFiltersInpu
     filters.source = source as LeadFiltersInput["source"];
   }
 
+  const channel = pick("channel");
+  if (channel && leadChannelValueSchema.safeParse(channel).success) {
+    filters.channel = channel as LeadFiltersInput["channel"];
+  }
+
+  const followUp = pick("followUp");
+  if (followUp && (FOLLOW_UP_FILTER_VALUES as readonly string[]).includes(followUp)) {
+    filters.followUp = followUp as FollowUpFilter;
+  }
+
+  const sort = pick("sort");
+  if (sort && (LEAD_SORT_VALUES as readonly string[]).includes(sort)) {
+    filters.sort = sort as LeadSort;
+  }
+
   const q = pick("q");
   if (q && q.length <= MAX_SEARCH_LENGTH) filters.q = q;
 
@@ -96,3 +124,80 @@ export const leadNoteTextSchema = z
   .trim()
   .min(1, "Note can't be empty")
   .max(MAX_NOTE_LENGTH, "Note is too long (2000 characters max)");
+
+/* ---------------------------------------------------------------------- */
+/* CRM forms (Phase 1): add a lead, edit its details, set a follow-up.    */
+/* ---------------------------------------------------------------------- */
+
+export const MAX_NAME_LENGTH = 120;
+export const MAX_COMPANY_LENGTH = 160;
+export const MAX_WEBSITE_LENGTH = 300;
+
+/** Empty string (and absent) -> `undefined`, so optional text fields never store "". */
+const optionalText = (max: number, message: string) =>
+  z
+    .string()
+    .trim()
+    .max(max, message)
+    .optional()
+    .transform((value) => (value ? value : undefined));
+
+export const leadEmailSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .pipe(z.email("Enter a valid email address").max(254, "Email is too long"));
+
+/** Optional website: adds `https://` when missing, then must parse as an http(s) URL with a dotted host. */
+export const optionalWebsiteSchema = z
+  .string()
+  .trim()
+  .max(MAX_WEBSITE_LENGTH, "Website is too long")
+  .optional()
+  .transform((value) => (value ? normalizeWebsite(value) : undefined))
+  .refine((value) => {
+    if (value === undefined) return true;
+    try {
+      const url = new URL(value);
+      return (url.protocol === "https:" || url.protocol === "http:") && url.hostname.includes(".");
+    } catch {
+      return false;
+    }
+  }, "Enter a valid website, such as acme.com");
+
+/** `YYYY-MM-DD` or empty (no follow-up). */
+export const optionalFollowUpDateSchema = z
+  .string()
+  .trim()
+  .optional()
+  .transform((value) => (value ? value : undefined))
+  .refine((value) => value === undefined || isValidDateOnly(value), "Enter a valid date");
+
+export const leadDetailsSchema = z.object({
+  name: z.string().trim().min(1, "Enter a name").max(MAX_NAME_LENGTH, "Name is too long"),
+  email: leadEmailSchema,
+  company: optionalText(MAX_COMPANY_LENGTH, "Company is too long"),
+  website: optionalWebsiteSchema,
+  channel: leadChannelValueSchema,
+});
+
+export type LeadDetailsInput = z.infer<typeof leadDetailsSchema>;
+
+export const newLeadSchema = leadDetailsSchema.extend({
+  channel: z.enum(MANUAL_CHANNEL_VALUES as [string, ...string[]], "Choose where this lead came from"),
+  status: leadStatusValueSchema,
+  nextFollowUp: optionalFollowUpDateSchema,
+  note: optionalText(MAX_NOTE_LENGTH, "Note is too long (2000 characters max)"),
+});
+
+export type NewLeadInput = z.infer<typeof newLeadSchema>;
+
+/** First message per field, for showing errors beside inputs. */
+export function fieldErrorsFrom(error: z.ZodError): Record<string, string> {
+  const errors: Record<string, string> = {};
+  for (const issue of error.issues) {
+    const key = String(issue.path[0] ?? "form");
+    errors[key] ??= issue.message;
+  }
+  return errors;
+}

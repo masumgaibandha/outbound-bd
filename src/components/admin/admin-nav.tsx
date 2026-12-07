@@ -7,6 +7,7 @@ import type { ComponentType, SVGProps } from "react";
 import { cx } from "@/components/admin/ui/cx";
 import {
   BlogIcon,
+  BoardIcon,
   ClientsIcon,
   ContentIcon,
   DashboardIcon,
@@ -29,7 +30,10 @@ export const ADMIN_NAV: NavGroup[] = [
   { label: "Overview", items: [{ href: "/admin", label: "Dashboard", icon: DashboardIcon }] },
   {
     label: "Pipeline",
-    items: [{ href: "/admin/leads", label: "Leads", icon: LeadsIcon }],
+    items: [
+      { href: "/admin/leads", label: "Leads", icon: LeadsIcon },
+      { href: "/admin/leads/board", label: "Board", icon: BoardIcon },
+    ],
   },
   {
     label: "Revenue",

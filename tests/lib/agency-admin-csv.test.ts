@@ -7,10 +7,12 @@ function baseLead(overrides: Partial<LeadListRow> = {}): LeadListRow {
   return {
     id: "507f1f77bcf86cd799439011",
     createdAt: new Date("2026-09-15T10:00:00Z"),
+    updatedAt: new Date("2026-09-15T10:00:00Z"),
     name: "Alex Lead",
     email: "alex@example.com",
     website: "https://example.com",
     source: "contact",
+    channel: "website-form",
     service: "cold-email-outreach",
     budgetRange: "2k-plus",
     status: "NEW",
@@ -28,7 +30,7 @@ describe("buildLeadsCsv", () => {
     const csv = buildLeadsCsv([baseLead()]);
     const lines = csv.replace(/^﻿/, "").split("\r\n").filter(Boolean);
     expect(lines[0]).toBe(
-      "Date,Name,Email,Website,Source,Service or need,Budget,Active clients,Team size,UTM campaign,Status",
+      "Date,Name,Email,Company,Website,Channel,Source,Stage,Next follow-up,Service or need,Budget,Active clients,Team size,UTM campaign",
     );
     expect(lines[1]).toContain("Alex Lead");
     expect(lines[1]).toContain("Contact form");
@@ -40,7 +42,7 @@ describe("buildLeadsCsv", () => {
       baseLead({ source: "cold-email-landing", service: undefined, need: "offload-outreach", teamSize: "just-me" }),
     ]);
     const lines = csv.replace(/^﻿/, "").split("\r\n").filter(Boolean);
-    expect(lines[1]).toContain(",Cold email landing page,Take outreach off my plate,");
+    expect(lines[1]).toContain(",Cold email landing page,New,,Take outreach off my plate,");
     expect(lines[1]).toContain(",,Just me,");
   });
 
@@ -72,6 +74,20 @@ describe("buildLeadsCsv", () => {
     const csv = buildLeadsCsv([baseLead({ createdAt: new Date("2026-09-15T20:00:00Z") })]);
     expect(csv).toContain("2026-09-16");
   });
+});
+
+it("includes company, channel, stage and the follow-up date (Asia/Dhaka)", () => {
+  const csv = buildLeadsCsv([
+    baseLead({
+      company: "Acme",
+      channel: "linkedin",
+      source: "manual",
+      status: "REPLIED",
+      nextFollowUpAt: new Date("2026-12-09T18:00:00Z"),
+    }),
+  ]);
+  const lines = csv.replace(/^﻿/, "").split("\r\n").filter(Boolean);
+  expect(lines[1]).toContain(",Acme,https://example.com,LinkedIn,Added by hand,Replied,2026-12-10,");
 });
 
 describe("buildLeadsCsvFilename", () => {

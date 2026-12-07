@@ -1,13 +1,24 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 
 import { authorizeAgencyAdminAction } from "@/lib/agency-admin/authorize";
-import { addLeadNote, changeLeadStatus } from "@/lib/agency-admin/leads-repository";
 import {
+  addLeadNote,
+  changeLeadStatus,
+  createManualLead,
+  setLeadFollowUp,
+  updateLeadDetails,
+} from "@/lib/agency-admin/leads-repository";
+import {
+  fieldErrorsFrom,
+  leadDetailsSchema,
   leadIdSchema,
   leadNoteTextSchema,
   leadStatusValueSchema,
+  newLeadSchema,
+  optionalFollowUpDateSchema,
 } from "@/lib/agency-admin/validation";
 import type { InquiryStatus } from "@/lib/models/inquiry";
 
@@ -50,11 +61,9 @@ export async function changeStatusAction(
   const updated = await changeLeadStatus(idResult.data, statusResult.data as InquiryStatus, authorized.actor);
   if (!updated) return { ok: false, message: "Lead not found." };
 
-  revalidatePath(`/admin/leads/${idResult.data}`);
-  revalidatePath("/admin/leads");
-  revalidatePath("/admin");
+  revalidateLead(idResult.data);
 
-  return { ok: true, message: "Status updated." };
+  return { ok: true, message: "Stage updated." };
 }
 
 export async function addNoteAction(
@@ -76,7 +85,150 @@ export async function addNoteAction(
   const updated = await addLeadNote(idResult.data, textResult.data, authorized.actor);
   if (!updated) return { ok: false, message: "Lead not found." };
 
-  revalidatePath(`/admin/leads/${idResult.data}`);
+  revalidateLead(idResult.data);
 
   return { ok: true, message: "Note added." };
+}
+
+function revalidateLead(id?: string) {
+  if (id) revalidatePath(`/admin/leads/${id}`);
+  revalidatePath("/admin/leads");
+  revalidatePath("/admin/leads/board");
+  revalidatePath("/admin");
+}
+
+/**
+ * The board's drag-and-drop and "Move to…" menu. Plain arguments rather
+ * than FormData: the board calls it directly inside a transition.
+ */
+export async function moveLeadAction(id: string, status: string): Promise<LeadActionResult> {
+  const authorized = await authorizeAgencyAdminAction();
+  if (!authorized.ok) return authorized;
+
+  const idResult = leadIdSchema.safeParse(id);
+  if (!idResult.success) return { ok: false, message: "Invalid lead." };
+
+  const statusResult = leadStatusValueSchema.safeParse(status);
+  if (!statusResult.success) return { ok: false, message: "Select a valid stage." };
+
+  const updated = await changeLeadStatus(idResult.data, statusResult.data as InquiryStatus, authorized.actor);
+  if (!updated) return { ok: false, message: "Lead not found. It may have been deleted." };
+
+  revalidateLead(idResult.data);
+  return { ok: true, message: "Moved." };
+}
+
+/** Sets the next follow-up from the `followUp` date field, or clears it when the field is empty or `clear` is submitted. */
+export async function setFollowUpAction(
+  id: string,
+  _prevState: LeadActionResult,
+  formData: FormData,
+): Promise<LeadActionResult> {
+  const authorized = await authorizeAgencyAdminAction();
+  if (!authorized.ok) return authorized;
+
+  const idResult = leadIdSchema.safeParse(id);
+  if (!idResult.success) return { ok: false, message: "Invalid lead." };
+
+  const clearing = formData.get("intent") === "clear";
+  const dateResult = optionalFollowUpDateSchema.safeParse(clearing ? "" : (formData.get("followUp") ?? ""));
+  if (!dateResult.success) return { ok: false, message: dateResult.error.issues[0]?.message ?? "Enter a valid date." };
+
+  const found = await setLeadFollowUp(idResult.data, dateResult.data ?? null, authorized.actor);
+  if (!found) return { ok: false, message: "Lead not found." };
+
+  revalidateLead(idResult.data);
+  return { ok: true, message: dateResult.data ? "Follow-up saved." : "Follow-up cleared." };
+}
+
+export interface LeadFormState {
+  ok: boolean;
+  message: string;
+  fieldErrors?: Record<string, string>;
+  duplicateId?: string;
+  /** What was submitted, echoed back on failure: React resets a form after its action, and the inputs reset to these. */
+  values?: Record<string, string>;
+}
+
+function submittedValues(formData: FormData, names: string[]): Record<string, string> {
+  return Object.fromEntries(names.map((name) => [name, String(formData.get(name) ?? "")]));
+}
+
+const DETAIL_FIELDS = ["name", "email", "company", "website", "channel"];
+const NEW_LEAD_FIELDS = [...DETAIL_FIELDS, "status", "nextFollowUp", "note"];
+
+function readLeadDetails(formData: FormData) {
+  return {
+    name: formData.get("name") ?? "",
+    email: formData.get("email") ?? "",
+    company: formData.get("company") ?? "",
+    website: formData.get("website") ?? "",
+    channel: formData.get("channel") ?? "",
+  };
+}
+
+export async function updateLeadDetailsAction(
+  id: string,
+  _prevState: LeadFormState,
+  formData: FormData,
+): Promise<LeadFormState> {
+  const authorized = await authorizeAgencyAdminAction();
+  if (!authorized.ok) return authorized;
+
+  const idResult = leadIdSchema.safeParse(id);
+  if (!idResult.success) return { ok: false, message: "Invalid lead." };
+
+  const values = submittedValues(formData, DETAIL_FIELDS);
+  const parsed = leadDetailsSchema.safeParse(readLeadDetails(formData));
+  if (!parsed.success) {
+    return { ok: false, message: "Please fix the errors below.", fieldErrors: fieldErrorsFrom(parsed.error), values };
+  }
+
+  const result = await updateLeadDetails(idResult.data, parsed.data, authorized.actor);
+  if (!result.ok) {
+    if (result.reason === "duplicate") {
+      return {
+        ok: false,
+        message: "Another lead already uses this email.",
+        fieldErrors: { email: "Another lead already uses this email." },
+        duplicateId: result.duplicateId,
+        values,
+      };
+    }
+    return { ok: false, message: "Lead not found.", values };
+  }
+
+  revalidateLead(idResult.data);
+  return { ok: true, message: result.changedFields.length > 0 ? "Details saved." : "Nothing changed." };
+}
+
+/** `/admin/leads/new`. On success, opens the new lead. */
+export async function createLeadAction(_prevState: LeadFormState, formData: FormData): Promise<LeadFormState> {
+  const authorized = await authorizeAgencyAdminAction();
+  if (!authorized.ok) return authorized;
+
+  const values = submittedValues(formData, NEW_LEAD_FIELDS);
+  const parsed = newLeadSchema.safeParse({
+    ...readLeadDetails(formData),
+    status: formData.get("status") ?? "NEW",
+    nextFollowUp: formData.get("nextFollowUp") ?? "",
+    note: formData.get("note") ?? "",
+  });
+  if (!parsed.success) {
+    return { ok: false, message: "Please fix the errors below.", fieldErrors: fieldErrorsFrom(parsed.error), values };
+  }
+
+  const result = await createManualLead(parsed.data, authorized.actor);
+  if (!result.ok) {
+    return {
+      ok: false,
+      message: "A lead with this email already exists.",
+      fieldErrors: { email: "A lead with this email already exists." },
+      duplicateId: result.duplicateId,
+      values,
+    };
+  }
+
+  revalidateLead();
+  redirect(`/admin/leads/${result.id}`);
 }

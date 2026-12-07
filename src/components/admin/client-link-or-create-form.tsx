@@ -35,9 +35,12 @@ export function ClientLinkOrCreateForm({
 }) {
   if (existingClientId) {
     return (
-      <p className="mt-2 text-sm text-gray-600">
+      <p className="text-sm text-ink-muted">
         This lead is linked to a client.{" "}
-        <Link href={`/admin/clients/${existingClientId}`} className="font-medium text-blue-700 hover:underline">
+        <Link
+          href={`/admin/clients/${existingClientId}`}
+          className="font-medium text-action hover:underline"
+        >
           View client &rarr;
         </Link>
       </p>
@@ -45,11 +48,15 @@ export function ClientLinkOrCreateForm({
   }
 
   if (leadStatus !== "WON") {
-    return <p className="mt-2 text-sm text-gray-500">Available once this lead is marked Won.</p>;
+    return (
+      <p className="text-sm text-ink-muted">
+        Available once this lead is marked Won.
+      </p>
+    );
   }
 
   return (
-    <div className="mt-3">
+    <div>
       <CreateClientForm
         sourceInquiryId={leadId}
         suggestedMonthlyCents={suggestedMonthlyCents}

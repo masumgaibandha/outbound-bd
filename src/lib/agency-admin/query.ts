@@ -9,6 +9,9 @@ export function leadsQueryString(filters: LeadFiltersInput, extra: Record<string
   if (filters.to) params.set("to", filters.to);
   if (filters.status) params.set("status", filters.status);
   if (filters.source) params.set("source", filters.source);
+  if (filters.channel) params.set("channel", filters.channel);
+  if (filters.followUp) params.set("followUp", filters.followUp);
+  if (filters.sort) params.set("sort", filters.sort);
   if (filters.q) params.set("q", filters.q);
   for (const [key, value] of Object.entries(extra)) {
     if (value) params.set(key, value);

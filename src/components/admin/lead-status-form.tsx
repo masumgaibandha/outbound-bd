@@ -3,6 +3,8 @@
 import { useActionState } from "react";
 
 import { changeStatusAction } from "@/app/admin/leads/actions";
+import { adminButtonClass } from "@/components/admin/ui/button";
+import { FormMessage, selectClass } from "@/components/admin/ui/form";
 import { STATUS_LABELS, STATUS_VALUES } from "@/lib/agency-admin/labels";
 import type { InquiryStatus } from "@/lib/models/inquiry";
 
@@ -12,28 +14,23 @@ export function LeadStatusForm({ id, currentStatus }: { id: string; currentStatu
   const [state, formAction, isPending] = useActionState(changeStatusAction.bind(null, id), initialState);
 
   return (
-    <form action={formAction} className="flex flex-wrap items-center gap-2">
-      <select
-        name="status"
-        defaultValue={currentStatus}
-        className="rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm text-gray-900"
-      >
-        {STATUS_VALUES.map((status) => (
-          <option key={status} value={status}>
-            {STATUS_LABELS[status]}
-          </option>
-        ))}
-      </select>
-      <button
-        type="submit"
-        disabled={isPending}
-        className="rounded-md bg-blue-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-60"
-      >
-        {isPending ? "Saving..." : "Update status"}
-      </button>
-      {state.message ? (
-        <span className={`text-sm ${state.ok ? "text-green-700" : "text-red-700"}`}>{state.message}</span>
-      ) : null}
+    <form action={formAction} className="flex flex-col gap-2">
+      <label htmlFor={`stage-${id}`} className="sr-only">
+        Stage
+      </label>
+      <div className="flex gap-2">
+        <select id={`stage-${id}`} name="status" defaultValue={currentStatus} key={currentStatus} className={selectClass}>
+          {STATUS_VALUES.map((status) => (
+            <option key={status} value={status}>
+              {STATUS_LABELS[status]}
+            </option>
+          ))}
+        </select>
+        <button type="submit" disabled={isPending} className={adminButtonClass()}>
+          {isPending ? "Saving…" : "Update"}
+        </button>
+      </div>
+      <FormMessage ok={state.ok} message={state.message} className="text-xs" />
     </form>
   );
 }

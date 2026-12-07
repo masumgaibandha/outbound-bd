@@ -2,10 +2,16 @@ import "server-only";
 
 import type { QueryFilter } from "mongoose";
 
-import type { LeadFiltersInput } from "@/lib/agency-admin/validation";
-import { dhakaDateOnlyToUtcEndExclusive, dhakaDateOnlyToUtcStart } from "@/lib/agency-admin/timezone";
+import { leadDomain } from "@/lib/agency-admin/lead-domain";
+import type { LeadDetailsInput, LeadFiltersInput, NewLeadInput } from "@/lib/agency-admin/validation";
+import { CLOSED_STATUSES } from "@/lib/agency-admin/labels";
+import {
+  dhakaDateOnlyToUtcEndExclusive,
+  dhakaDateOnlyToUtcStart,
+  utcInstantToDhakaDateOnly,
+} from "@/lib/agency-admin/timezone";
 import { recordLeadActivity } from "@/lib/agency-admin/lead-activity-repository";
-import { Inquiry, type InquiryDocument, type InquiryStatus } from "@/lib/models/inquiry";
+import { Inquiry, type InquiryDocument, type InquiryStatus, type LeadChannel } from "@/lib/models/inquiry";
 import { connectToDatabase } from "@/lib/mongoose";
 
 /** A hard ceiling on the CSV export and dashboard aggregations — generous for a single small agency's lead volume, just enough to reject an absurd/unbounded query. */
@@ -20,10 +26,12 @@ function escapeRegex(value: string): string {
  * aggregation, so all three always agree on what "the current filters"
  * means. `filters` is assumed already zod-validated by the caller — this
  * function only ever reads plain strings out of it, never builds a query
- * from unvalidated input.
+ * from unvalidated input. `now` decides what "today" is for the
+ * follow-up filter (Asia/Dhaka calendar days).
  */
-export function buildLeadsFilterQuery(filters: LeadFiltersInput): QueryFilter<InquiryDocument> {
+export function buildLeadsFilterQuery(filters: LeadFiltersInput, now: Date = new Date()): QueryFilter<InquiryDocument> {
   const query: QueryFilter<InquiryDocument> = {};
+  const and: QueryFilter<InquiryDocument>[] = [];
 
   if (filters.from || filters.to) {
     const createdAt: { $gte?: Date; $lt?: Date } = {};
@@ -40,21 +48,47 @@ export function buildLeadsFilterQuery(filters: LeadFiltersInput): QueryFilter<In
     query.source = filters.source as InquiryDocument["source"];
   }
 
-  if (filters.q) {
-    const pattern = new RegExp(escapeRegex(filters.q), "i");
-    query.$or = [{ name: pattern }, { email: pattern }, { website: pattern }];
+  if (filters.channel) {
+    query.channel = filters.channel as LeadChannel;
   }
 
+  if (filters.followUp) {
+    const { todayStart, tomorrowStart } = dhakaDayBounds(now);
+    and.push({ status: { $nin: [...CLOSED_STATUSES] } });
+    if (filters.followUp === "overdue") and.push({ nextFollowUpAt: { $lt: todayStart } });
+    if (filters.followUp === "today") and.push({ nextFollowUpAt: { $lt: tomorrowStart } });
+    if (filters.followUp === "week") and.push({ nextFollowUpAt: { $lt: new Date(tomorrowStart.getTime() + 6 * DAY_MS) } });
+    if (filters.followUp === "none") and.push({ nextFollowUpAt: { $exists: false } });
+  }
+
+  if (filters.q) {
+    const pattern = new RegExp(escapeRegex(filters.q), "i");
+    query.$or = [{ name: pattern }, { email: pattern }, { company: pattern }, { website: pattern }, { domain: pattern }];
+  }
+
+  if (and.length > 0) query.$and = and;
   return query;
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** The UTC instants where today and tomorrow start in Asia/Dhaka. */
+export function dhakaDayBounds(now: Date = new Date()): { todayStart: Date; tomorrowStart: Date } {
+  const today = utcInstantToDhakaDateOnly(now);
+  return { todayStart: dhakaDateOnlyToUtcStart(today), tomorrowStart: dhakaDateOnlyToUtcEndExclusive(today) };
 }
 
 export interface LeadListRow {
   id: string;
   createdAt: Date;
+  updatedAt: Date;
   name: string;
   email: string;
+  company?: string;
   website?: string;
+  domain?: string;
   source: InquiryDocument["source"];
+  channel: LeadChannel;
   service?: string;
   need?: string;
   budgetRange?: string;
@@ -62,6 +96,7 @@ export interface LeadListRow {
   teamSize?: string;
   utmCampaign?: string;
   status: InquiryStatus;
+  nextFollowUpAt?: Date;
 }
 
 export interface ListLeadsPageResult {
@@ -69,14 +104,20 @@ export interface ListLeadsPageResult {
   totalCount: number;
 }
 
-function toListRow(doc: InquiryDocument & { _id: unknown }): LeadListRow {
+type LeanInquiry = InquiryDocument & { _id: unknown };
+
+function toListRow(doc: LeanInquiry): LeadListRow {
   return {
     id: String(doc._id),
     createdAt: doc.createdAt,
+    updatedAt: doc.updatedAt,
     name: doc.name,
     email: doc.email,
+    company: doc.company,
     website: doc.website,
+    domain: doc.domain,
     source: doc.source,
+    channel: doc.channel ?? "website-form",
     service: doc.service,
     need: doc.need,
     budgetRange: doc.budgetRange,
@@ -84,37 +125,48 @@ function toListRow(doc: InquiryDocument & { _id: unknown }): LeadListRow {
     teamSize: doc.teamSize,
     utmCampaign: doc.attribution?.utmCampaign,
     status: doc.status,
+    nextFollowUpAt: doc.nextFollowUpAt,
   };
 }
 
-/** Offset-paginated, newest first. `page`/`pageSize` must already be clamped by the caller — trusted as plain numbers, never raw request input. */
+/** Far-future stand-in, so leads without a follow-up sort after every dated one. */
+const NO_FOLLOW_UP_SORT_KEY = new Date("9999-12-31T00:00:00Z");
+
+/** The ordered rows for a filter set; `sort` defaults to newest first. */
+async function findSortedLeads(filters: LeadFiltersInput, skip: number, limit: number): Promise<LeanInquiry[]> {
+  const query = buildLeadsFilterQuery(filters);
+  if (filters.sort === "follow-up") {
+    return Inquiry.aggregate<LeanInquiry>([
+      { $match: query },
+      { $addFields: { followUpSortKey: { $ifNull: ["$nextFollowUpAt", NO_FOLLOW_UP_SORT_KEY] } } },
+      { $sort: { followUpSortKey: 1, createdAt: -1, _id: -1 } },
+      { $skip: skip },
+      { $limit: limit },
+    ]);
+  }
+  const sort: Record<string, 1 | -1> =
+    filters.sort === "updated" ? { updatedAt: -1, _id: -1 } : { createdAt: -1, _id: -1 };
+  return Inquiry.find(query).sort(sort).skip(skip).limit(limit).lean<LeanInquiry[]>();
+}
+
+/** Offset-paginated. `page`/`pageSize` must already be clamped by the caller — trusted as plain numbers, never raw request input. */
 export async function listLeadsPage(
   filters: LeadFiltersInput,
   page: number,
   pageSize: number,
 ): Promise<ListLeadsPageResult> {
   await connectToDatabase();
-  const query = buildLeadsFilterQuery(filters);
-  const skip = (page - 1) * pageSize;
-
   const [rows, totalCount] = await Promise.all([
-    Inquiry.find(query).sort({ createdAt: -1, _id: -1 }).skip(skip).limit(pageSize).lean<
-      (InquiryDocument & { _id: unknown })[]
-    >(),
-    Inquiry.countDocuments(query),
+    findSortedLeads(filters, (page - 1) * pageSize, pageSize),
+    Inquiry.countDocuments(buildLeadsFilterQuery(filters)),
   ]);
-
   return { leads: rows.map(toListRow), totalCount };
 }
 
 /** Every filtered row, capped at `MAX_EXPORT_ROWS` — used only by the CSV export, never the paginated list. */
 export async function listAllFilteredLeads(filters: LeadFiltersInput): Promise<LeadListRow[]> {
   await connectToDatabase();
-  const query = buildLeadsFilterQuery(filters);
-  const rows = await Inquiry.find(query)
-    .sort({ createdAt: -1, _id: -1 })
-    .limit(MAX_EXPORT_ROWS)
-    .lean<(InquiryDocument & { _id: unknown })[]>();
+  const rows = await findSortedLeads(filters, 0, MAX_EXPORT_ROWS);
   return rows.map(toListRow);
 }
 
@@ -244,4 +296,158 @@ export async function getDashboardStats(filters: LeadFiltersInput): Promise<Dash
     toCallBookedOrBeyond: pastCallBookedCount,
     toWon: wonCount,
   };
+}
+
+/* ---------------------------------------------------------------------- */
+/* CRM (Phase 1): board, follow-ups, adding and editing leads.            */
+/* ---------------------------------------------------------------------- */
+
+export interface BoardLead {
+  id: string;
+  name: string;
+  company?: string;
+  domain?: string;
+  channel: LeadChannel;
+  status: InquiryStatus;
+  nextFollowUpAt?: string;
+}
+
+/** Won and Lost leads stay on the board this long after their last change, then live only in the table. */
+const CLOSED_ON_BOARD_DAYS = 30;
+const MAX_BOARD_LEADS = 600;
+
+/**
+ * Every open lead plus recently closed ones, most recently touched first,
+ * optionally narrowed by search and channel. Dates are ISO strings: this
+ * crosses into the client-side board.
+ */
+export async function listBoardLeads(
+  filters: Pick<LeadFiltersInput, "q" | "channel">,
+  now: Date = new Date(),
+): Promise<BoardLead[]> {
+  await connectToDatabase();
+  const query = buildLeadsFilterQuery({ q: filters.q, channel: filters.channel }, now);
+  const closedSince = new Date(now.getTime() - CLOSED_ON_BOARD_DAYS * DAY_MS);
+  query.$and = [
+    ...(query.$and ?? []),
+    { $or: [{ status: { $nin: [...CLOSED_STATUSES] } }, { updatedAt: { $gte: closedSince } }] },
+  ];
+  const rows = await Inquiry.find(query)
+    .sort({ updatedAt: -1, _id: -1 })
+    .limit(MAX_BOARD_LEADS)
+    .select({ name: 1, company: 1, domain: 1, channel: 1, status: 1, nextFollowUpAt: 1 })
+    .lean<LeanInquiry[]>();
+  return rows.map((doc) => ({
+    id: String(doc._id),
+    name: doc.name,
+    company: doc.company,
+    domain: doc.domain,
+    channel: doc.channel ?? "website-form",
+    status: doc.status,
+    nextFollowUpAt: doc.nextFollowUpAt?.toISOString(),
+  }));
+}
+
+/** Open leads whose follow-up is due today or earlier (Asia/Dhaka), oldest due first. */
+export async function listDueFollowUps(limit = 12, now: Date = new Date()): Promise<{ leads: LeadListRow[]; totalCount: number }> {
+  await connectToDatabase();
+  const query = buildLeadsFilterQuery({ followUp: "today" }, now);
+  const [rows, totalCount] = await Promise.all([
+    Inquiry.find(query).sort({ nextFollowUpAt: 1, _id: 1 }).limit(limit).lean<LeanInquiry[]>(),
+    Inquiry.countDocuments(query),
+  ]);
+  return { leads: rows.map(toListRow), totalCount };
+}
+
+/** The most recently updated lead with this email (any stage), or `null`. */
+export async function findLeadIdByEmail(email: string, excludeId?: string): Promise<string | null> {
+  await connectToDatabase();
+  const filter: QueryFilter<InquiryDocument> = { email: email.toLowerCase() };
+  if (excludeId) filter._id = { $ne: excludeId };
+  const doc = await Inquiry.findOne(filter).sort({ updatedAt: -1 }).select({ _id: 1 }).lean<{ _id: unknown } | null>();
+  return doc ? String(doc._id) : null;
+}
+
+export type CreateLeadResult = { ok: true; id: string } | { ok: false; duplicateId: string };
+
+/**
+ * A lead added by hand from `/admin/leads/new`. Refuses an email that is
+ * already a lead (any stage) and returns that lead's id instead, so staff
+ * open it rather than splitting one person's history in two.
+ */
+export async function createManualLead(input: NewLeadInput, actor: string): Promise<CreateLeadResult> {
+  await connectToDatabase();
+  const duplicateId = await findLeadIdByEmail(input.email);
+  if (duplicateId) return { ok: false, duplicateId };
+
+  const created = await Inquiry.create({
+    source: "manual",
+    channel: input.channel,
+    name: input.name,
+    email: input.email,
+    company: input.company,
+    website: input.website,
+    domain: leadDomain(input.website, input.email),
+    status: input.status,
+    nextFollowUpAt: input.nextFollowUp ? dhakaDateOnlyToUtcStart(input.nextFollowUp) : undefined,
+  });
+  const id = String(created._id);
+
+  if (input.status !== "NEW") {
+    await recordLeadActivity({ leadId: id, type: "status", actor, fromStatus: "NEW", toStatus: input.status as InquiryStatus });
+  }
+  if (input.note) {
+    await recordLeadActivity({ leadId: id, type: "note", actor, text: input.note });
+  }
+  return { ok: true, id };
+}
+
+export type UpdateLeadResult = { ok: true; changedFields: string[] } | { ok: false; reason: "not-found" } | { ok: false; reason: "duplicate"; duplicateId: string };
+
+/** Saves edited contact details and records which fields changed. Recomputes `domain`. */
+export async function updateLeadDetails(id: string, input: LeadDetailsInput, actor: string): Promise<UpdateLeadResult> {
+  await connectToDatabase();
+  const current = await Inquiry.findById(id).lean<LeanInquiry | null>();
+  if (!current) return { ok: false, reason: "not-found" };
+
+  if (input.email !== current.email) {
+    const duplicateId = await findLeadIdByEmail(input.email, id);
+    if (duplicateId) return { ok: false, reason: "duplicate", duplicateId };
+  }
+
+  const next = { name: input.name, email: input.email, company: input.company, website: input.website, channel: input.channel };
+  const changedFields = (Object.keys(next) as (keyof typeof next)[]).filter(
+    (field) => (next[field] ?? "") !== ((current[field] as string | undefined) ?? ""),
+  );
+  if (changedFields.length === 0) return { ok: true, changedFields };
+
+  const set: Record<string, unknown> = { name: next.name, email: next.email, channel: next.channel };
+  const unset: Record<string, ""> = {};
+  for (const field of ["company", "website"] as const) {
+    if (next[field]) set[field] = next[field];
+    else unset[field] = "";
+  }
+  const domain = leadDomain(next.website, next.email);
+  if (domain) set.domain = domain;
+  else unset.domain = "";
+
+  await Inquiry.updateOne({ _id: id }, { $set: set, ...(Object.keys(unset).length > 0 ? { $unset: unset } : {}) });
+  await recordLeadActivity({ leadId: id, type: "updated", actor, changedFields });
+  return { ok: true, changedFields };
+}
+
+/** Sets (a `YYYY-MM-DD` Dhaka date) or clears (`null`) the next follow-up. `false` if the lead doesn't exist. Records nothing when unchanged. */
+export async function setLeadFollowUp(id: string, dateOnly: string | null, actor: string): Promise<boolean> {
+  await connectToDatabase();
+  const followUpAt = dateOnly ? dhakaDateOnlyToUtcStart(dateOnly) : undefined;
+  const before = await Inquiry.findByIdAndUpdate(
+    id,
+    followUpAt ? { $set: { nextFollowUpAt: followUpAt } } : { $unset: { nextFollowUpAt: "" } },
+    { returnDocument: "before" },
+  ).lean<LeanInquiry | null>();
+  if (!before) return false;
+  if ((before.nextFollowUpAt?.getTime() ?? null) !== (followUpAt?.getTime() ?? null)) {
+    await recordLeadActivity({ leadId: id, type: "follow-up", actor, followUpAt });
+  }
+  return true;
 }
