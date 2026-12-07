@@ -24,14 +24,19 @@ import { EXTERNAL_LINK_PROPS } from "@/components/public/site-config";
 import { StatsStrip } from "@/components/public/stats-strip";
 import { getFeaturedTestimonials } from "@/components/public/testimonials-section";
 import { getSiteContent } from "@/lib/site-content/get-site-content";
-import { upworkJobSuccessLabel } from "@/lib/site-content/founder-stats";
+import {
+  combinedProjectsLabel,
+  upworkJobSuccessLabel,
+  upworkStatusLabel,
+  yearsOfExperienceLabel,
+} from "@/lib/site-content/founder-stats";
 import { visibleTestimonials } from "@/lib/site-content/testimonials";
 
 export async function generateMetadata(): Promise<Metadata> {
   const stats = await getSiteContent("founder-stats");
   return {
     title: "About the Founder",
-    description: `Abdullah Al Masum, founder of Outbound BD: 10+ years in B2B lead generation and cold email outreach, Top Rated on Upwork (${upworkJobSuccessLabel(stats)}) and Fiverr, based in Bangladesh and working with clients worldwide.`,
+    description: `Abdullah Al Masum, founder of Outbound BD: ${yearsOfExperienceLabel(stats)} years in B2B lead generation and cold email outreach, ${combinedProjectsLabel(stats)} projects completed across Upwork, Fiverr and direct clients. ${upworkStatusLabel(stats)} (${upworkJobSuccessLabel(stats)}) and ${stats.fiverrLevel} on Fiverr, based in Bangladesh and working with clients worldwide.`,
     alternates: { canonical: "/about/founder" },
   };
 }

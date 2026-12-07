@@ -83,7 +83,9 @@ describe("homepage", () => {
     expect(h1).toHaveTextContent("Cold email that reaches the inbox and books sales meetings.");
     expect(h1.children).toHaveLength(0);
     expect(scope.getByText(HOME_HERO.subtext)).toBeInTheDocument();
-    expect(scope.getByText(`Top Rated on Upwork · 100% Job Success · 245 jobs · ${yearsOfExperienceLabel(FOUNDER_STATS_DEFAULT)} years in cold outreach`)).toBeInTheDocument();
+    expect(scope.getByText(
+        `420+ projects completed · Top Rated on Upwork · 100% Job Success · Fiverr Level 2 Seller · 4.9★ · ${yearsOfExperienceLabel(FOUNDER_STATS_DEFAULT)} years in cold outreach`,
+      )).toBeInTheDocument();
     expect(hero.querySelector(".hero-wash")).toBeNull();
   });
 

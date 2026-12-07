@@ -5,7 +5,13 @@ import instantlyResult98 from "@/assets/results/instantly-result_98.png";
 import instantly20250805 from "@/assets/results/instantly_2025-08-05.png";
 import { classDates } from "@/lib/masterclass/constants";
 import { formatClassDatesBn, toBengaliDigits } from "@/lib/masterclass/format";
-import type { FounderStatsContent } from "@/lib/site-content/founder-stats";
+import {
+  type FounderStatsContent,
+  combinedProjectsLabel,
+  directProjectsLabel,
+  formatCount,
+  yearsOfExperience,
+} from "@/lib/site-content/founder-stats";
 import type {
   CurriculumDay,
   FaqItem,
@@ -34,38 +40,54 @@ export const masterclassConfig: MasterclassConfig = {
 
 export const masterclassMeta = {
   seoTitle: "Lead Generation ও Cold Email Outreach মাস্টারক্লাস | Outbound BD",
-  metaDescription:
-    "২ দিনের LIVE মাস্টারক্লাসে শিখুন বাস্তব B2B Lead Generation, prospect list building ও Cold Email Outreach workflow, ১১ বছরের অভিজ্ঞতা থেকে।",
 } as const;
+
+/* Years of experience is calculated from the founder-stats block's start month, never typed. */
+export function masterclassMetaDescription(stats: FounderStatsContent): string {
+  const { yearsBn } = founderStatsBn(stats);
+  return `২ দিনের LIVE মাস্টারক্লাসে শিখুন বাস্তব B2B Lead Generation, prospect list building ও Cold Email Outreach workflow, ${yearsBn} বছরের বেশি সময়ের অভিজ্ঞতা থেকে।`;
+}
 
 export const header = {
   wordmark: "Outbound BD",
   ctaLabel: "রেজিস্ট্রেশন করুন",
 } as const;
 
-/* Upwork figures come from the founder-stats block (read by the page; TS
-   default in founder-stats.ts), shown here in Bengali digits, so they are
-   never re-typed. */
+/* Upwork, Fiverr and direct-client figures come from the founder-stats
+   block (read by the page; TS default in founder-stats.ts), shown here in
+   Bengali digits, so they are never re-typed. The combined project total
+   and the years are calculated there too. Fiverr is "Level 2 Seller",
+   never "Top Rated". */
 function founderStatsBn(stats: FounderStatsContent) {
   return {
-    upworkJobsBn: toBengaliDigits(String(stats.upworkJobs)),
+    projectsBn: toBengaliDigits(combinedProjectsLabel(stats)),
+    upworkJobsBn: toBengaliDigits(formatCount(stats.upworkJobs)),
     upworkHoursBn: toBengaliDigits(stats.upworkHours),
     upworkJobSuccessBn: toBengaliDigits(stats.upworkJobSuccess),
+    fiverrOrdersBn: toBengaliDigits(formatCount(stats.fiverrCompletedOrders)),
+    fiverrRatingBn: toBengaliDigits(stats.fiverrRating),
+    directProjectsBn: toBengaliDigits(directProjectsLabel(stats)),
+    yearsBn: toBengaliDigits(String(yearsOfExperience(stats.experienceStart))),
   };
 }
 
 /** The hero's credibility line under the description. */
 export function masterclassCredibilityLine(stats: FounderStatsContent): string {
-  const { upworkJobsBn, upworkHoursBn } = founderStatsBn(stats);
-  return `Top Rated Upwork Freelancer • $100K+ Earnings • ${upworkJobsBn}টি কাজ • ${upworkHoursBn} ঘণ্টা`;
+  const { projectsBn, upworkHoursBn, fiverrRatingBn } = founderStatsBn(stats);
+  const upwork = stats.upworkTopRated ? "Top Rated Upwork Freelancer" : "Upwork Freelancer";
+  return `${upwork} • $100K+ Earnings • Upwork-এ ${upworkHoursBn} ঘণ্টা • Fiverr ${stats.fiverrLevel} (${fiverrRatingBn}★) • মোট ${projectsBn} প্রজেক্ট সম্পন্ন`;
+}
+
+/** The hero description: the years figure is calculated, never typed. */
+export function heroDescription(stats: FounderStatsContent): string {
+  const { yearsBn } = founderStatsBn(stats);
+  return `${yearsBn} বছরের বেশি সময়ের হাতে-কলমে কাজের বাস্তব অভিজ্ঞতা এবং আন্তর্জাতিক ক্লায়েন্টদের সঙ্গে কাজের বাস্তব workflow থেকে শিখুন B2B Lead Generation, prospect list building, cold email infrastructure ও campaign setup।`;
 }
 
 export const hero = {
   eyebrow: "প্রথমবারের মতো ২ দিনের LIVE মাস্টারক্লাস",
   headline:
     "রাতারাতি লাখ টাকার গল্প নয়, হাতে-কলমে শিখুন Lead Generation ও Cold Email Outreach",
-  description:
-    "১১ বছরের হাতে-কলমে কাজের বাস্তব অভিজ্ঞতা এবং আন্তর্জাতিক ক্লায়েন্টদের সঙ্গে কাজের বাস্তব workflow থেকে শিখুন B2B Lead Generation, prospect list building, cold email infrastructure ও campaign setup।",
   /* No embedded price — components append `formatBDT(resolvePriceBDT())` after this label, so the number is never re-typed here. */
   primaryCtaLabel: "এখনই ভর্তি হোন",
   secondaryCta: "কী কী শিখবেন দেখুন",
@@ -83,13 +105,14 @@ export const offerDetails: readonly OfferDetail[] = [
 
 /* Same figures as the hero credibility line, restated as a scannable strip. */
 export function trustMetrics(stats: FounderStatsContent): readonly TrustMetric[] {
-  const { upworkJobsBn, upworkHoursBn, upworkJobSuccessBn } = founderStatsBn(stats);
+  const { projectsBn, upworkHoursBn, upworkJobSuccessBn, fiverrRatingBn } = founderStatsBn(stats);
   return [
-    { value: "Top Rated", label: "Upwork স্ট্যাটাস" },
+    { value: projectsBn, label: "সম্পন্ন প্রজেক্ট (Upwork, Fiverr ও direct client)" },
+    ...(stats.upworkTopRated ? [{ value: "Top Rated", label: "Upwork স্ট্যাটাস" }] : []),
     { value: "$100K+", label: "Upwork lifetime earnings" },
-    { value: `${upworkJobsBn}+`, label: "সম্পন্ন প্রজেক্ট" },
-    { value: upworkHoursBn, label: "কাজের ঘণ্টা" },
-    { value: upworkJobSuccessBn, label: "Job Success Score" },
+    { value: upworkHoursBn, label: "Upwork-এ কাজের ঘণ্টা" },
+    { value: upworkJobSuccessBn, label: "Upwork Job Success Score" },
+    { value: `${fiverrRatingBn}★`, label: `Fiverr রেটিং · ${stats.fiverrLevel}` },
   ];
 }
 
@@ -266,16 +289,22 @@ export const resultsProof = {
   } as ProofAsset,
 } as const;
 
+/** The instructor story. Every figure comes from the founder-stats block; years and the project total are calculated. */
+export function instructorParagraphs(stats: FounderStatsContent): readonly string[] {
+  const { projectsBn, upworkJobsBn, upworkHoursBn, fiverrOrdersBn, fiverrRatingBn, directProjectsBn, yearsBn } =
+    founderStatsBn(stats);
+  return [
+    `আমার পেশাগত যাত্রা শুরু হয়েছিল Data Entry দিয়ে। কাজ করতে করতেই B2B Lead Generation ও Cold Email Outreach-এর প্রতি আগ্রহ তৈরি হয় এবং ধীরে ধীরে এই ক্ষেত্রেই বিশেষজ্ঞ হিসেবে নিজেকে গড়ে তুলি। গত ${yearsBn} বছরের বেশি সময় ধরে এটিই আমার প্রধান পেশাগত কাজ।`,
+    `এই সময়ে Upwork, Fiverr এবং direct client engagement-এর মাধ্যমে বিভিন্ন দেশের ক্লায়েন্টদের সঙ্গে কাজ করেছি। Upwork-এ ${upworkHoursBn} ঘণ্টা ও ${upworkJobsBn}টি job, Fiverr-এ ${fiverrOrdersBn}টি completed order (${stats.fiverrLevel}, ${fiverrRatingBn}★) এবং সরাসরি client-দের সঙ্গে ${directProjectsBn} project মিলিয়ে মোট ${projectsBn} project সম্পন্ন করেছি। আমার কাজের প্রধান ক্ষেত্রগুলোর মধ্যে রয়েছে prospect research, email infrastructure setup, email deliverability, campaign management এবং reply handling।`,
+    "এটি আমার প্রথম public live মাস্টারক্লাস। এখানে আমি তত্ত্বনির্ভর আলোচনা নয়, বরং বাস্তব client project-এ নিয়মিত ব্যবহার করা workflow, tools এবং practical process হাতে-কলমে শেখাব। আমার লক্ষ্য হলো আপনাকে একটি পরিষ্কার foundation ও বাস্তবসম্মত roadmap দেওয়া, যাতে নিয়মিত অনুশীলনের মাধ্যমে দক্ষতাগুলো কাজে লাগাতে পারেন।",
+  ];
+}
+
 export const instructor = {
   label: "আপনার ইনস্ট্রাক্টর",
   heading: "আব্দুল্লাহ আল মাসুম",
   role: "Cold Email Outreach ও B2B Lead Generation Specialist",
   portraitAlt: "আব্দুল্লাহ আল মাসুম-এর ছবি",
-  paragraphs: [
-    "আমার পেশাগত যাত্রা শুরু হয়েছিল Data Entry দিয়ে। কাজ করতে করতেই B2B Lead Generation ও Cold Email Outreach-এর প্রতি আগ্রহ তৈরি হয় এবং ধীরে ধীরে এই ক্ষেত্রেই বিশেষজ্ঞ হিসেবে নিজেকে গড়ে তুলি। গত ১১ বছর ধরে এটিই আমার প্রধান পেশাগত কাজ।",
-    "এই সময়ে Upwork, Fiverr এবং direct client engagement-এর মাধ্যমে বিভিন্ন দেশের ক্লায়েন্টদের সঙ্গে কাজ করেছি। Upwork-এ ২২,০০০ ঘণ্টার বেশি কাজ এবং ২৪০টির বেশি project সম্পন্ন করার অভিজ্ঞতা রয়েছে। আমার কাজের প্রধান ক্ষেত্রগুলোর মধ্যে রয়েছে prospect research, email infrastructure setup, email deliverability, campaign management এবং reply handling।",
-    "এটি আমার প্রথম public live মাস্টারক্লাস। এখানে আমি তত্ত্বনির্ভর আলোচনা নয়, বরং বাস্তব client project-এ নিয়মিত ব্যবহার করা workflow, tools এবং practical process হাতে-কলমে শেখাব। আমার লক্ষ্য হলো আপনাকে একটি পরিষ্কার foundation ও বাস্তবসম্মত roadmap দেওয়া, যাতে নিয়মিত অনুশীলনের মাধ্যমে দক্ষতাগুলো কাজে লাগাতে পারেন।",
-  ],
   proof: {
     src: "/masterclass/upwork-profile-proof.png",
     width: 1322,

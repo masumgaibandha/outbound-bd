@@ -4,7 +4,10 @@ import path from "node:path";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-import { instructor } from "@/data/masterclass-content";
+import { instructor, instructorParagraphs } from "@/data/masterclass-content";
+import { FOUNDER_STATS_DEFAULT } from "@/lib/site-content/founder-stats";
+
+const paragraphs = instructorParagraphs(FOUNDER_STATS_DEFAULT);
 
 // The founder portrait is a static `next/image` import (StaticImageData),
 // unrelated to this file's subject (the Upwork profile screenshot). Vite's
@@ -28,7 +31,7 @@ const { InstructorCredibility } = await import("@/components/masterclass/Instruc
  */
 describe("InstructorCredibility — Upwork profile proof image", () => {
   it("renders the Upwork profile screenshot unoptimized, so the browser requests the original static asset instead of /_next/image", () => {
-    render(<InstructorCredibility />);
+    render(<InstructorCredibility paragraphs={paragraphs} />);
 
     const image = screen.getByAltText(instructor.proof.alt);
     expect(image.tagName).toBe("IMG");
@@ -40,7 +43,7 @@ describe("InstructorCredibility — Upwork profile proof image", () => {
   });
 
   it("preserves layout, dimensions, caption, and the existing open-in-new-tab link behavior unchanged", () => {
-    render(<InstructorCredibility />);
+    render(<InstructorCredibility paragraphs={paragraphs} />);
 
     const image = screen.getByAltText(instructor.proof.alt);
     expect(image.getAttribute("width")).toBe(String(instructor.proof.width));

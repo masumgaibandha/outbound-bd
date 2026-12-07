@@ -201,16 +201,29 @@ export function upworkJobSuccessLabel(stats: Pick<FounderStatsContent, "upworkJo
   return `${stats.upworkJobSuccess} Job Success`;
 }
 
+/** "Top Rated on Upwork", or plain "Upwork" when the Top Rated box is cleared. */
+export function upworkStatusLabel(stats: Pick<FounderStatsContent, "upworkTopRated">): string {
+  return stats.upworkTopRated ? "Top Rated on Upwork" : "Upwork";
+}
+
+/** "Fiverr Level 2 Seller · 4.9★": the Fiverr badge and trust-line wording. */
+export function fiverrBadgeLabel(stats: Pick<FounderStatsContent, "fiverrLevel" | "fiverrRating">): string {
+  return `Fiverr ${fiverrSummaryLabel(stats)}`;
+}
+
 /** "Level 2 Seller · 4.9★": how Fiverr is described everywhere. Never "Top Rated". */
 export function fiverrSummaryLabel(stats: Pick<FounderStatsContent, "fiverrLevel" | "fiverrRating">): string {
   return `${stats.fiverrLevel} · ${stats.fiverrRating}★`;
 }
 
+/** The label under the combined total wherever it stands alone as a stat. */
+export const PROJECTS_COMPLETED_LABEL = "Projects completed (Upwork, Fiverr and direct clients)";
+
 /** The headline stats strip: years, combined projects, Upwork hours. */
 export function founderStatsList(stats: FounderStatsContent, now?: Date) {
   return [
     { value: yearsOfExperienceLabel(stats, now), label: "Years of outreach experience" },
-    { value: combinedProjectsLabel(stats), label: "Projects completed" },
+    { value: combinedProjectsLabel(stats), label: PROJECTS_COMPLETED_LABEL },
     { value: stats.upworkHours, label: "Upwork hours" },
   ] as const;
 }

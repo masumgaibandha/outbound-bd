@@ -85,16 +85,19 @@ function BadgeContent({ label }: { label: string }) {
 export function UpworkTopRatedBadge({
   label = "Top Rated on Upwork",
   surface = "light",
+  href = UPWORK_PROFILE_URL,
 }: {
   label?: string;
   surface?: Surface;
+  /** The profile link from the founder-stats block; defaults to UPWORK_PROFILE_URL. */
+  href?: string;
 }) {
   const tone =
     surface === "dark"
       ? "bg-action-dark hover:bg-action focus-visible:outline-action-dark"
       : "bg-action hover:bg-action-hover focus-visible:outline-action";
   return (
-    <a href={UPWORK_PROFILE_URL} {...EXTERNAL_LINK_PROPS} className={`${BADGE_BASE} ${tone} text-white`}>
+    <a href={href} {...EXTERNAL_LINK_PROPS} className={`${BADGE_BASE} ${tone} text-white`}>
       <MarketplaceLogo platform="Upwork" tone="white" />
       <BadgeContent label={label} />
     </a>
@@ -110,11 +113,13 @@ export function UpworkTopRatedBadge({
 export function UpworkJobSuccessBadge({
   label,
   surface = "light",
+  href,
 }: {
   label: string;
   surface?: Surface;
+  href?: string;
 }) {
-  return <UpworkTopRatedBadge label={label} surface={surface} />;
+  return <UpworkTopRatedBadge label={label} surface={surface} href={href} />;
 }
 
 /**
@@ -124,14 +129,23 @@ export function UpworkJobSuccessBadge({
  * hover). Both logo files are rendered and swapped with CSS, so the hover
  * needs no JavaScript.
  */
-export function FiverrBadge({ label = "Fiverr", surface = "light" }: { label?: string; surface?: Surface }) {
+export function FiverrBadge({
+  label = "Fiverr",
+  surface = "light",
+  href = FIVERR_PROFILE_URL,
+}: {
+  label?: string;
+  surface?: Surface;
+  /** The profile link from the founder-stats block; defaults to FIVERR_PROFILE_URL. */
+  href?: string;
+}) {
   const dark = surface === "dark";
   const tone = dark
     ? "border border-on-dark/50 text-on-dark hover:bg-on-dark hover:text-ink focus-visible:outline-action-dark"
     : "border border-ink text-ink hover:bg-ink hover:text-white focus-visible:outline-action";
   const [idle, hover] = dark ? (["white", "black"] as const) : (["black", "white"] as const);
   return (
-    <a href={FIVERR_PROFILE_URL} {...EXTERNAL_LINK_PROPS} className={`${BADGE_BASE} ${tone}`}>
+    <a href={href} {...EXTERNAL_LINK_PROPS} className={`${BADGE_BASE} ${tone}`}>
       <MarketplaceLogo platform="Fiverr" tone={idle} className="group-hover:hidden" />
       <MarketplaceLogo platform="Fiverr" tone={hover} className="hidden group-hover:block" />
       <BadgeContent label={label} />
@@ -146,10 +160,18 @@ export function FiverrBadge({ label = "Fiverr", surface = "light" }: { label?: s
  * why that is excluded (Job Success is shown via UpworkJobSuccessBadge). Used on light sections only,
  * so the icon is the black logo.
  */
-function MarketplaceProofLink({ platform, className = "" }: { platform: Marketplace; className?: string }) {
+function MarketplaceProofLink({
+  platform,
+  className = "",
+  href,
+}: {
+  platform: Marketplace;
+  className?: string;
+  href?: string;
+}) {
   return (
     <a
-      href={platform === "Upwork" ? UPWORK_PROFILE_URL : FIVERR_PROFILE_URL}
+      href={href ?? (platform === "Upwork" ? UPWORK_PROFILE_URL : FIVERR_PROFILE_URL)}
       {...EXTERNAL_LINK_PROPS}
       className={`text-ink-muted hover:text-action focus-visible:outline-action inline-flex items-center gap-1.5 rounded-sm text-sm font-medium underline decoration-2 underline-offset-4 transition-colors focus-visible:outline-2 focus-visible:outline-offset-4 ${className}`}
     >
@@ -161,20 +183,20 @@ function MarketplaceProofLink({ platform, className = "" }: { platform: Marketpl
   );
 }
 
-export function UpworkProofLink({ className }: { className?: string }) {
-  return <MarketplaceProofLink platform="Upwork" className={className} />;
+export function UpworkProofLink({ className, href }: { className?: string; href?: string }) {
+  return <MarketplaceProofLink platform="Upwork" className={className} href={href} />;
 }
 
-export function FiverrProofLink({ className }: { className?: string }) {
-  return <MarketplaceProofLink platform="Fiverr" className={className} />;
+export function FiverrProofLink({ className, href }: { className?: string; href?: string }) {
+  return <MarketplaceProofLink platform="Fiverr" className={className} href={href} />;
 }
 
 /** The Upwork and Fiverr proof links side by side, wrapping on narrow screens. */
-export function MarketplaceProofLinks() {
+export function MarketplaceProofLinks({ upworkHref, fiverrHref }: { upworkHref?: string; fiverrHref?: string } = {}) {
   return (
     <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-      <UpworkProofLink />
-      <FiverrProofLink />
+      <UpworkProofLink href={upworkHref} />
+      <FiverrProofLink href={fiverrHref} />
     </div>
   );
 }

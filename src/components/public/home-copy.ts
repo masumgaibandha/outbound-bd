@@ -4,8 +4,11 @@ import { RESULTS_FOOTNOTE, VIEW_SCREENSHOT_LABEL } from "@/components/public/res
 import { SERVICES } from "@/components/public/services-data";
 import {
   type FounderStatsContent,
+  combinedProjectsLabel,
+  fiverrBadgeLabel,
   founderStatsList,
   upworkJobSuccessLabel,
+  upworkStatusLabel,
   yearsOfExperienceLabel,
 } from "@/lib/site-content/founder-stats";
 
@@ -20,9 +23,19 @@ export const HOME_HERO = {
   photoCaption: "Abdullah Al Masum, Founder",
 } as const;
 
-/** Hero trust line. Numbers come from the founder-stats block, never restated here. */
+/**
+ * Hero trust line. Numbers come from the founder-stats block, never
+ * restated here. The headline figure is the combined total across Upwork,
+ * Fiverr and direct clients; each platform keeps its own wording.
+ */
 export function homeHeroTrustLine(stats: FounderStatsContent): string {
-  return `Top Rated on Upwork · ${upworkJobSuccessLabel(stats)} · ${stats.upworkJobs} jobs · ${yearsOfExperienceLabel(stats)} years in cold outreach`;
+  return [
+    `${combinedProjectsLabel(stats)} projects completed`,
+    upworkStatusLabel(stats),
+    upworkJobSuccessLabel(stats),
+    fiverrBadgeLabel(stats),
+    `${yearsOfExperienceLabel(stats)} years in cold outreach`,
+  ].join(" · ");
 }
 
 /** Smooth-scrolls to the Results section on the same page. */
@@ -87,13 +100,13 @@ export const INBOX_PLACEMENT_VALUE = "98.3%";
 
 /** The one metrics strip directly under the hero. */
 export function homeHeroMetrics(stats: FounderStatsContent) {
-  const [, upworkJobs, upworkHours] = founderStatsList(stats);
+  const [, projectsCompleted, upworkHours] = founderStatsList(stats);
   return [
     { value: INBOX_PLACEMENT_VALUE, label: "inbox placement" },
     // public/case-studies/campaign_results_clean.png: 42 leads marked positive, Oct 16 to Nov 27.
     { value: "42", label: "interested leads in 6 weeks" },
-    // The founder-stats block (verified Upwork profile).
-    upworkJobs,
+    // The founder-stats block: combined Upwork + Fiverr + direct projects, and Upwork hours.
+    projectsCompleted,
     upworkHours,
   ] as const;
 }
@@ -125,10 +138,6 @@ export const HOME_PROOF_BAR = {
     // HeyReach's own "Download brand assets" kit (Logo-Primary-Dark).
     { name: "HeyReach", logo: { src: "/logos/tools/heyreach.svg", mono: "/logos/tools/heyreach-mono.svg", width: 813, height: 155 } },
   ],
-  badges: {
-    upwork: "Top Rated on Upwork",
-    fiverr: "Fiverr",
-  },
 } as const;
 
 /** The homepage grid shows the four cold email services; LinkedIn lives on /services. */

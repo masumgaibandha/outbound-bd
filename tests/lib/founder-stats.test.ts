@@ -83,7 +83,7 @@ describe("derived figures", () => {
     expect(upworkJobSuccessLabel(FOUNDER_STATS_DEFAULT)).toBe("100% Job Success");
     expect(founderStatsList(FOUNDER_STATS_DEFAULT, DEC_2026)).toEqual([
       { value: "12+", label: "Years of outreach experience" },
-      { value: "420+", label: "Projects completed" },
+      { value: "420+", label: "Projects completed (Upwork, Fiverr and direct clients)" },
       { value: "22,000+", label: "Upwork hours" },
     ]);
   });

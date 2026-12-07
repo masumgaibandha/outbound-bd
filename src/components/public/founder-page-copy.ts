@@ -1,30 +1,34 @@
 import { INBOX_PLACEMENT_VALUE } from "@/components/public/home-copy";
+import { LINKEDIN_PROFILE_URL } from "@/components/public/site-config";
 import {
-  FIVERR_PROFILE_URL,
-  LINKEDIN_PROFILE_URL,
-  UPWORK_PROFILE_URL,
-} from "@/components/public/site-config";
-import { type FounderStatsContent, founderStatsList, upworkJobSuccessLabel } from "@/lib/site-content/founder-stats";
+  type FounderStatsContent,
+  combinedProjectsLabel,
+  formatCount,
+  founderStatsList,
+  upworkJobSuccessLabel,
+  yearsOfExperienceLabel,
+} from "@/lib/site-content/founder-stats";
 
 // /about/founder copy, first person. No em or en dashes anywhere (see
 // tests/lib/agency-copy-no-dashes.test.ts). Numbers are never typed here:
-// they come from the founder-stats block (verified Upwork profile; TS
-// default in founder-stats.ts) and home-copy.ts (evidence screenshots).
+// they come from the founder-stats block (Upwork, Fiverr and direct-client
+// figures; TS default in founder-stats.ts) and home-copy.ts (evidence
+// screenshots). Fiverr is "Level 2 Seller", never "Top Rated".
 
 export function founderStory(stats: FounderStatsContent) {
   return {
     eyebrow: "My story",
     heading: "Over a decade in cold outreach",
     paragraphs: [
-      "I have spent more than ten years in B2B lead generation and cold email outreach: prospect research, email infrastructure, deliverability, copywriting, campaign management and reply handling. Outbound BD runs all of it as one connected program, not pieces handed off to separate freelancers or tools.",
+      `I have spent ${yearsOfExperienceLabel(stats)} years in B2B lead generation and cold email outreach: prospect research, email infrastructure, deliverability, copywriting, campaign management and reply handling. Outbound BD runs all of it as one connected program, not pieces handed off to separate freelancers or tools.`,
       "I also spent 15+ years managing education programs with international organizations, including Plan International and RTI International. That work taught me to plan carefully, measure everything and report honestly. I run every client campaign the same way.",
-      `I am Top Rated on Upwork (${upworkJobSuccessLabel(stats)}) and Fiverr, so my track record and client reviews are public and easy to check.`,
+      `I have completed ${combinedProjectsLabel(stats)} projects across Upwork, Fiverr and direct clients. I am ${stats.upworkTopRated ? `Top Rated on Upwork (${upworkJobSuccessLabel(stats)})` : `on Upwork with ${upworkJobSuccessLabel(stats)}`} and a ${stats.fiverrLevel} on Fiverr (${stats.fiverrRating}★ from ${formatCount(stats.fiverrReviews)} reviews), so my track record and client reviews are public and easy to check.`,
       "I work from Bangladesh with clients in the US, UK, Europe and Australia. Calls are scheduled in your time zone, not mine.",
     ],
   } as const;
 }
 
-/** Founder stats strip: the three verified Upwork figures plus inbox placement. */
+/** Founder stats strip: years, combined projects and Upwork hours, plus inbox placement. */
 export function founderPageStats(stats: FounderStatsContent) {
   return [...founderStatsList(stats), { value: INBOX_PLACEMENT_VALUE, label: "Inbox placement" }] as const;
 }
@@ -81,13 +85,13 @@ export function founderProfiles(stats: FounderStatsContent) {
       },
       {
         platform: "Upwork",
-        href: UPWORK_PROFILE_URL,
-        body: `Top Rated profile with ${upworkJobSuccessLabel(stats)}, job history and client reviews.`,
+        href: stats.upworkProfileUrl,
+        body: `${stats.upworkTopRated ? "Top Rated profile" : "Profile"} with ${upworkJobSuccessLabel(stats)}, ${formatCount(stats.upworkJobs)} jobs and client reviews.`,
       },
       {
         platform: "Fiverr",
-        href: FIVERR_PROFILE_URL,
-        body: "Top Rated seller profile with client reviews.",
+        href: stats.fiverrProfileUrl,
+        body: `${stats.fiverrLevel} with ${formatCount(stats.fiverrCompletedOrders)} completed orders, rated ${stats.fiverrRating}★ from ${formatCount(stats.fiverrReviews)} reviews.`,
       },
     ],
     linkLabel: "View profile",

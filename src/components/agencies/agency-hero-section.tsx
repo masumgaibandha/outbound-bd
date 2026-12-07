@@ -6,7 +6,13 @@ import { AgencyBookACallButton } from "@/components/agencies/agency-book-a-call-
 import { AgencyScrollToFormLink } from "@/components/agencies/agency-scroll-to-form-link";
 import { Container } from "@/components/public/container";
 import { CheckIcon } from "@/components/public/icons";
-import { type FounderStatsContent, upworkJobSuccessLabel, yearsOfExperienceLabel } from "@/lib/site-content/founder-stats";
+import {
+  type FounderStatsContent,
+  combinedProjectsLabel,
+  upworkJobSuccessLabel,
+  upworkStatusLabel,
+  yearsOfExperienceLabel,
+} from "@/lib/site-content/founder-stats";
 
 export interface AgencyHeroCopy {
   eyebrow: string;
@@ -47,7 +53,7 @@ export function AgencyHeroSection({
   copy?: AgencyHeroCopy;
   compact?: boolean;
 }) {
-  const jobs = stats.upworkJobs;
+  const projects = combinedProjectsLabel(stats);
   const hours = stats.upworkHours;
   const years = yearsOfExperienceLabel(stats);
 
@@ -102,7 +108,8 @@ export function AgencyHeroSection({
             </div>
 
             <p className="text-ink-muted mt-6 text-sm">
-              Top Rated on Upwork · {upworkJobSuccessLabel(stats)} · {jobs} jobs · {hours} hours · {years} years
+              {projects} projects completed · {upworkStatusLabel(stats)} · {upworkJobSuccessLabel(stats)} · {hours} Upwork hours ·{" "}
+              {years} years
             </p>
           </div>
 

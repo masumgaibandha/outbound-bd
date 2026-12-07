@@ -17,6 +17,8 @@ import { Workflow } from "@/components/masterclass/Workflow";
 import {
   curriculumDays,
   curriculumNote,
+  heroDescription,
+  instructorParagraphs,
   masterclassCredibilityLine,
   masterclassMeta,
   trustMetrics,
@@ -76,7 +78,11 @@ export default async function MasterclassSalesPage() {
 
       {/* Bottom padding reserves room for the fixed mobile CTA bar below `md`. */}
       <main id="main" className="pb-24 md:pb-0">
-        <Hero priceBDT={priceBDT} credibilityLine={masterclassCredibilityLine(stats)} />
+        <Hero
+          priceBDT={priceBDT}
+          credibilityLine={masterclassCredibilityLine(stats)}
+          description={heroDescription(stats)}
+        />
         <TrustMetrics metrics={trustMetrics(stats)} />
         <ExpectationStory />
         <Outcomes />
@@ -84,7 +90,7 @@ export default async function MasterclassSalesPage() {
         <CurriculumDaySection day={dayTwo} tone="canvasAlt" note={curriculumNote} />
         <Workflow />
         <ResultsProof />
-        <InstructorCredibility />
+        <InstructorCredibility paragraphs={instructorParagraphs(stats)} />
         <AudienceFit />
         <Registration priceBDT={priceBDT} isEarlyBird={isEarlyBird} regularPriceBDT={regularPriceBDT} />
         <Faq />

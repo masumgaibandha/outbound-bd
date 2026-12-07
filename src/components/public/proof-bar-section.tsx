@@ -3,7 +3,12 @@ import type { CSSProperties } from "react";
 
 import { HOME_PROOF_BAR } from "@/components/public/home-copy";
 import { FiverrBadge, UpworkJobSuccessBadge, UpworkTopRatedBadge } from "@/components/public/marketplace-links";
-import { type FounderStatsContent, upworkJobSuccessLabel } from "@/lib/site-content/founder-stats";
+import {
+  type FounderStatsContent,
+  fiverrBadgeLabel,
+  upworkJobSuccessLabel,
+  upworkStatusLabel,
+} from "@/lib/site-content/founder-stats";
 
 type Tool = (typeof HOME_PROOF_BAR.tools)[number];
 
@@ -74,8 +79,7 @@ function ToolList({ copy }: { copy: boolean }) {
 type ProofBarProps = { showBadges?: true; stats: FounderStatsContent } | { showBadges: false; stats?: never };
 
 export function ProofBarSection(props: ProofBarProps) {
-  const jobSuccessLabel = props.showBadges === false ? null : upworkJobSuccessLabel(props.stats);
-  const showBadges = jobSuccessLabel !== null;
+  const stats = props.showBadges === false ? null : props.stats;
   return (
     <section
       id="tools"
@@ -111,16 +115,16 @@ export function ProofBarSection(props: ProofBarProps) {
           />
         </div>
 
-        {showBadges ? (
+        {stats ? (
           <ul className="flex flex-wrap items-center justify-center gap-3" aria-label="Marketplace profiles">
             <li>
-              <UpworkTopRatedBadge label={HOME_PROOF_BAR.badges.upwork} />
+              <UpworkTopRatedBadge label={upworkStatusLabel(stats)} href={stats.upworkProfileUrl} />
             </li>
             <li>
-              <UpworkJobSuccessBadge label={jobSuccessLabel} />
+              <UpworkJobSuccessBadge label={upworkJobSuccessLabel(stats)} href={stats.upworkProfileUrl} />
             </li>
             <li>
-              <FiverrBadge label={HOME_PROOF_BAR.badges.fiverr} />
+              <FiverrBadge label={fiverrBadgeLabel(stats)} href={stats.fiverrProfileUrl} />
             </li>
           </ul>
         ) : null}

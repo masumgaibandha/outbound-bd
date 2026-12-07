@@ -2,8 +2,13 @@ import Image from "next/image";
 
 import founderAbout from "../../../public/images/founder/founder-about.png";
 import { Container } from "@/components/public/container";
-import { UpworkJobSuccessBadge, UpworkTopRatedBadge } from "@/components/public/marketplace-links";
-import { type FounderStatsContent, upworkJobSuccessLabel } from "@/lib/site-content/founder-stats";
+import { FiverrBadge, UpworkJobSuccessBadge, UpworkTopRatedBadge } from "@/components/public/marketplace-links";
+import {
+  type FounderStatsContent,
+  fiverrBadgeLabel,
+  upworkJobSuccessLabel,
+  upworkStatusLabel,
+} from "@/lib/site-content/founder-stats";
 
 /**
  * /about/founder hero: the wide founder-about photo first. From xl up
@@ -29,8 +34,9 @@ export function FounderSection({ stats }: { stats: FounderStatsContent }) {
               globally
             </p>
             <div className="mt-4 flex flex-wrap gap-2">
-              <UpworkTopRatedBadge />
-              <UpworkJobSuccessBadge label={upworkJobSuccessLabel(stats)} />
+              <UpworkTopRatedBadge label={upworkStatusLabel(stats)} href={stats.upworkProfileUrl} />
+              <UpworkJobSuccessBadge label={upworkJobSuccessLabel(stats)} href={stats.upworkProfileUrl} />
+              <FiverrBadge label={fiverrBadgeLabel(stats)} href={stats.fiverrProfileUrl} />
             </div>
           </div>
 

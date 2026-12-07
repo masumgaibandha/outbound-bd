@@ -9,7 +9,8 @@ import { instructor, resultsProof } from "@/data/masterclass-content";
 import portrait from "@/assets/founder/abdullah-al-masum-portrait.webp";
 
 /** Ported from the MasumDev masterclass source; reuses this repo's own founder portrait asset instead of duplicating a new one. */
-export function InstructorCredibility() {
+/** `paragraphs` comes from `instructorParagraphs(stats)`: the founder-stats block, read by the page. */
+export function InstructorCredibility({ paragraphs }: { paragraphs: readonly string[] }) {
   return (
     <MasterclassSection id="instructor" labelledBy="instructor-heading">
       <p className={eyebrowClass}>
@@ -40,7 +41,7 @@ export function InstructorCredibility() {
 
         <div>
           <div className="space-y-4">
-            {instructor.paragraphs.map((paragraph) => (
+            {paragraphs.map((paragraph) => (
               <p
                 key={paragraph.slice(0, 24)}
                 className="text-ink-muted leading-relaxed md:text-lg"

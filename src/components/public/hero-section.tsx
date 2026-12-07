@@ -90,7 +90,7 @@ export function HeroSection({ stats }: { stats: FounderStatsContent }) {
         <StatsStrip stats={homeHeroMetrics(stats)} className="mt-14 md:mt-16" />
 
         <div className="mt-5">
-          <MarketplaceProofLinks />
+          <MarketplaceProofLinks upworkHref={stats.upworkProfileUrl} fiverrHref={stats.fiverrProfileUrl} />
         </div>
       </Container>
     </section>

@@ -4,7 +4,20 @@ import Link from "next/link";
 import founderHero from "../../../public/images/founder/founder-hero.png";
 import { ArrowRightIcon } from "@/components/public/icons";
 import { Section } from "@/components/public/section";
-import { type FounderStatsContent, upworkJobSuccessLabel } from "@/lib/site-content/founder-stats";
+import {
+  type FounderStatsContent,
+  combinedProjectsLabel,
+  upworkJobSuccessLabel,
+  yearsOfExperienceLabel,
+} from "@/lib/site-content/founder-stats";
+
+/** Every figure comes from the founder-stats block; years and the project total are calculated. */
+function founderTeaserIntro(stats: FounderStatsContent): string {
+  const upwork = stats.upworkTopRated
+    ? `Top Rated on Upwork with ${upworkJobSuccessLabel(stats)}`
+    : `${upworkJobSuccessLabel(stats)} on Upwork`;
+  return `${yearsOfExperienceLabel(stats)} years in B2B lead generation and cold email outreach, with ${combinedProjectsLabel(stats)} projects completed across Upwork, Fiverr and direct clients. ${upwork}, a ${stats.fiverrLevel} on Fiverr (${stats.fiverrRating}★), based in Bangladesh and working with clients worldwide.`;
+}
 
 /** /about link to /about/founder: photo plus a short intro, on a dark Ink band. */
 export function FounderTeaser({ stats }: { stats: FounderStatsContent }) {
@@ -36,9 +49,7 @@ export function FounderTeaser({ stats }: { stats: FounderStatsContent }) {
             Meet Abdullah Al Masum
           </h2>
           <p className="text-on-dark-muted mt-5 max-w-xl text-base leading-relaxed text-pretty md:text-lg">
-            10+ years in B2B lead generation and cold email outreach, Top Rated
-            on Upwork with {upworkJobSuccessLabel(stats)}, based in Bangladesh and working with clients worldwide.
-            He runs every campaign himself.
+            {founderTeaserIntro(stats)} He runs every campaign himself.
           </p>
           <Link
             href="/about/founder"

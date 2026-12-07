@@ -90,7 +90,7 @@ describe("/cold-email page copy and structure", () => {
     ]);
     expect(scope.getByRole("link", { name: "Get the details" })).toHaveAttribute("href", `#${GET_DETAILS_ID}`);
     expect(scope.getByRole("link", { name: "Book a call" })).toHaveAttribute("href", STRATEGY_CALL_HREF);
-    expect(scope.getByText(/^Top Rated on Upwork · .+ jobs · .+ hours · .+ years$/)).toBeInTheDocument();
+    expect(scope.getByText(/^\d[\d,]*\+ projects completed · Top Rated on Upwork · .+ Upwork hours · \d+\+ years$/)).toBeInTheDocument();
   });
 
   it("fires a Contact pixel event from Book a call, never Lead", async () => {

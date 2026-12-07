@@ -13,6 +13,12 @@ vi.mock("next/font/google", () => ({
   Hind_Siliguri: () => ({ className: "", variable: "" }),
 }));
 
+// The layout's description reads the founder-stats block; the TS default is enough here.
+vi.mock("@/lib/site-content/get-site-content", async () => {
+  const { SITE_CONTENT_REGISTRY } = await import("@/lib/site-content/registry");
+  return { getSiteContent: vi.fn(async (key: keyof typeof SITE_CONTENT_REGISTRY) => SITE_CONTENT_REGISTRY[key].defaults) };
+});
+
 // SHOW_MASTERCLASS_BANNER controls only the agency-site banner. Everything
 // else MASTERCLASS_REGISTRATION_ENABLED drives (sitemap, indexing, the
 // registration gate) must keep following that env var alone.
@@ -48,14 +54,14 @@ describe("MASTERCLASS_REGISTRATION_ENABLED is unaffected by the banner switch", 
 
   it("still makes the sales page indexable when registration is on", async () => {
     vi.stubEnv("MASTERCLASS_REGISTRATION_ENABLED", "true");
-    const { metadata } = await import("@/app/masterclass/lead-generation-cold-email/layout");
-    expect(metadata.robots).toEqual({ index: true, follow: true });
+    const { generateMetadata } = await import("@/app/masterclass/lead-generation-cold-email/layout");
+    expect((await generateMetadata()).robots).toEqual({ index: true, follow: true });
   });
 
   it("still keeps the sales page unindexed when registration is off", async () => {
     vi.stubEnv("MASTERCLASS_REGISTRATION_ENABLED", "false");
-    const { metadata } = await import("@/app/masterclass/lead-generation-cold-email/layout");
-    expect(metadata.robots).toEqual({ index: false, follow: false });
+    const { generateMetadata } = await import("@/app/masterclass/lead-generation-cold-email/layout");
+    expect((await generateMetadata()).robots).toEqual({ index: false, follow: false });
   });
 
   it("still reports registration enabled from the env var alone", async () => {

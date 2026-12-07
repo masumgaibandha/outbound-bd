@@ -11,6 +11,8 @@ interface HeroProps {
   priceBDT: number;
   /** From `masterclassCredibilityLine(stats)`: the founder-stats block, read by the page. */
   credibilityLine: string;
+  /** From `heroDescription(stats)`: the years figure is calculated from the founder-stats block. */
+  description: string;
 }
 
 /**
@@ -19,7 +21,7 @@ interface HeroProps {
  * Ported from the MasumDev masterclass source; reuses this repo's own
  * founder portrait asset instead of duplicating a new one.
  */
-export function Hero({ priceBDT, credibilityLine }: HeroProps) {
+export function Hero({ priceBDT, credibilityLine, description }: HeroProps) {
   return (
     <section aria-labelledby="masterclass-hero-heading" className="relative">
       <div
@@ -42,7 +44,7 @@ export function Hero({ priceBDT, credibilityLine }: HeroProps) {
             </h1>
 
             <p className="text-ink-muted mt-6 max-w-prose text-base leading-relaxed md:text-lg">
-              {hero.description}
+              {description}
             </p>
 
             <p className="text-ink border-hairline bg-surface mt-6 inline-block rounded-full border px-4 py-2 text-xs font-medium md:text-sm">
