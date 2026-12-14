@@ -55,6 +55,7 @@ export const SOURCE_LABELS: Record<InquirySource, string> = {
   import: "CSV import",
   "workspace-waitlist": "Workspace waitlist",
   "free-tool": "Free tool",
+  "checker-popup": "Checker popup",
 };
 
 export const SOURCE_VALUES: InquirySource[] = [
@@ -63,6 +64,7 @@ export const SOURCE_VALUES: InquirySource[] = [
   "cold-email-landing",
   "workspace-waitlist",
   "free-tool",
+  "checker-popup",
   "manual",
   "import",
 ];

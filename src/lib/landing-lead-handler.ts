@@ -39,7 +39,7 @@ export interface LandingLeadInput {
 
 export interface LandingLeadRouteConfig {
   route: string;
-  source: Exclude<FormInquirySource, "contact">;
+  source: Exclude<FormInquirySource, "contact" | "checker-popup">;
   schema: z.ZodType<LandingLeadInput>;
   /** Completes the auto-reply's "Thanks for reaching out about cold email for ___." line. */
   autoReplyTopic: string;

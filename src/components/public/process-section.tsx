@@ -1,92 +1,58 @@
 import Link from "next/link";
 
-import { SectionHeading } from "@/components/public/section-heading";
+import { ButtonLink } from "@/components/public/button";
+import { HOME_HOW_IT_WORKS } from "@/components/public/home-copy";
+import { ArrowUpRightIcon } from "@/components/public/icons";
 import { Section } from "@/components/public/section";
+import { SectionHeading } from "@/components/public/section-heading";
+import {
+  STRATEGY_CALL_HREF,
+  STRATEGY_CALL_LABEL,
+  STRATEGY_CALL_LINK_PROPS,
+} from "@/components/public/site-config";
 
-const STEPS = [
-  {
-    number: "01",
-    title: "Discover",
-    description:
-      "We map your ideal-customer profile and offer with your team, then source and verify a prospect list that matches it.",
-  },
-  {
-    number: "02",
-    title: "Build",
-    description:
-      "We stand up dedicated sending domains and inboxes, authenticate them, and warm them before anything goes out.",
-  },
-  {
-    number: "03",
-    title: "Launch",
-    description:
-      "We write your sequences and go live, testing subject lines, angles, and offers against real reply data.",
-  },
-  {
-    number: "04",
-    title: "Optimize",
-    description:
-      "We monitor deliverability and reply signals on every send, and reallocate volume toward what's converting.",
-  },
-  {
-    number: "05",
-    title: "Report",
-    description:
-      "You get a plain-English weekly readout: what went out, what came back, and what's booked on your calendar.",
-  },
-] as const;
-
-type ProcessSectionProps = {
-  /** Homepage uses a shorter, 4-step teaser; /how-it-works shows all 5. */
-  compact?: boolean;
-};
-
-export function ProcessSection({ compact = false }: ProcessSectionProps) {
-  const steps = compact ? STEPS.slice(0, 4) : STEPS;
-
+/**
+ * The homepage "How it works": three numbered steps, then the booking CTA.
+ * The full five-stage process lives on /how-it-works.
+ */
+export function ProcessSection() {
   return (
-    <Section id="process" tone="canvas" labelledBy="process-heading" compact={compact}>
-      <SectionHeading
-        eyebrow="How we work"
-        title="A disciplined process, not a black box"
-        size={compact ? "lg" : "default"}
-        description={
-          compact
-            ? "Every engagement runs through the same stages, so you always know what's happening and why."
-            : "The same five stages for every engagement, so you always know what's happening and why."
-        }
-      />
+    <Section id="process" tone="canvas" labelledBy="process-heading">
+      <div id="process-heading">
+        <SectionHeading eyebrow={HOME_HOW_IT_WORKS.eyebrow} title={HOME_HOW_IT_WORKS.heading} size="lg" />
+      </div>
 
-      <ol
-        className={`mt-16 grid grid-cols-1 gap-10 sm:grid-cols-2 lg:gap-8 ${
-          compact ? "lg:grid-cols-4" : "lg:grid-cols-5"
-        }`}
-      >
-        {steps.map((step) => (
-          <li key={step.number} className="border-hairline border-t pt-6" data-reveal>
-            <span className="text-action font-heading text-2xl font-bold tabular-nums">
+      <ol className="mt-14 grid grid-cols-1 gap-6 md:grid-cols-3 md:gap-8">
+        {HOME_HOW_IT_WORKS.steps.map((step) => (
+          <li
+            key={step.number}
+            className="border-hairline bg-surface rounded-[1.5rem] border p-7 sm:p-8"
+            data-reveal
+          >
+            <span className="text-action font-heading text-3xl font-bold tabular-nums" aria-hidden="true">
               {step.number}
             </span>
-            <h3 className="text-ink mt-3 text-lg font-bold">
+            <h3 className="text-ink mt-4 text-xl font-bold">
+              <span className="sr-only">Step {Number(step.number)}: </span>
               {step.title}
             </h3>
-            <p className="text-ink-muted mt-2 text-sm leading-relaxed">
-              {step.description}
-            </p>
+            <p className="text-ink-muted mt-3 text-base leading-relaxed">{step.body}</p>
           </li>
         ))}
       </ol>
 
-      {compact ? (
-        <div className="mt-10">
-          <Link
-            href="/how-it-works"
-            className="text-ink decoration-action hover:text-action focus-visible:outline-action rounded-sm text-sm font-medium underline decoration-2 underline-offset-4 transition-colors focus-visible:outline-2 focus-visible:outline-offset-4"
-          >
-            See the full process →
-          </Link>
-        </div>
-      ) : null}
+      <div className="mt-12 flex flex-col items-center gap-5">
+        <ButtonLink href={STRATEGY_CALL_HREF} tone="action" size="lg" {...STRATEGY_CALL_LINK_PROPS}>
+          {STRATEGY_CALL_LABEL}
+          <ArrowUpRightIcon width={16} height={16} aria-hidden="true" />
+        </ButtonLink>
+        <Link
+          href={HOME_HOW_IT_WORKS.fullProcessHref}
+          className="text-ink decoration-action hover:text-action focus-visible:outline-action rounded-sm text-sm font-medium underline decoration-2 underline-offset-4 transition-colors focus-visible:outline-2 focus-visible:outline-offset-4"
+        >
+          {HOME_HOW_IT_WORKS.fullProcessLabel}
+        </Link>
+      </div>
     </Section>
   );
 }

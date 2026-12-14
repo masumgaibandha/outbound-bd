@@ -34,6 +34,7 @@ const SCOPE_FILES = [
   "src/lib/agency-auto-reply.ts",
   "src/lib/contact-notification.ts",
   "src/lib/cold-email-inquiry-schema.ts",
+  "src/lib/affiliate-tools.ts",
 ];
 
 // Files inside an in-scope directory that are deliberately excluded: a live

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { CheckerReviewPopup } from "@/components/public/checker-review-popup";
 import { Container } from "@/components/public/container";
 import { DeliverabilityChecker } from "@/components/public/deliverability-checker";
 import { FinalCtaSection } from "@/components/public/final-cta-section";
@@ -111,6 +112,9 @@ export default function EmailDeliverabilityCheckerPage() {
         secondaryHref="/services/email-deliverability"
         secondaryLabel="Deliverability service"
       />
+
+      {/* Opens at most once per visitor, after 30s or on desktop exit intent. Renders nothing until then. */}
+      <CheckerReviewPopup />
     </>
   );
 }

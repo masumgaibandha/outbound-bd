@@ -17,6 +17,7 @@ import HomePage from "@/app/(public)/page";
 import {
   HOME_FINAL_CTA,
   HOME_HERO,
+  HOME_HOW_IT_WORKS,
   homeHeroMetrics,
   HOME_PROOF_BAR,
   HOME_RESULTS,
@@ -52,8 +53,8 @@ describe("homepage", () => {
       "deliverability-check",
       "services",
       "why-cold-email-fails",
-      "results",
       "process",
+      "results",
       "testimonials",
       "pricing",
     ]);
@@ -234,13 +235,31 @@ describe("homepage", () => {
     }
   });
 
-  it("the why cold email fails section covers all six points", async () => {
+  it("the old way vs our way section shows both columns, each with its four points", async () => {
     render(await HomePage());
     const scope = within(section("why-cold-email-fails"));
     expect(scope.getByRole("heading", { level: 2, name: HOME_WHY_FAILS.heading })).toBeInTheDocument();
-    expect(scope.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual(
-      HOME_WHY_FAILS.items.map((item) => item.title),
-    );
+    expect(scope.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual([
+      HOME_WHY_FAILS.oldWay.label,
+      HOME_WHY_FAILS.ourWay.label,
+    ]);
+    const lists = scope.getAllByRole("list");
+    expect(lists).toHaveLength(2);
+    expect(within(lists[0]!).getAllByRole("listitem").map((li) => li.textContent)).toEqual([...HOME_WHY_FAILS.oldWay.items]);
+    expect(within(lists[1]!).getAllByRole("listitem").map((li) => li.textContent)).toEqual([...HOME_WHY_FAILS.ourWay.items]);
+  });
+
+  it("how it works shows three steps after the comparison, then the booking button", async () => {
+    render(await HomePage());
+    const scope = within(section("process"));
+    expect(scope.getByRole("heading", { level: 2, name: HOME_HOW_IT_WORKS.heading })).toBeInTheDocument();
+    expect(scope.getAllByRole("heading", { level: 3 })).toHaveLength(3);
+    for (const step of HOME_HOW_IT_WORKS.steps) {
+      expect(scope.getByText(step.body)).toBeInTheDocument();
+    }
+    const cta = scope.getByRole("link", { name: STRATEGY_CALL_LABEL });
+    expect(cta).toHaveAttribute("href", STRATEGY_CALL_HREF);
+    expect(cta).toHaveAttribute("target", "_blank");
   });
 
   it("results render five designed cards, each with a screenshot link, and one footnote", async () => {

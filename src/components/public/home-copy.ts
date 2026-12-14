@@ -1,4 +1,3 @@
-import type { ColdEmailTitledItem } from "@/components/cold-email/cold-email-copy";
 import { US_SPORTING_GOODS_CASE_STUDY } from "@/components/public/case-studies-data";
 import { RESULTS_FOOTNOTE, VIEW_SCREENSHOT_LABEL } from "@/components/public/result-cards-data";
 import { SERVICES } from "@/components/public/services-data";
@@ -45,38 +44,54 @@ export const HOME_HERO_SECONDARY_CTA = {
   label: "See results",
 } as const;
 
-// A shorter take on the /cold-email "Why most cold email fails" section,
-// written for the homepage rather than copied from it.
+// "Old way vs our way": what usually goes wrong with cold email, next to
+// how we run it. Each list is read top to bottom as four matching pairs.
 export const HOME_WHY_FAILS = {
   eyebrow: "Why cold email fails",
-  heading: "Most campaigns fail before anyone reads the offer",
-  subtext: "It is rarely the product. It is usually one of these six things.",
-  items: [
+  heading: "Most cold email fails before anyone reads it",
+  oldWay: {
+    label: "Old way",
+    items: [
+      "Blast generic emails from your main domain",
+      "Buy cheap lists full of dead emails",
+      "Emails land in spam and nobody knows why",
+      "Replies sit unanswered for days",
+    ],
+  },
+  ourWay: {
+    label: "Our way",
+    items: [
+      "Separate sending domains and warmed inboxes protect your main domain",
+      "Verified leads that match your ideal buyer",
+      "Short, personal emails written for your offer",
+      "Every reply handled and calls booked on your calendar",
+    ],
+  },
+} as const;
+
+/** The homepage "How it works": three steps, then the booking CTA. */
+export const HOME_HOW_IT_WORKS = {
+  eyebrow: "Three steps",
+  heading: "How it works",
+  steps: [
     {
-      title: "Unverified lists",
-      body: "Invalid and risky addresses bounce, and bounces burn a sending domain fast. We verify every list before the first email goes out.",
+      number: "01",
+      title: "Discovery call",
+      body: "We learn your offer, your ideal buyer and your goals.",
     },
     {
-      title: "Loose targeting",
-      body: "Emailing everyone with the right job title wastes volume on people who will never buy. Tight targeting means fewer sends and more replies.",
+      number: "02",
+      title: "We build your system",
+      body: "Domains, inboxes, warm-up, a verified lead list and your email copy. Live in about 3 weeks.",
     },
     {
-      title: "Generic messaging",
-      body: "Templated emails read like templates. Every sequence is written for one audience and tested in several variants.",
+      number: "03",
+      title: "Campaigns go live",
+      body: "We send, handle replies, book calls on your calendar and send you a weekly report.",
     },
-    {
-      title: "Weak domain and inbox setup",
-      body: "Sending from your main domain, or without SPF, DKIM and DMARC, puts your company email at risk. Outreach runs on separate, authenticated domains.",
-    },
-    {
-      title: "Careless sending",
-      body: "Too much volume per inbox and no ongoing warm-up teach providers to filter you. We cap volume and spread it across warmed inboxes.",
-    },
-    {
-      title: "Nobody watching",
-      body: "Deliverability drifts quietly. We track bounces, replies and inbox placement continuously and fix problems before a domain burns.",
-    },
-  ] satisfies readonly ColdEmailTitledItem[],
+  ],
+  fullProcessHref: "/how-it-works",
+  fullProcessLabel: "See the full process",
 } as const;
 
 export const HOME_PRICING = {

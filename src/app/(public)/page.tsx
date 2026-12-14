@@ -19,6 +19,8 @@ export const metadata: Metadata = {
   alternates: { canonical: "/" },
 };
 
+// "Old way vs our way" (#why-cold-email-fails) is followed directly by the
+// three-step "How it works" (#process).
 // Light and dark bands alternate from Results down: Results, Testimonials
 // and the final CTA are full-width dark Ink bands with a dot-grid texture.
 export default async function HomePage() {
@@ -35,8 +37,8 @@ export default async function HomePage() {
       <HomeDeliverabilityCheckSection />
       <ServicesSection />
       <HomeWhyFailsSection />
+      <ProcessSection />
       <HomeResultsSection />
-      <ProcessSection compact />
       <TestimonialsSection testimonials={visibleTestimonials(testimonials)} />
       <PricingTeaserSection plans={resolvePricing(pricing).managedPlans} />
       <FinalCtaSection heading={HOME_FINAL_CTA.heading} showSecondary={false} emphasis />

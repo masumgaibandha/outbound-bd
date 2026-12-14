@@ -28,8 +28,8 @@ export interface ContactNotificationInput {
   name: string;
   email: string;
   website: string;
-  /** Raw `budgetRange` slug as stored on the Inquiry document - resolved to its label here. */
-  budgetRange: string;
+  /** Raw `budgetRange` slug as stored on the Inquiry document - resolved to its label here. Every form but the checker popup. */
+  budgetRange?: string;
   createdAt: Date;
   /** Contact-form only. */
   company?: string;
@@ -49,6 +49,7 @@ const SOURCE_LABELS: Record<FormInquirySource, string> = {
   contact: "Contact form",
   "agencies-landing": "Agencies landing page",
   "cold-email-landing": "Cold email landing page",
+  "checker-popup": "Deliverability checker popup",
 };
 
 const SERVICE_LABELS = new Map<string, string>(
@@ -133,7 +134,7 @@ function buildRows(input: ContactNotificationInput): NotificationRow[] {
     rows.push({ label: "Company", value: displayValue(input.company) });
   }
 
-  rows.push({ label: "Website", value: displayValue(input.website) });
+  rows.push({ label: input.source === "checker-popup" ? "Domain" : "Website", value: displayValue(input.website) });
 
   if (input.service !== undefined) {
     rows.push({
@@ -161,7 +162,9 @@ function buildRows(input: ContactNotificationInput): NotificationRow[] {
     });
   }
 
-  rows.push({ label: "Budget", value: displayValue(BUDGET_LABELS.get(input.budgetRange) ?? input.budgetRange) });
+  if (input.budgetRange !== undefined) {
+    rows.push({ label: "Budget", value: displayValue(BUDGET_LABELS.get(input.budgetRange) ?? input.budgetRange) });
+  }
 
   if (input.goals !== undefined) {
     rows.push({ label: "Goals", value: displayValue(input.goals) });
@@ -181,6 +184,8 @@ function buildEmailBody(input: ContactNotificationInput): { subject: string; htm
       ? `New agencies landing lead - ${displayValue(input.name)}`
       : input.source === "cold-email-landing"
         ? `New cold email landing lead - ${displayValue(input.name)}`
+        : input.source === "checker-popup"
+          ? `New free setup review request - ${displayValue(input.website)}`
         : `New contact inquiry - ${displayValue(input.name)} (${displayValue(input.company)})`,
   );
 

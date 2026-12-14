@@ -38,9 +38,11 @@ export type InquirySource = FormInquirySource | "manual" | "import" | "workspace
  * "Currently full, join the waitlist" form on the sending workspace add-on
  * (see `recordWaitlistLead()` in `lead-intake.ts`). "free-tool" is a
  * free tool's report request, e.g. the Email Deliverability Checker's PDF
- * (see `recordToolReportLead()`).
+ * (see `recordToolReportLead()`). "checker-popup" is the "Want a second
+ * pair of eyes on your setup?" popup on the deliverability checker page
+ * (email and domain only, see `/api/tools/checker-review`).
  */
-export type FormInquirySource = "contact" | "agencies-landing" | "cold-email-landing";
+export type FormInquirySource = "contact" | "agencies-landing" | "cold-email-landing" | "checker-popup";
 
 /**
  * Where the lead came from as a sales channel (CRM, Phase 1) — separate

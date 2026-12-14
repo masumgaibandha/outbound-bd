@@ -160,7 +160,8 @@ function withAllLink(group: NavGroup): NavLink[] {
 }
 
 // Footer columns, grouped the same way as the header, plus the pages the
-// header leaves out (Testimonials, How It Works, FAQ, Contact).
+// header leaves out (Testimonials, How It Works, Tools I Use, FAQ, Contact).
+// /tools-i-use is footer only by design: it is never added to NAV_ITEMS.
 export const FOOTER_GROUPS: FooterGroup[] = [
   { label: "Services", links: withAllLink(SERVICES_NAV) },
   { label: "Proof", links: [...PROOF_NAV.items, { href: "/testimonials", label: "Testimonials" }] },
@@ -171,6 +172,7 @@ export const FOOTER_GROUPS: FooterGroup[] = [
       { href: "/about", label: "About Outbound BD" },
       { href: "/about/founder", label: "About the Founder" },
       { href: "/how-it-works", label: "How It Works" },
+      { href: "/tools-i-use", label: "Tools I Use" },
       { href: "/pricing", label: "Pricing" },
       { href: "/faq", label: "FAQ" },
       { href: "/contact", label: "Contact" },

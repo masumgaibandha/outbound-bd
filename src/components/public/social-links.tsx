@@ -67,10 +67,14 @@ function Icon({ icon }: { icon: SocialIcon }) {
   }
 }
 
-/** Round icon links to every profile in `SOCIAL_LINKS`, for the dark footer. */
+/**
+ * Round icon links to every profile in `SOCIAL_LINKS`, for the dark footer.
+ * 36px circles with a 6px gap below `sm`, so all seven fit one row at 360px
+ * (288px, which still fits beside a desktop scrollbar).
+ */
 export function FooterSocialLinks({ className = "" }: { className?: string }) {
   return (
-    <ul className={`flex flex-wrap gap-2.5 ${className}`} aria-label="Outbound BD elsewhere">
+    <ul className={`flex flex-wrap gap-1.5 sm:gap-2.5 ${className}`} aria-label="Outbound BD elsewhere">
       {SOCIAL_LINKS.map((link) => (
         <li key={link.id}>
           <a
@@ -78,7 +82,7 @@ export function FooterSocialLinks({ className = "" }: { className?: string }) {
             {...EXTERNAL_LINK_PROPS}
             aria-label={`${link.label} (opens in a new tab)`}
             title={link.label}
-            className="border-on-dark/20 text-on-dark/75 hover:border-action-dark hover:text-action-dark focus-visible:outline-action-dark inline-flex size-10 items-center justify-center rounded-full border transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-4"
+            className="border-on-dark/20 text-on-dark/75 hover:border-action-dark hover:text-action-dark focus-visible:outline-action-dark inline-flex size-9 items-center sm:size-10 justify-center rounded-full border transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-4"
           >
             <Icon icon={link.icon} />
           </a>

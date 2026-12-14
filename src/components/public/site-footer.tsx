@@ -46,7 +46,6 @@ export function SiteFooter() {
                 <ArrowUpRightIcon width={14} height={14} aria-hidden="true" />
               </Link>
             </p>
-            <FooterSocialLinks className="mt-6" />
           </div>
 
           {FOOTER_GROUPS.map((group) => (
@@ -69,6 +68,10 @@ export function SiteFooter() {
             </nav>
           ))}
         </div>
+
+        {/* The seven profile icons get their own full-width row: in the
+            brand column they wrapped 5 + 2 on desktop. */}
+        <FooterSocialLinks className="mt-12" />
       </Container>
 
       {/* Full-bleed bottom bar reads as the page's final rule. */}
