@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { buttonClass } from "@/components/public/button";
@@ -305,6 +306,18 @@ function CheckerReviewDialog({ initialDomain, onClose }: { initialDomain: string
             >
               {submitting ? "Sending…" : "Get my free review"}
             </button>
+
+            {/* Same small text style as the PDF report form's privacy line. */}
+            <p className="text-ink-muted text-xs leading-relaxed">
+              By submitting, you agree to our{" "}
+              <Link
+                href="/privacy-policy#free-tools"
+                className="text-ink decoration-action underline decoration-2 underline-offset-2"
+              >
+                Privacy Policy
+              </Link>
+              .
+            </p>
           </form>
         )}
 

@@ -52,6 +52,8 @@ describe("CheckerReviewPopup", () => {
     const call = within(dialog).getByRole("link", { name: "Or book a call" });
     expect(call).toHaveAttribute("href", STRATEGY_CALL_HREF);
     expect(call).toHaveAttribute("target", "_blank");
+    expect(within(dialog).getByText(/By submitting, you agree to our/)).toBeInTheDocument();
+    expect(within(dialog).getByRole("link", { name: "Privacy Policy" })).toHaveAttribute("href", "/privacy-policy#free-tools");
     expect(within(dialog).getByLabelText("Email")).toHaveFocus();
     expect(window.localStorage.getItem(CHECKER_POPUP_STORAGE_KEY)).toBe("shown");
   });
