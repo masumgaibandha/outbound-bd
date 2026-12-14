@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { Fragment } from "react";
 
 import founderHero from "../../../public/images/founder/founder-hero.png";
 import { ButtonLink } from "@/components/public/button";
@@ -8,7 +9,7 @@ import {
   HOME_HERO,
   HOME_HERO_SECONDARY_CTA,
   homeHeroMetrics,
-  homeHeroTrustLine,
+  homeHeroTrustItems,
 } from "@/components/public/home-copy";
 import { ArrowRightIcon } from "@/components/public/icons";
 import { MarketplaceProofLinks } from "@/components/public/marketplace-links";
@@ -29,6 +30,7 @@ import type { FounderStatsContent } from "@/lib/site-content/founder-stats";
  * home-copy.ts / the founder-stats block (`stats`, read by the page).
  */
 export function HeroSection({ stats }: { stats: FounderStatsContent }) {
+  const trustItems = homeHeroTrustItems(stats);
   return (
     <section className="relative">
       <Container className="pt-12 pb-14 md:pt-16 md:pb-16 lg:pt-14">
@@ -67,7 +69,20 @@ export function HeroSection({ stats }: { stats: FounderStatsContent }) {
               <ArrowRightIcon width={15} height={15} aria-hidden="true" />
             </Link>
 
-            <p className="text-ink-muted mt-6 text-sm">{homeHeroTrustLine(stats)}</p>
+            {/* Each item stays on one line (Fiverr Level 2 Seller used to split);
+                whole items wrap instead. The " ·" sticks to the item before it, so
+                a wrapped row never starts with a dot. */}
+            <p className="text-ink-muted mt-6 text-sm leading-relaxed" data-testid="hero-trust-line">
+              {trustItems.map((item, index) => (
+                <Fragment key={item}>
+                  <span className="whitespace-nowrap">
+                    {item}
+                    {index < trustItems.length - 1 ? " ·" : null}
+                  </span>
+                  {index < trustItems.length - 1 ? " " : null}
+                </Fragment>
+              ))}
+            </p>
           </div>
 
           {/* 17rem on phones keeps the photo smaller than the headline in the

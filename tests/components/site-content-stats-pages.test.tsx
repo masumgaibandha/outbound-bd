@@ -88,9 +88,9 @@ describe("pages read the founder stats from the content store", () => {
   it("home: hero trust line, metrics strip, badges and profile links", async () => {
     render(await HomePage());
     expect(getSiteContentMock).toHaveBeenCalledWith("founder-stats");
-    expect(
-      screen.getByText("470+ projects completed · Top Rated on Upwork · 97% Job Success · Fiverr Level 1 Seller · 4.8★ · 13+ years in cold outreach"),
-    ).toBeInTheDocument();
+    expect(screen.getByTestId("hero-trust-line")).toHaveTextContent(
+      "470+ projects completed · Top Rated on Upwork · 97% Job Success · Fiverr Level 1 Seller · 4.8★ · 13+ years in cold outreach",
+    );
     expect(screen.getByText("470+")).toBeInTheDocument();
     expect(screen.getByText("Projects completed (Upwork, Fiverr and direct clients)")).toBeInTheDocument();
     expect(screen.getByText("23,500+")).toBeInTheDocument();
@@ -145,7 +145,7 @@ describe("pages read the founder stats from the content store", () => {
     );
     const { container } = render(await HomePage());
     expect(container.textContent).not.toMatch(/Top Rated/);
-    expect(screen.getByText(/^470\+ projects completed · Upwork · 97% Job Success/)).toBeInTheDocument();
+    expect(screen.getByTestId("hero-trust-line").textContent).toMatch(/^470\+ projects completed · Upwork · 97% Job Success/);
   });
 
   it("masterclass: Bengali credibility line, trust metrics, hero, story and meta description", () => {

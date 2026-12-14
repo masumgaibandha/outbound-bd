@@ -2,8 +2,11 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { Playfair_Display, Poppins } from "next/font/google";
 
+import logoMark from "@/assets/logos/outbound-bd-favicon-512.png";
 import { RevealOnScroll } from "@/components/public/reveal-on-scroll";
+import { serializeJsonLd } from "@/lib/blog/seo";
 import { publicEnv } from "@/lib/public-env";
+import { SOCIAL_PROFILE_URLS } from "@/lib/social-links";
 
 import "./globals.css";
 
@@ -62,6 +65,17 @@ export const metadata: Metadata = {
   },
 };
 
+// Site-wide Organization schema. `sameAs` comes from src/lib/social-links.ts,
+// the same list the footer icons use, so a new profile is added in one place.
+const organizationJsonLd = {
+  "@context": "https://schema.org",
+  "@type": "Organization",
+  name: "Outbound BD",
+  url: new URL("/", publicEnv.NEXT_PUBLIC_APP_URL).toString(),
+  logo: new URL(logoMark.src, publicEnv.NEXT_PUBLIC_APP_URL).toString(),
+  sameAs: SOCIAL_PROFILE_URLS,
+};
+
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html
@@ -69,6 +83,10 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       className={`${playfair.variable} ${poppins.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col bg-canvas text-ink">
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: serializeJsonLd(organizationJsonLd) }}
+        />
         {children}
         <RevealOnScroll />
       </body>

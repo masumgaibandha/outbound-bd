@@ -24,18 +24,19 @@ export const HOME_HERO = {
 } as const;
 
 /**
- * Hero trust line. Numbers come from the founder-stats block, never
+ * Hero trust line items. Numbers come from the founder-stats block, never
  * restated here. The headline figure is the combined total across Upwork,
- * Fiverr and direct clients; each platform keeps its own wording.
+ * Fiverr and direct clients; each platform keeps its own wording. The hero
+ * keeps each item on one line and wraps whole items, joined with " · ".
  */
-export function homeHeroTrustLine(stats: FounderStatsContent): string {
+export function homeHeroTrustItems(stats: FounderStatsContent): string[] {
   return [
     `${combinedProjectsLabel(stats)} projects completed`,
     upworkStatusLabel(stats),
     upworkJobSuccessLabel(stats),
     fiverrBadgeLabel(stats),
     `${yearsOfExperienceLabel(stats)} years in cold outreach`,
-  ].join(" · ");
+  ];
 }
 
 /** Smooth-scrolls to the Results section on the same page. */

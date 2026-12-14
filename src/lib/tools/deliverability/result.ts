@@ -72,7 +72,7 @@ export const SECTION_ORDER: SectionKey[] = ["spf", "dmarc", "dkim", "mx", "block
  * Bump whenever the points a check earns change, so results stored under
  * older scoring are never served from the 10-minute cache.
  */
-export const SCORING_VERSION = 2;
+export const SCORING_VERSION = 3;
 
 const SCORED_STATUSES: ReadonlySet<CheckStatus> = new Set(["pass", "partial", "fail"]);
 

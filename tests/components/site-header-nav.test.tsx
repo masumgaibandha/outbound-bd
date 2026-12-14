@@ -15,6 +15,7 @@ vi.mock("@/components/public/logo", () => ({
 
 import { SiteFooter } from "@/components/public/site-footer";
 import { SiteHeader } from "@/components/public/site-header";
+import { SOCIAL_LINKS } from "@/lib/social-links";
 import {
   FOOTER_GROUPS,
   INFRASTRUCTURE_PRICING_HREF,
@@ -212,5 +213,17 @@ describe("SiteFooter", () => {
       "href",
       "/contact",
     );
+  });
+
+  it("links every social profile as a labelled icon that opens in a new tab", () => {
+    render(<SiteFooter />);
+    const list = screen.getByRole("list", { name: "Outbound BD elsewhere" });
+    const links = within(list).getAllByRole("link");
+    expect(links.map((link) => link.getAttribute("href"))).toEqual(SOCIAL_LINKS.map((link) => link.url));
+    for (const link of links) {
+      expect(link).toHaveAttribute("target", "_blank");
+      expect(link).toHaveAttribute("rel", "noopener noreferrer");
+      expect(link.getAttribute("aria-label")).toMatch(/\(opens in a new tab\)$/);
+    }
   });
 });

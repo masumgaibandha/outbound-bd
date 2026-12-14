@@ -96,7 +96,7 @@ describe("runDeliverabilityCheck", () => {
     expect(multiple.sections.find((s) => s.key === "spf")?.status).toBe("fail");
     const dmarc = multiple.sections.find((s) => s.key === "dmarc");
     expect(dmarc?.status).toBe("partial");
-    expect(dmarc?.points).toBe(10);
+    expect(dmarc?.points).toBe(5);
     expect(dmarc?.fix).toContain("p=quarantine");
     expect(dmarc?.fix).not.toContain("rua=");
     expect(dmarc?.tip).toContain("rua=mailto:dmarc@acme.com");
@@ -145,11 +145,11 @@ describe("runDeliverabilityCheck", () => {
       }),
     });
     const dmarc = result.sections.find((s) => s.key === "dmarc");
-    expect(dmarc).toMatchObject({ status: "partial", points: 15 });
+    expect(dmarc).toMatchObject({ status: "partial", points: 10 });
     expect(dmarc?.tip).toBeUndefined();
     expect(sectionStatusLabel(dmarc!)).toBe("Needs work");
-    // 75 of 85: DMARC record 10 + rua 5, no points for p=none.
-    expect(result.score).toBe(88);
+    // 70 of 85: DMARC record 5 + rua 5, no points for p=none.
+    expect(result.score).toBe(82);
   });
 
   it("scores SPF part by part and warns from 8 lookups without taking points", async () => {

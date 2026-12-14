@@ -16,8 +16,17 @@ export const metadata: Metadata = {
   title: { absolute: `${TITLE} | Outbound BD` },
   description: DESCRIPTION,
   alternates: { canonical: "/tools/email-deliverability-checker" },
-  openGraph: { title: TITLE, description: DESCRIPTION, url: "/tools/email-deliverability-checker" },
-  twitter: { title: TITLE, description: DESCRIPTION },
+  // The image comes from opengraph-image.tsx next to this page. Metadata
+  // merges shallowly, so type/siteName and the twitter card are repeated
+  // here rather than inherited from the root layout.
+  openGraph: {
+    type: "website",
+    siteName: "Outbound BD",
+    title: TITLE,
+    description: DESCRIPTION,
+    url: "/tools/email-deliverability-checker",
+  },
+  twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION },
 };
 
 const CHECKS = [
@@ -31,7 +40,7 @@ const CHECKS = [
     name: "DMARC",
     points: 25,
     description:
-      "A record (10) with a quarantine or reject policy (10; p=none earns 0 here) and a report address (5), which is a tip, not a fail.",
+      "A record (5) with a quarantine or reject policy (15; p=none earns 0 here) and a report address (5), which is a tip, not a fail.",
   },
   {
     name: "DKIM",

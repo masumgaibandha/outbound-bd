@@ -107,9 +107,14 @@ describe("homepage", () => {
     expect(h1).toHaveTextContent("Cold email that reaches the inbox and books sales meetings.");
     expect(h1.children).toHaveLength(0);
     expect(scope.getByText(HOME_HERO.subtext)).toBeInTheDocument();
-    expect(scope.getByText(
-        `420+ projects completed · Top Rated on Upwork · 100% Job Success · Fiverr Level 2 Seller · 4.9★ · ${yearsOfExperienceLabel(FOUNDER_STATS_DEFAULT)} years in cold outreach`,
-      )).toBeInTheDocument();
+    const trustLine = scope.getByTestId("hero-trust-line");
+    expect(trustLine).toHaveTextContent(
+      `420+ projects completed · Top Rated on Upwork · 100% Job Success · Fiverr Level 2 Seller · 4.9★ · ${yearsOfExperienceLabel(FOUNDER_STATS_DEFAULT)} years in cold outreach`,
+    );
+    // Each item is one nowrap span, so "Fiverr Level 2 Seller" never splits across lines.
+    const items = Array.from(trustLine.querySelectorAll("span.whitespace-nowrap"), (span) => span.textContent);
+    expect(items).toHaveLength(5);
+    expect(items[3]).toBe("Fiverr Level 2 Seller · 4.9★ ·");
     expect(hero.querySelector(".hero-wash")).toBeNull();
   });
 

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Container } from "@/components/public/container";
 import { ArrowUpRightIcon, MailIcon } from "@/components/public/icons";
 import { Logo } from "@/components/public/logo";
+import { FooterSocialLinks } from "@/components/public/social-links";
 import {
   CONTACT_EMAIL,
   FOOTER_GROUPS,
@@ -45,6 +46,7 @@ export function SiteFooter() {
                 <ArrowUpRightIcon width={14} height={14} aria-hidden="true" />
               </Link>
             </p>
+            <FooterSocialLinks className="mt-6" />
           </div>
 
           {FOOTER_GROUPS.map((group) => (

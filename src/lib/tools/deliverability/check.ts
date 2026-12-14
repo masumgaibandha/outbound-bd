@@ -44,7 +44,7 @@ const POINTS = {
   /** One valid record, 10 lookups or fewer, ends in -all or ~all. */
   spf: { record: 10, lookups: 10, all: 5 },
   /** A record, a quarantine/reject policy (p=none earns 0 here), a rua report address. */
-  dmarc: { record: 10, policy: 10, rua: 5 },
+  dmarc: { record: 5, policy: 15, rua: 5 },
   /** "Not found on common selectors" may just be a custom selector, so it keeps half. */
   dkim: { found: 20, notFound: 10 },
   mx: { found: 15 },
