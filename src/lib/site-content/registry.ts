@@ -66,10 +66,10 @@ export const SITE_CONTENT_REGISTRY = {
   infrastructure: defineEntry({
     title: "Cold email infrastructure",
     description:
-      "Inbox, domain and sending workspace prices shown in the cold email infrastructure section on /pricing and the cold email outreach service page.",
+      "Inbox, domain and sending workspace prices shown in the cold email infrastructure section on /pricing and the cold email outreach service page, plus the inbox order page's setup fee and inboxes per domain.",
     schema: infrastructureContentSchema,
     defaults: INFRASTRUCTURE_DEFAULT,
-    paths: ["/pricing", "/services/cold-email-outreach"],
+    paths: ["/pricing", "/services/cold-email-outreach", "/cold-email-inboxes"],
   }),
 };
 

@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 import { ButtonLink } from "@/components/public/button";
+import { MAILBOX_ORDER_HREF } from "@/components/public/site-config";
 import { CheckIcon } from "@/components/public/icons";
 import { Section, type SectionTone } from "@/components/public/section";
 import { SectionHeading } from "@/components/public/section-heading";
@@ -154,9 +155,14 @@ export function InfrastructurePricingSection({
             {infrastructureExampleLine(infrastructure)}
           </span>
         </p>
-        <ButtonLink href={INFRASTRUCTURE_CONTACT_HREF} tone="outline" className="shrink-0">
-          Ask about infrastructure
-        </ButtonLink>
+        <div className="flex shrink-0 flex-col gap-3 sm:flex-row">
+          <ButtonLink href={MAILBOX_ORDER_HREF} tone="action">
+            Order inboxes
+          </ButtonLink>
+          <ButtonLink href={INFRASTRUCTURE_CONTACT_HREF} tone="outline">
+            Ask about infrastructure
+          </ButtonLink>
+        </div>
       </div>
     </Section>
   );

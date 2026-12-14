@@ -101,6 +101,8 @@ export function isNavItemActive(pathname: string | null, item: NavItem) {
 
 export const INFRASTRUCTURE_PRICING_HREF = "/pricing#infrastructure";
 export const DELIVERABILITY_CHECKER_HREF = "/tools/email-deliverability-checker";
+/** The inbox order page: linked from the infrastructure pricing section and the footer only, not the header. */
+export const MAILBOX_ORDER_HREF = "/cold-email-inboxes";
 
 export const SERVICES_NAV: NavGroup = {
   label: "Services",
@@ -163,7 +165,10 @@ function withAllLink(group: NavGroup): NavLink[] {
 // header leaves out (Testimonials, How It Works, Tools I Use, FAQ, Contact).
 // /tools-i-use is footer only by design: it is never added to NAV_ITEMS.
 export const FOOTER_GROUPS: FooterGroup[] = [
-  { label: "Services", links: withAllLink(SERVICES_NAV) },
+  {
+    label: "Services",
+    links: [...SERVICES_NAV.items, { href: MAILBOX_ORDER_HREF, label: "Order Inboxes" }, ...(SERVICES_NAV.allLink ? [SERVICES_NAV.allLink] : [])],
+  },
   { label: "Proof", links: [...PROOF_NAV.items, { href: "/testimonials", label: "Testimonials" }] },
   { label: "Free Tools", links: withAllLink(FREE_TOOLS_NAV) },
   {

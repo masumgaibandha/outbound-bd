@@ -110,7 +110,7 @@ export async function handleLandingLeadPost(
   // Every database operation for this submission lives in this one block —
   // same fix as /api/inquiries: a failure here returns a friendly JSON 500
   // and logs a non-sensitive diagnostic instead of an unhandled throw.
-  let created: { id: string; createdAt: Date };
+  let created: { id: string; submissionId: string; createdAt: Date };
   try {
     await connectToDatabase();
 
@@ -160,6 +160,7 @@ export async function handleLandingLeadPost(
   // strictly after persistence, same contract as /api/inquiries.
   const notificationResult = await sendContactNotification({
     inquiryId: created.id,
+    submissionId: created.submissionId,
     source,
     name: parsed.data.name,
     email: parsed.data.email,

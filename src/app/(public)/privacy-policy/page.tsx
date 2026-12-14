@@ -126,6 +126,12 @@ export default function PrivacyPolicyPage() {
               If the sending workspace add-on on our pricing pages is full and you join its waitlist, we save
               your name, email and company as a lead so we can email you when a workspace opens up.
             </p>
+            <p className="mt-2">
+              If you send an inbox order request on our order page, we save your name, email, company, website and
+              the details of your order (the inboxes, domains, sender names and notes you entered, and the prices
+              quoted) as a lead, so we can send you an invoice and set up your inboxes. We email you a copy of your
+              request through our email provider (Resend). No payment details are collected on the site.
+            </p>
           </div>
 
           <div>

@@ -20,11 +20,27 @@ import type { FormInquirySource } from "@/lib/models/inquiry";
  * and still report the inquiry as saved.
  */
 
+interface NotificationRow {
+  label: string;
+  value: string;
+}
+
 export type SendContactNotificationResult = { ok: true } | { ok: false; errorCode: string };
+
+/** Every website submission that sends this notification. */
+export type NotificationSource = FormInquirySource | "mailbox-order";
 
 export interface ContactNotificationInput {
   inquiryId: string;
-  source: FormInquirySource;
+  /**
+   * Unique to this one submission (see `FormLeadResult.submissionId`, or
+   * the order reference for a mailbox order). The Resend idempotency key
+   * is built from it, never from the lead id: a second submission merged
+   * into the same open lead within Resend's 24-hour idempotency window
+   * would otherwise be silently dropped instead of notifying.
+   */
+  submissionId: string;
+  source: NotificationSource;
   name: string;
   email: string;
   website: string;
@@ -43,13 +59,16 @@ export interface ContactNotificationInput {
   teamSize?: string;
   /** Both landing forms - raw slug, resolved to its label (per source) here. */
   need?: string;
+  /** Mailbox orders only: the reference and inbox count for the subject, and the order rows (inboxes, domains, totals). */
+  order?: { reference: string; totalInboxes: number; rows: NotificationRow[] };
 }
 
-const SOURCE_LABELS: Record<FormInquirySource, string> = {
+const SOURCE_LABELS: Record<NotificationSource, string> = {
   contact: "Contact form",
   "agencies-landing": "Agencies landing page",
   "cold-email-landing": "Cold email landing page",
   "checker-popup": "Deliverability checker popup",
+  "mailbox-order": "Inbox order",
 };
 
 const SERVICE_LABELS = new Map<string, string>(
@@ -118,10 +137,6 @@ function formatSubmittedAt(date: Date): string {
   return `${formatted} (Asia/Dhaka)`;
 }
 
-interface NotificationRow {
-  label: string;
-  value: string;
-}
 
 function buildRows(input: ContactNotificationInput): NotificationRow[] {
   const rows: NotificationRow[] = [
@@ -170,6 +185,10 @@ function buildRows(input: ContactNotificationInput): NotificationRow[] {
     rows.push({ label: "Goals", value: displayValue(input.goals) });
   }
 
+  if (input.order) {
+    rows.push(...input.order.rows.map((row) => ({ label: row.label, value: displayValue(row.value) })));
+  }
+
   rows.push(
     { label: "Submitted", value: formatSubmittedAt(input.createdAt) },
     { label: "Inquiry ID", value: input.inquiryId },
@@ -186,7 +205,9 @@ function buildEmailBody(input: ContactNotificationInput): { subject: string; htm
         ? `New cold email landing lead - ${displayValue(input.name)}`
         : input.source === "checker-popup"
           ? `New free setup review request - ${displayValue(input.website)}`
-        : `New contact inquiry - ${displayValue(input.name)} (${displayValue(input.company)})`,
+          : input.source === "mailbox-order" && input.order
+            ? `New inbox order ${input.order.reference} - ${displayValue(input.company)} (${input.order.totalInboxes} inboxes)`
+            : `New contact inquiry - ${displayValue(input.name)} (${displayValue(input.company)})`,
   );
 
   const rows = buildRows(input);
@@ -249,10 +270,10 @@ export async function sendContactNotification(
         html,
         text,
       },
-      // Deterministic per inquiry - a retried call for the same inquiry
-      // (e.g. this function invoked twice for the same document) never
-      // delivers a second notification.
-      { idempotencyKey: `contact-inquiry-${input.inquiryId}` },
+      // Deterministic per submission - a retried call for the same
+      // submission never delivers a second notification, while a new
+      // submission merged into the same lead always gets its own.
+      { idempotencyKey: `contact-submission-${input.submissionId}` },
     );
 
     if (result.error) {

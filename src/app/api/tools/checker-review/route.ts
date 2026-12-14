@@ -52,7 +52,7 @@ export async function POST(request: Request) {
   const { domain } = parsed.data;
   const email = parsed.data.email.toLowerCase();
   const ipAddress = getClientIp(request);
-  let created: { id: string; createdAt: Date };
+  let created: { id: string; submissionId: string; createdAt: Date };
   try {
     await connectToDatabase();
     if (await isRateLimited(ipAddress)) {
@@ -78,6 +78,7 @@ export async function POST(request: Request) {
   // Best-effort and strictly after the lead is saved, like the contact form.
   const notification = await sendContactNotification({
     inquiryId: created.id,
+    submissionId: created.submissionId,
     source: "checker-popup",
     name: email,
     email,

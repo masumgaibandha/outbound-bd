@@ -83,7 +83,7 @@ function getFirstName(name: string): string {
 }
 
 /** `AGENCY_AUTOREPLY_FROM` is optional — unset (or blank) falls back to DEFAULT_AUTOREPLY_FROM, so this is never "not configured": there's always a valid from-address. */
-function getAutoReplyFromAddress(): string {
+export function getAutoReplyFromAddress(): string {
   const raw = process.env.AGENCY_AUTOREPLY_FROM;
   return raw && raw.trim().length > 0 ? raw.trim() : DEFAULT_AUTOREPLY_FROM;
 }

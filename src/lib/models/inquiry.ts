@@ -30,7 +30,14 @@ export type InquiryStatus =
  * or a `.lean()` read, which is why `scripts/migrations/0002-backfill-inquiry-source.ts`
  * exists — see that file's doc comment.
  */
-export type InquirySource = FormInquirySource | "manual" | "import" | "workspace-waitlist" | "free-tool";
+export type InquirySource =
+  | FormInquirySource
+  | "manual"
+  | "import"
+  | "workspace-waitlist"
+  | "free-tool"
+  /** An order request from /cold-email-inboxes (see `recordMailboxOrderLead()`). */
+  | "mailbox-order";
 
 /**
  * The public forms. "manual" (added in `/admin/leads/new`) and "import"

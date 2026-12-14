@@ -26,10 +26,12 @@ export type LeadActivityType =
   | "form-resubmitted"
   | "converted"
   | "waitlist-joined"
-  | "tool-report";
+  | "tool-report"
+  /** One order from /cold-email-inboxes: its reference, inboxes, domains, totals and the prices used. */
+  | "mailbox-order";
 
 /** Website submissions that count toward the public forms' per-IP rate limit when they don't create a lead. */
-export const RATE_LIMITED_ACTIVITY_TYPES: LeadActivityType[] = ["form-resubmitted", "waitlist-joined"];
+export const RATE_LIMITED_ACTIVITY_TYPES: LeadActivityType[] = ["form-resubmitted", "waitlist-joined", "mailbox-order"];
 
 /** Who caused an activity: the admin's Basic Auth username, or one of these for automatic entries. */
 export const WEBSITE_ACTOR = "website";
@@ -50,7 +52,7 @@ export interface LeadActivityDocument {
   changedFields?: string[];
   /** "form-resubmitted"/"converted": small descriptive details, such as which form and what it said, or the client id. Never secrets. */
   details?: Record<string, string>;
-  /** "form-resubmitted" and "waitlist-joined" only: counted by the forms' per-IP rate limit, the way a new lead document is. */
+  /** "form-resubmitted", "waitlist-joined" and "mailbox-order" on an existing lead only: counted by the forms' per-IP rate limit, the way a new lead document is. */
   ipAddress?: string;
   /** Set on entries a CSV import wrote (its notes, its "fill empty fields" updates), so undoing the import removes exactly those. */
   importBatchId?: string;

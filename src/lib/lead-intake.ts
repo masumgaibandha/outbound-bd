@@ -58,9 +58,17 @@ export interface FormLeadInput {
   now?: Date;
 }
 
+/**
+ * `id` is the lead. `submissionId` is unique to this one submission: the
+ * new lead's id when one was created (a brand-new lead has no timeline
+ * entry; the timeline draws its creation from the lead itself), else the
+ * id of the timeline entry this submission wrote. The admin notification
+ * keys its Resend idempotency key on it, never on the lead id: a second
+ * submission merged into the same open lead must notify again.
+ */
 export type FormLeadResult =
-  | { outcome: "created"; id: string; createdAt: Date }
-  | { outcome: "merged"; id: string; createdAt: Date }
+  | { outcome: "created"; id: string; submissionId: string; createdAt: Date }
+  | { outcome: "merged"; id: string; submissionId: string; createdAt: Date }
   | { outcome: "duplicate" };
 
 const DUPLICATE_WINDOW_MS = 5 * 60 * 1000;
@@ -157,6 +165,7 @@ export async function recordFormLead({
     return {
       outcome: "created",
       id: String(created._id),
+      submissionId: String(created._id),
       createdAt: created.createdAt,
     };
   }
@@ -194,7 +203,7 @@ export async function recordFormLead({
     { timestamps: false },
   );
 
-  await LeadActivity.create({
+  const activity = await LeadActivity.create({
     leadId: open._id,
     type: "form-resubmitted",
     actor: WEBSITE_ACTOR,
@@ -206,7 +215,12 @@ export async function recordFormLead({
     createdAt: now,
   });
 
-  return { outcome: "merged", id: String(open._id), createdAt: open.createdAt };
+  return {
+    outcome: "merged",
+    id: String(open._id),
+    submissionId: String(activity._id),
+    createdAt: open.createdAt,
+  };
 }
 
 export const WORKSPACE_WAITLIST_TAG = "workspace-waitlist";
@@ -263,7 +277,7 @@ export async function recordWaitlistLead({
       details,
       createdAt: now,
     });
-    return { outcome: "created", id: String(created._id), createdAt: created.createdAt };
+    return { outcome: "created", id: String(created._id), submissionId: String(created._id), createdAt: created.createdAt };
   }
 
   const recent = await LeadActivity.exists({
@@ -280,7 +294,7 @@ export async function recordWaitlistLead({
     { $set: { ...fill, updatedAt: now }, $addToSet: { tags: WORKSPACE_WAITLIST_TAG } },
     { timestamps: false },
   );
-  await LeadActivity.create({
+  const activity = await LeadActivity.create({
     leadId: open._id,
     type: "waitlist-joined",
     actor: WEBSITE_ACTOR,
@@ -290,7 +304,7 @@ export async function recordWaitlistLead({
     ipAddress,
     createdAt: now,
   });
-  return { outcome: "merged", id: String(open._id), createdAt: open.createdAt };
+  return { outcome: "merged", id: String(open._id), submissionId: String(activity._id), createdAt: open.createdAt };
 }
 
 export interface ToolReportLeadInput {
@@ -371,4 +385,107 @@ export async function recordToolReportLead(input: ToolReportLeadInput): Promise<
     createdAt: now,
   });
   return { id: String(open._id), outcome: "merged" };
+}
+
+export const MAILBOX_ORDER_TAG = "mailbox-order";
+
+export interface MailboxOrderLeadInput {
+  name: string;
+  email: string;
+  company: string;
+  website: string;
+  /** The order's reference, "MO-XXXXXX". */
+  reference: string;
+  /** The timeline entry's details: see `orderActivityDetails()`. */
+  details: Record<string, string>;
+  ipAddress: string;
+  now?: Date;
+}
+
+export type MailboxOrderLeadResult =
+  | { outcome: "created" | "merged"; id: string; reference: string; createdAt: Date }
+  /** A repeat of an order this lead sent within 5 minutes: nothing written, `reference` is the earlier order's. */
+  | { outcome: "duplicate"; id: string; reference: string };
+
+/**
+ * An order request from /cold-email-inboxes. Same one-person-one-history
+ * rule as `recordFormLead()`: when an open lead (not Won or Lost) has the
+ * same email, the order is added to it, filling only an empty company,
+ * website or domain, adding the `mailbox-order` tag and never changing
+ * its stage. Otherwise a new lead is created (source and tag
+ * `mailbox-order`, stage New). Either way the order itself is one
+ * "mailbox-order" timeline entry, so a lead can hold several orders.
+ *
+ * A second order from the same lead within 5 minutes with the same totals
+ * is treated as a double submit: nothing is written and the earlier
+ * order's reference is returned.
+ */
+export async function recordMailboxOrderLead(input: MailboxOrderLeadInput): Promise<MailboxOrderLeadResult> {
+  const now = input.now ?? new Date();
+  const email = input.email.trim().toLowerCase();
+
+  const open = await Inquiry.findOne({ email, status: { $nin: CLOSED_STATUSES } })
+    .sort({ createdAt: -1 })
+    .lean();
+
+  if (!open) {
+    const created = await Inquiry.create({
+      name: input.name,
+      email,
+      company: input.company,
+      website: input.website,
+      source: "mailbox-order",
+      channel: "website-form",
+      domain: leadDomain(input.website, email),
+      tags: [MAILBOX_ORDER_TAG],
+      status: "NEW",
+      ipAddress: input.ipAddress,
+      createdAt: now,
+    });
+    await LeadActivity.create({
+      leadId: created._id,
+      type: "mailbox-order",
+      actor: WEBSITE_ACTOR,
+      details: input.details,
+      createdAt: now,
+    });
+    return { outcome: "created", id: String(created._id), reference: input.reference, createdAt: created.createdAt };
+  }
+
+  const recent = await LeadActivity.findOne({
+    leadId: open._id,
+    type: "mailbox-order",
+    "details.firstInvoiceCents": input.details.firstInvoiceCents,
+    "details.Total inboxes": input.details["Total inboxes"],
+    createdAt: { $gte: new Date(now.getTime() - DUPLICATE_WINDOW_MS) },
+  })
+    .sort({ createdAt: -1 })
+    .lean<{ details?: Record<string, string> }>();
+  if (recent?.details?.Reference) {
+    return { outcome: "duplicate", id: String(open._id), reference: recent.details.Reference };
+  }
+
+  const fill: Record<string, unknown> = {};
+  if (isBlank(open.company) && !isBlank(input.company)) fill.company = input.company;
+  if (isBlank(open.website) && !isBlank(input.website)) fill.website = input.website;
+  if (isBlank(open.domain)) {
+    const domain = leadDomain((fill.website as string | undefined) ?? open.website, email);
+    if (domain) fill.domain = domain;
+  }
+  await Inquiry.updateOne(
+    { _id: open._id },
+    { $set: { ...fill, updatedAt: now }, $addToSet: { tags: MAILBOX_ORDER_TAG } },
+    { timestamps: false },
+  );
+  await LeadActivity.create({
+    leadId: open._id,
+    type: "mailbox-order",
+    actor: WEBSITE_ACTOR,
+    details: input.details,
+    changedFields: Object.keys(fill).filter((key) => key !== "domain"),
+    // Counted by the per-IP rate limit, like a form resubmission.
+    ipAddress: input.ipAddress,
+    createdAt: now,
+  });
+  return { outcome: "merged", id: String(open._id), reference: input.reference, createdAt: open.createdAt };
 }

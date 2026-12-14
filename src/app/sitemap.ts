@@ -25,6 +25,7 @@ const STATIC_ROUTES: { path: string; changeFrequency: MetadataRoute.Sitemap[numb
   { path: "/tools", changeFrequency: "monthly", priority: 0.6 },
   { path: "/tools/email-deliverability-checker", changeFrequency: "monthly", priority: 0.7 },
   { path: "/tools-i-use", changeFrequency: "monthly", priority: 0.5 },
+  { path: "/cold-email-inboxes", changeFrequency: "monthly", priority: 0.7 },
   { path: "/privacy-policy", changeFrequency: "yearly", priority: 0.2 },
   { path: "/terms-of-service", changeFrequency: "yearly", priority: 0.2 },
 ];

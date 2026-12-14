@@ -678,3 +678,30 @@ describe("POST /api/inquiries — agency Meta CAPI Lead event", () => {
     });
   });
 });
+
+describe("POST /api/inquiries — notification idempotency key", () => {
+  it("keys each notification on its own submission, so a second submission merged into the same lead still notifies", async () => {
+    vi.stubEnv("RESEND_API_KEY", "test-resend-key");
+    vi.stubEnv("RESEND_FROM_EMAIL", "Outbound BD <notifications@updates.outboundbd.com>");
+    vi.stubEnv("CONTACT_NOTIFICATION_EMAIL", "hello@outboundbd.com");
+
+    expect((await POST(postRequest(validPayload(), { "x-forwarded-for": "203.0.113.50" }))).status).toBe(201);
+    // A different company skips the route's own 5-minute duplicate check, so this one merges into the open lead.
+    expect(
+      (await POST(postRequest(validPayload({ company: "Acme Labs" }), { "x-forwarded-for": "203.0.113.51" }))).status,
+    ).toBe(201);
+
+    expect(await Inquiry.countDocuments()).toBe(1);
+    const lead = await Inquiry.findOne({ email: "jordan@acme.com" });
+    const merge = await LeadActivity.findOne({ leadId: lead?._id, type: "form-resubmitted" });
+
+    const notificationKeys = sendMock.mock.calls
+      .filter(([payload]) => payload.to === "hello@outboundbd.com")
+      .map(([, options]) => options.idempotencyKey);
+    expect(notificationKeys).toEqual([
+      `contact-submission-${String(lead?._id)}`,
+      `contact-submission-${String(merge?._id)}`,
+    ]);
+    expect(notificationKeys).not.toContain(`contact-inquiry-${String(lead?._id)}`);
+  });
+});

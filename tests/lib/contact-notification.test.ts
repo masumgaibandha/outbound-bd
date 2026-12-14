@@ -12,6 +12,7 @@ import { sendContactNotification, type ContactNotificationInput } from "@/lib/co
 function validInput(overrides: Partial<ContactNotificationInput> = {}): ContactNotificationInput {
   return {
     inquiryId: "64f000000000000000000123",
+    submissionId: "64f000000000000000000123",
     source: "contact",
     name: "Jordan Rivera",
     email: "jordan@acme.com",
@@ -155,6 +156,7 @@ describe("sendContactNotification — agencies-landing source", () => {
   function agencyInput(overrides: Partial<ContactNotificationInput> = {}): ContactNotificationInput {
     return {
       inquiryId: "64f000000000000000000789",
+      submissionId: "64f000000000000000000789",
       source: "agencies-landing",
       name: "Alex Agency",
       email: "alex@someagency.com",
@@ -223,6 +225,46 @@ describe("sendContactNotification — header/subject safety", () => {
 
     expect(payload.replyTo).not.toMatch(/[\r\n]/);
     expect(payload.replyTo.split("\n")).toHaveLength(1);
+  });
+});
+
+describe("sendContactNotification — idempotency key", () => {
+  it("keys on the submission, never on the lead, so two submissions on one lead both notify", async () => {
+    await sendContactNotification(validInput({ submissionId: "first-submission" }));
+    await sendContactNotification(validInput({ submissionId: "second-submission" }));
+    expect(sendMock.mock.calls.map((call) => call[1])).toEqual([
+      { idempotencyKey: "contact-submission-first-submission" },
+      { idempotencyKey: "contact-submission-second-submission" },
+    ]);
+  });
+});
+
+describe("sendContactNotification — mailbox order", () => {
+  it("puts the reference and inbox count in the subject and lists every order row", async () => {
+    await sendContactNotification(
+      validInput({
+        source: "mailbox-order",
+        submissionId: "MO-7F3K2Q",
+        budgetRange: undefined,
+        service: undefined,
+        goals: undefined,
+        order: {
+          reference: "MO-7F3K2Q",
+          totalInboxes: 10,
+          rows: [
+            { label: "Reference", value: "MO-7F3K2Q" },
+            { label: "First invoice total", value: "$87" },
+          ],
+        },
+      }),
+    );
+    const [payload, options] = sendMock.mock.calls[0];
+    expect(payload.subject).toBe("New inbox order MO-7F3K2Q - Acme Inc (10 inboxes)");
+    expect(payload.text).toContain("Source: Inbox order");
+    expect(payload.text).toContain("Reference: MO-7F3K2Q");
+    expect(payload.text).toContain("First invoice total: $87");
+    expect(payload.text).not.toContain("Budget");
+    expect(options).toEqual({ idempotencyKey: "contact-submission-MO-7F3K2Q" });
   });
 });
 

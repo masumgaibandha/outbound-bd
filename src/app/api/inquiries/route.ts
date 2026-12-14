@@ -75,7 +75,7 @@ export async function POST(request: Request) {
   // between. Catching it here instead returns a friendly JSON message and
   // logs a non-sensitive diagnostic (error name only — never a connection
   // string, stack trace, or visitor data).
-  let created: { id: string; createdAt: Date };
+  let created: { id: string; submissionId: string; createdAt: Date };
   try {
     await connectToDatabase();
 
@@ -127,6 +127,7 @@ export async function POST(request: Request) {
   // logged before the serverless invocation ends, but never rethrown.
   const notificationResult = await sendContactNotification({
     inquiryId: created.id,
+    submissionId: created.submissionId,
     source: "contact",
     name: parsed.data.name,
     email: parsed.data.email,

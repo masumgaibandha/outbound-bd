@@ -56,6 +56,7 @@ export const SOURCE_LABELS: Record<InquirySource, string> = {
   "workspace-waitlist": "Workspace waitlist",
   "free-tool": "Free tool",
   "checker-popup": "Checker popup",
+  "mailbox-order": "Inbox order",
 };
 
 export const SOURCE_VALUES: InquirySource[] = [
@@ -65,6 +66,7 @@ export const SOURCE_VALUES: InquirySource[] = [
   "workspace-waitlist",
   "free-tool",
   "checker-popup",
+  "mailbox-order",
   "manual",
   "import",
 ];
@@ -72,6 +74,7 @@ export const SOURCE_VALUES: InquirySource[] = [
 /** Lead tags the site sets. The leads list filters on these. */
 export const LEAD_TAG_LABELS: Record<string, string> = {
   "workspace-waitlist": "Workspace waitlist",
+  "mailbox-order": "Inbox order",
 };
 
 export const LEAD_TAG_VALUES = Object.keys(LEAD_TAG_LABELS);

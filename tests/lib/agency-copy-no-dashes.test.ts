@@ -35,6 +35,11 @@ const SCOPE_FILES = [
   "src/lib/contact-notification.ts",
   "src/lib/cold-email-inquiry-schema.ts",
   "src/lib/affiliate-tools.ts",
+  "src/lib/mailbox-order/pricing.ts",
+  "src/lib/mailbox-order/schema.ts",
+  "src/lib/mailbox-order/summary.ts",
+  "src/lib/mailbox-order/setup-time.ts",
+  "src/lib/mailbox-order/confirmation-email.ts",
 ];
 
 // Files inside an in-scope directory that are deliberately excluded: a live

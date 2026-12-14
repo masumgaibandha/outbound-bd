@@ -102,6 +102,7 @@ describe("AdminLeadsPage", () => {
       "workspace-waitlist",
       "free-tool",
       "checker-popup",
+      "mailbox-order",
       "manual",
       "import",
     ]);

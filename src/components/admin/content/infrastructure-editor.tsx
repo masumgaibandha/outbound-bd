@@ -22,19 +22,22 @@ interface InfrastructureEditorProps {
   paths: readonly string[];
 }
 
-type MoneyField = "inboxPriceCents" | "domainPricePerYearCents" | "workspacePriceCents";
-type CountField = "inboxMinimum" | "workspaceActiveLeads" | CapacityField;
+type MoneyField = "inboxPriceCents" | "domainPricePerYearCents" | "workspacePriceCents" | "setupFeeCents";
+type CountField = "inboxMinimum" | "workspaceActiveLeads" | "inboxesPerDomainMin" | "inboxesPerDomainMax" | CapacityField;
 type CapacityField = "totalWorkspaces" | "reservedWorkspaces" | "activeLeadPool";
 
 const MONEY_FIELDS: { name: MoneyField; label: string; hint: string }[] = [
   { name: "inboxPriceCents", label: "Inbox price ($ per inbox per month)", hint: "Google or Microsoft inboxes." },
   { name: "domainPricePerYearCents", label: "Domain price ($ per domain per year)", hint: "Clients can also bring their own." },
   { name: "workspacePriceCents", label: "Sending workspace ($ per month)", hint: "Add-on to any Outbound BD service." },
+  { name: "setupFeeCents", label: "Inbox order setup fee ($ per order)", hint: "One-time, on the first invoice of every /cold-email-inboxes order." },
 ];
 
 const COUNT_FIELDS: { name: CountField; label: string; hint: string }[] = [
   { name: "inboxMinimum", label: "Minimum inboxes", hint: "The fewest inboxes a client can order." },
   { name: "workspaceActiveLeads", label: "Active leads per workspace", hint: "Shown as \"up to N active leads\"." },
+  { name: "inboxesPerDomainMin", label: "Fewest inboxes per domain", hint: "Inbox orders: sets the most domains an order can buy." },
+  { name: "inboxesPerDomainMax", label: "Most inboxes per domain", hint: "Inbox orders: sets the fewest domains an order needs." },
 ];
 
 const CAPACITY_FIELDS: { name: CapacityField; label: string; hint: string }[] = [
@@ -61,8 +64,11 @@ function toDraft(values: InfrastructureContent): Draft {
     inboxPriceCents: centsToDollars(values.inboxPriceCents),
     domainPricePerYearCents: centsToDollars(values.domainPricePerYearCents),
     workspacePriceCents: centsToDollars(values.workspacePriceCents),
+    setupFeeCents: centsToDollars(values.setupFeeCents),
     inboxMinimum: String(values.inboxMinimum),
     workspaceActiveLeads: String(values.workspaceActiveLeads),
+    inboxesPerDomainMin: String(values.inboxesPerDomainMin),
+    inboxesPerDomainMax: String(values.inboxesPerDomainMax),
     totalWorkspaces: String(values.totalWorkspaces),
     reservedWorkspaces: String(values.reservedWorkspaces),
     activeLeadPool: String(values.activeLeadPool),

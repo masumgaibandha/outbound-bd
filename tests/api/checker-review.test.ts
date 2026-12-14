@@ -101,3 +101,14 @@ describe("POST /api/tools/checker-review", () => {
     expect(sendContactNotification).not.toHaveBeenCalled();
   });
 });
+
+describe("POST /api/tools/checker-review — submission id", () => {
+  it("passes the new lead's id for a created lead and the timeline entry's id for a merge, never the lead id twice", async () => {
+    await POST(request(payload(), "198.51.100.40"));
+    await POST(request(payload({ domain: "acme.io" }), "198.51.100.41"));
+    const lead = await Inquiry.findOne({ email: "sam@acme.com" });
+    const merge = await LeadActivity.findOne({ leadId: lead?._id, type: "form-resubmitted" });
+    const ids = sendContactNotification.mock.calls.map((call) => (call as unknown as [{ submissionId: string }])[0].submissionId);
+    expect(ids).toEqual([String(lead?._id), String(merge?._id)]);
+  });
+});

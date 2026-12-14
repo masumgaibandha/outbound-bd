@@ -243,6 +243,43 @@ changes a client's workspace or the status of a client holding one calls
 `refreshWorkspaceCapacity()`. The dashboard and the infrastructure editor
 show "Workspaces used X of N" and "Active leads allocated X of N".
 
+**Inbox orders (`/cold-email-inboxes`).** Anyone can request Google
+Workspace and Microsoft 365 inboxes and domains. No online payment: the
+order becomes a lead, staff send an invoice by hand (Payoneer or Wise).
+The ReachInbox workspace is never sold here.
+
+- **Prices** come from the `infrastructure` block: `inboxPriceCents`,
+  `inboxMinimum`, `domainPricePerYearCents`, plus `setupFeeCents`,
+  `inboxesPerDomainMin` and `inboxesPerDomainMax` (defaults 2000, 3, 5, so
+  a block saved before them still reads). `/cold-email-inboxes` is in the
+  block's registry `paths`.
+- **Rules** (`src/lib/mailbox-order/pricing.ts`, shared by form and
+  server): the minimum is on Google + Microsoft together; 500 per
+  provider at most. One domain choice per order: bought (ceil(n/max) to
+  ceil(n/min), suggested ceil(2n/(min+max))) or their own (at least
+  ceil(n/max)). Monthly = inboxes x price; first invoice = month + a year
+  of bought domains + setup fee. Integer cents.
+- **`/api/mailbox-order`** re-validates and re-prices with the DB prices
+  (never the browser's), then `recordMailboxOrderLead()`: a new lead
+  (source and tag `mailbox-order`) or the open lead with that email (stage
+  kept, tag added). Each order is one `mailbox-order` timeline entry with
+  its `MO-XXXXXX` reference, totals and the prices used (also as raw
+  cents). An identical order within 5 minutes returns the earlier
+  reference and writes nothing. Orders count toward the per-IP limit.
+- **Emails:** the staff notification (`sendContactNotification`, source
+  `mailbox-order`, order rows) and a plain-text customer confirmation
+  (`mailbox-order/confirmation-email.ts`, reply-to `CONTACT_EMAIL`), both
+  keyed on the reference.
+- **Invoiced/paid:** use the lead stages (Proposal sent = invoiced, Won =
+  paid), then "Convert to client" and record payments as usual.
+
+**Notification idempotency.** `sendContactNotification()` keys Resend's
+idempotency key on `submissionId`, never the lead id:
+`recordFormLead()` returns the new lead's id when it creates one, else the
+id of the timeline entry the merge wrote; orders use their reference.
+Keying on the lead silently dropped the notification for a second
+submission merged into the same lead within 24 hours.
+
 **Free tools (`/tools`).** A static hub (`src/components/public/tools-data.ts`)
 plus the Email Deliverability Checker at
 `/tools/email-deliverability-checker`. The check is DNS only, never HTTP

@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { CHANNEL_LABELS, SOURCE_LABELS, STATUS_LABELS } from "@/lib/agency-admin/labels";
 import type { LeadActivityView } from "@/lib/agency-admin/lead-activity-repository";
 import { formatDhakaDateOnly, formatDhakaDateTime } from "@/lib/agency-admin/format-date";
+import { MACHINE_DETAIL_KEYS } from "@/lib/mailbox-order/summary";
 import type { InquirySource, LeadChannel } from "@/lib/models/inquiry";
 
 /**
@@ -110,6 +111,25 @@ function describe(entry: LeadActivityView): { title: ReactNode; body?: ReactNode
         title: <>Requested the {entry.details?.Tool ?? "free tool"} report</>,
         body: <DetailLines details={entry.details} skip={["Tool"]} />,
       };
+    case "mailbox-order": {
+      const filled = (entry.changedFields ?? []).map((field) => FIELD_LABELS[field] ?? field);
+      return {
+        title: (
+          <>
+            Requested an inbox order
+            {entry.details?.Reference ? <strong className="font-medium"> {entry.details.Reference}</strong> : null}
+          </>
+        ),
+        body: (
+          <div className="flex flex-col gap-2">
+            <OrderSummaryTable details={entry.details} />
+            {filled.length > 0 ? (
+              <p className="text-xs text-ink-muted">Added to the lead, which had no {filled.join(", ")} yet.</p>
+            ) : null}
+          </div>
+        ),
+      };
+    }
     case "converted":
       return {
         title: (
@@ -129,6 +149,29 @@ function describe(entry: LeadActivityView): { title: ReactNode; body?: ReactNode
     default:
       return { title: entry.type };
   }
+}
+
+/** An inbox order's details as a two-column table, minus the reference (in the title) and the raw cents fields. */
+function OrderSummaryTable({ details }: { details?: Record<string, string> }) {
+  const rows = Object.entries(details ?? {}).filter(
+    ([key, value]) => key !== "Reference" && !MACHINE_DETAIL_KEYS.includes(key) && value,
+  );
+  if (rows.length === 0) return null;
+  return (
+    <table className="w-full text-sm" data-testid="mailbox-order-summary">
+      <caption className="sr-only">Inbox order {details?.Reference ?? ""}</caption>
+      <tbody>
+        {rows.map(([key, value]) => (
+          <tr key={key} className="border-b border-hairline last:border-b-0">
+            <th scope="row" className="py-1.5 pr-4 text-left align-top font-normal whitespace-nowrap text-ink-muted">
+              {key}
+            </th>
+            <td className="py-1.5 break-words whitespace-pre-wrap text-ink">{value}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
 }
 
 /** Small key: value list for an activity's details. */

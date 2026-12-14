@@ -18,6 +18,11 @@ import { formatPriceCents } from "@/lib/pricing-catalog";
  * "pause add-on" switch. See `src/lib/infrastructure/capacity.ts` for how
  * they decide whether the public add-on is open or shows the waitlist.
  * They have defaults, so a block saved before they existed still reads.
+ *
+ * It also holds the mailbox order settings for /cold-email-inboxes: the
+ * one-time setup fee per order and how many inboxes go on one domain
+ * (see `src/lib/mailbox-order/pricing.ts`). Same rule: they have
+ * defaults, so the saved document needs no migration.
  * Client-safe (no server imports).
  */
 
@@ -25,6 +30,7 @@ export const MAX_INFRA_PRICE_CENTS = 1_000_000; // $10,000
 export const MAX_INBOX_MINIMUM = 1_000;
 export const MAX_ACTIVE_LEADS = 10_000_000;
 export const MAX_WORKSPACES = 1_000;
+export const MAX_INBOXES_PER_DOMAIN = 100;
 
 /** The example under the section: this many inboxes plus one workspace. */
 export const EXAMPLE_INBOX_COUNT = 10;
@@ -69,10 +75,20 @@ export const infrastructureContentSchema = z
     activeLeadPool: wholeNumber(0, MAX_ACTIVE_LEADS * 10).default(100_000),
     /** Capacity: on = the public add-on shows the waitlist whatever the counts say. */
     addonPaused: booleanSchema.default(false),
+    /** Mailbox orders (/cold-email-inboxes): one-time setup fee per order. */
+    setupFeeCents: centsSchema.default(2000),
+    /** Mailbox orders: the fewest inboxes we put on one domain. */
+    inboxesPerDomainMin: wholeNumber(1, MAX_INBOXES_PER_DOMAIN).default(3),
+    /** Mailbox orders: the most inboxes we put on one domain. */
+    inboxesPerDomainMax: wholeNumber(1, MAX_INBOXES_PER_DOMAIN).default(5),
   })
   .refine((content) => content.reservedWorkspaces <= content.totalWorkspaces, {
     message: "Can't reserve more workspaces than there are",
     path: ["reservedWorkspaces"],
+  })
+  .refine((content) => content.inboxesPerDomainMin <= content.inboxesPerDomainMax, {
+    message: "Can't be more than the most inboxes per domain",
+    path: ["inboxesPerDomainMin"],
   });
 
 export type InfrastructureContent = z.output<typeof infrastructureContentSchema>;
@@ -87,6 +103,9 @@ export const INFRASTRUCTURE_DEFAULT: InfrastructureContent = {
   reservedWorkspaces: 2,
   activeLeadPool: 100_000,
   addonPaused: false,
+  setupFeeCents: 2000,
+  inboxesPerDomainMin: 3,
+  inboxesPerDomainMax: 5,
 };
 
 /** "$54": `EXAMPLE_INBOX_COUNT` inboxes plus one workspace, per month. Integer cents throughout. */
