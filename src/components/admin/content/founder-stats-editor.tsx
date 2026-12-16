@@ -142,11 +142,11 @@ function FounderStatsForm({
   const text = (name: FounderStatsField) => String(draft[name]).trim();
 
   return (
-    <div className="mt-6 grid gap-8 lg:grid-cols-[1fr_20rem]">
-      <form id="founder-stats-form" onSubmit={onSubmit} className="space-y-8" noValidate>
+    <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <form id="founder-stats-form" onSubmit={onSubmit} className="min-w-0 space-y-8" noValidate>
         <input type="hidden" name="version" value={version} />
         {GROUPS.map((group) => (
-          <fieldset key={group} className="grid gap-4 sm:grid-cols-2">
+          <fieldset key={group} className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <legend className="mb-3 font-sans text-sm font-semibold text-ink">{group}</legend>
             {FOUNDER_STATS_FIELDS.filter((field) => field.group === group).map((field) => {
               const error = fieldErrors[field.name];
@@ -170,7 +170,7 @@ function FounderStatsForm({
                     </label>
                     {/* An unchecked box sends nothing; this hidden field makes "off" explicit. */}
                     {value === true ? null : <input type="hidden" name={field.name} value="false" />}
-                    <span id={`${field.name}-hint`} className={`text-xs ${error ? "text-error" : "text-ink-muted"}`}>
+                    <span id={`${field.name}-hint`} className={`text-xs [overflow-wrap:anywhere] ${error ? "text-error" : "text-ink-muted"}`}>
                       {hint}
                     </span>
                   </div>
@@ -195,7 +195,7 @@ function FounderStatsForm({
                     aria-describedby={`${field.name}-hint`}
                     className={`${contentInputClass} ${error ? "border-error" : ""}`}
                   />
-                  <span id={`${field.name}-hint`} className={`text-xs ${error ? "text-error" : "text-ink-muted"}`}>
+                  <span id={`${field.name}-hint`} className={`text-xs [overflow-wrap:anywhere] ${error ? "text-error" : "text-ink-muted"}`}>
                     {hint}
                   </span>
                 </div>

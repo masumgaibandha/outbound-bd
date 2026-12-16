@@ -402,8 +402,18 @@ clients billed in the next 7 Dhaka days (`billingDaysWithin()`).
   "Sign in again".
 - **Mobile:** `DataTable` rows are cards below `md` (long values wrap
   anywhere), `ListToolbar` filters open as a bottom sheet, `ViewTabs`
-  scroll inside their own strip, StatCard numbers shrink below `sm`.
-  Nothing may scroll the page sideways at 360px.
+  scroll inside their own strip with a fade at the edge, StatCard numbers
+  shrink below `sm`. Below `sm` the top bar shows the logo mark only (the
+  lockup plus Search and "+ New" overflowed 360px), and the bottom tabs
+  always show a label under each icon. Nothing may scroll the page
+  sideways at 360px: `tests/visual/admin-viewport.test.tsx` renders every
+  panel page in the shell with seeded in-memory data and the real Tailwind
+  build, in Playwright's Chromium at 360px and 1280px (Verdana stands in
+  for Poppins, being wider), and fails on sideways scroll or a header
+  action outside the 16px padding. Add new panel pages to its `ROUTES`.
+  `ADMIN_VIEWPORT_SHOTS=<folder>` saves screenshots. Fieldsets in the
+  shell get `min-width: 0` (`globals.css`); give a grid `grid-cols-1` or
+  `minmax(0,1fr)` tracks, never a bare `1fr` next to long text.
 - **Accessibility:** the layout root carries `data-admin-shell`; a base
   layer rule in `globals.css` gives every link, button and field inside it
   a terracotta `:focus-visible` outline. Icon-only buttons need an
@@ -437,8 +447,11 @@ from these, on brand tokens only (no Tailwind gray/blue palette):
 `AdminPage` (widths narrow/default/wide), `PageHeader` (`page-header.tsx`,
 a client component: small-caps eyebrow from the nav group unless
 `eyebrow` is given, Playfair title, one meta line from `meta` and
-`description`, actions on the right; once scrolled under the top bar a
-compact copy shows in the top bar's title slot), `SectionHeading`
+`description`, then three action slots: `views` (the Table/Board
+switch), `secondaryActions` (Import, Download CSV: inline from `sm`, a
+"More" menu below it, one DOM copy) and `actions` (the primary action);
+once scrolled under the top bar a compact copy of the title, views and
+primary action shows in the top bar's title slot), `SectionHeading`
 (small caps on a rule), `Card`/`CardHeader`/`CardBody`,
 `DetailList`/`DetailItem`, `DataTable` (cards on mobile, table from `md`,
 about 44px rows; `numeric` columns right-aligned; `rowHref` makes a row

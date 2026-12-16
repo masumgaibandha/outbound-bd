@@ -111,17 +111,17 @@ export default async function AdminClientsPage({ searchParams }: AdminClientsPag
       <PageHeader
         title="Clients"
         description="Paying clients, their plan and billing. A client is a business record, never a login."
+        secondaryActions={
+          <a href={csvHref} className={adminButtonClass({ variant: "secondary" })}>
+            <DownloadIcon className="size-4" />
+            Download CSV
+          </a>
+        }
         actions={
-          <>
-            <a href={csvHref} className={adminButtonClass({ variant: "secondary" })}>
-              <DownloadIcon className="size-4" />
-              Download CSV
-            </a>
-            <Link href="/admin/clients/new" className={adminButtonClass()}>
-              <PlusIcon className="size-4" />
-              Add client
-            </Link>
-          </>
+          <Link href="/admin/clients/new" className={adminButtonClass()}>
+            <PlusIcon className="size-4" />
+            Add client
+          </Link>
         }
       />
 

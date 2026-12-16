@@ -9,6 +9,9 @@ import { MOBILE_TABS, activeNavHref } from "@/components/admin/nav-config";
 import { cx } from "@/components/admin/ui/cx";
 import { CloseIcon, MoreIcon } from "@/components/admin/ui/icons";
 
+/** Each tab's word under its icon. Always shown: an icon alone is a guess. */
+const TAB_LABEL = "block text-[0.6875rem] leading-none font-medium tracking-wide";
+
 /**
  * The bottom tab bar below `lg`: Today, Leads, Orders, Clients, and More,
  * which opens the whole nav (plus Account, View site and Sign out) in a
@@ -43,38 +46,42 @@ export function AdminMobileTabs({ footer }: { footer: ReactNode }) {
 
   const tabClass = (active: boolean) =>
     cx(
-      "flex flex-1 flex-col items-center justify-center gap-0.5 text-[0.68rem] font-medium transition-colors",
+      "flex min-h-11 min-w-11 flex-1 flex-col items-center justify-center gap-1 transition-colors",
       "focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-ink",
       active ? "text-ink" : "text-ink-muted hover:text-ink",
     );
 
   return (
     <div className="lg:hidden">
+      {/* The 64px row holds the tabs; the home-indicator inset is padding
+          under it, so it can never squeeze the labels out. */}
       <nav
         aria-label="Admin tabs"
-        className="fixed inset-x-0 bottom-0 z-30 flex h-16 border-t border-hairline bg-canvas-alt/95 pb-[env(safe-area-inset-bottom)] backdrop-blur"
+        className="fixed inset-x-0 bottom-0 z-30 border-t border-hairline bg-canvas-alt/95 pb-[env(safe-area-inset-bottom)] backdrop-blur"
       >
-        {MOBILE_TABS.map((tab) => {
-          const Icon = tab.icon;
-          const active = !open && tab.href === activeTab;
-          return (
-            <Link key={tab.href} href={tab.href} aria-current={active ? "page" : undefined} className={tabClass(active)}>
-              <Icon className="size-5" />
-              {tab.label}
-            </Link>
-          );
-        })}
-        <button
-          ref={buttonRef}
-          type="button"
-          onClick={() => setOpen(true)}
-          aria-expanded={open}
-          aria-controls="admin-more-sheet"
-          className={tabClass(open || (activeTab === null && pathname !== null))}
-        >
-          <MoreIcon className="size-5" />
-          More
-        </button>
+        <div className="flex h-16">
+          {MOBILE_TABS.map((tab) => {
+            const Icon = tab.icon;
+            const active = !open && tab.href === activeTab;
+            return (
+              <Link key={tab.href} href={tab.href} aria-current={active ? "page" : undefined} className={tabClass(active)}>
+                <Icon className="size-5 shrink-0" />
+                <span className={TAB_LABEL}>{tab.label}</span>
+              </Link>
+            );
+          })}
+          <button
+            ref={buttonRef}
+            type="button"
+            onClick={() => setOpen(true)}
+            aria-expanded={open}
+            aria-controls="admin-more-sheet"
+            className={tabClass(open || (activeTab === null && pathname !== null))}
+          >
+            <MoreIcon className="size-5 shrink-0" />
+            <span className={TAB_LABEL}>More</span>
+          </button>
+        </div>
       </nav>
 
       {open ? (

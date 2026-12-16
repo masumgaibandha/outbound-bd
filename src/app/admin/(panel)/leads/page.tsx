@@ -123,9 +123,9 @@ export default async function AdminLeadsPage({ searchParams }: AdminLeadsPagePro
       <PageHeader
         title="Leads"
         description="Every lead from the website forms and your own outreach. Times are Asia/Dhaka."
-        actions={
+        views={<LeadsViewTabs active="table" />}
+        secondaryActions={
           <>
-            <LeadsViewTabs active="table" />
             <Link href="/admin/leads/import" className={adminButtonClass({ variant: "secondary" })}>
               <ImportIcon className="size-4" />
               Import
@@ -134,11 +134,13 @@ export default async function AdminLeadsPage({ searchParams }: AdminLeadsPagePro
               <DownloadIcon className="size-4" />
               Download CSV
             </a>
-            <Link href="/admin/leads/new" className={adminButtonClass()}>
-              <PlusIcon className="size-4" />
-              Add lead
-            </Link>
           </>
+        }
+        actions={
+          <Link href="/admin/leads/new" className={adminButtonClass()}>
+            <PlusIcon className="size-4" />
+            Add lead
+          </Link>
         }
       />
 

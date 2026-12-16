@@ -116,17 +116,17 @@ export default async function AdminPaymentsPage({ searchParams }: AdminPaymentsP
       <PageHeader
         title="Payments"
         description="Money actually received, recorded by hand. Open a row to edit or delete it on the client's page. Dates are Asia/Dhaka."
+        secondaryActions={
+          <a href={csvHref} className={adminButtonClass({ variant: "secondary" })}>
+            <DownloadIcon className="size-4" />
+            Download CSV
+          </a>
+        }
         actions={
-          <>
-            <a href={csvHref} className={adminButtonClass({ variant: "secondary" })}>
-              <DownloadIcon className="size-4" />
-              Download CSV
-            </a>
-            <Link href="/admin/payments/new" className={adminButtonClass()}>
-              <PlusIcon className="size-4" />
-              Record payment
-            </Link>
-          </>
+          <Link href="/admin/payments/new" className={adminButtonClass()}>
+            <PlusIcon className="size-4" />
+            Record payment
+          </Link>
         }
       />
 

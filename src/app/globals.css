@@ -484,4 +484,18 @@ h4 {
     outline: 2px solid var(--color-action);
     outline-offset: 2px;
   }
+
+  /*
+   * Nothing in the admin may be wider than the screen. A fieldset defaults
+   * to `min-width: min-content`, so one long value (a default URL in a
+   * hint) widened a whole editor past 360px; and a long unbroken URL or
+   * email would spill out of its box. tests/visual/admin-viewport.test.tsx
+   * checks every page at 360px.
+   */
+  [data-admin-shell] fieldset {
+    min-width: 0;
+  }
+  [data-admin-shell] main {
+    overflow-wrap: break-word;
+  }
 }

@@ -2,11 +2,13 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
 import { navSectionFor } from "@/components/admin/nav-config";
-import { ArrowLeftIcon } from "@/components/admin/ui/icons";
+import { adminButtonClass } from "@/components/admin/ui/button";
+import { cx } from "@/components/admin/ui/cx";
+import { ArrowLeftIcon, MoreIcon } from "@/components/admin/ui/icons";
 
 /** The top bar's slot a scrolled-away page header condenses into (see `admin-top-bar.tsx`). */
 export const PAGE_TITLE_SLOT_ID = "admin-page-title-slot";
@@ -15,6 +17,13 @@ export const PAGE_TITLE_SLOT_ID = "admin-page-title-slot";
  * Every `/admin` page's header: a small-caps eyebrow naming the nav group
  * (from the URL unless `eyebrow` is given), the title in Playfair, one meta
  * line, and the page's actions on the right.
+ *
+ * Actions come in three slots, in this order: `views` (a view switch such
+ * as Table/Board), `secondaryActions` (Import, Download CSV and the like)
+ * and `actions` (the primary action, last). On a phone (below `sm`) only
+ * the view switch and the primary action stay on the row, so it never
+ * wraps into three: the secondary ones move into a "More" menu. Each
+ * action is in the page once, restyled by CSS, never a second copy.
  *
  * Once the title scrolls under the sticky top bar, a compact copy (eyebrow,
  * title, actions) shows inside the top bar, so the page's actions stay one
@@ -26,6 +35,8 @@ export function PageHeader({
   eyebrow,
   description,
   back,
+  views,
+  secondaryActions,
   actions,
   meta,
 }: {
@@ -34,6 +45,11 @@ export function PageHeader({
   eyebrow?: ReactNode | null;
   description?: ReactNode;
   back?: { href: string; label: string };
+  /** A view switch (Table/Board), kept on the row at every width. */
+  views?: ReactNode;
+  /** Links and buttons that fold into "More" below `sm`. */
+  secondaryActions?: ReactNode;
+  /** The page's primary action, always on the row. */
   actions?: ReactNode;
   /** Shown first on the meta line, e.g. a stage or a timestamp. */
   meta?: ReactNode;
@@ -84,7 +100,13 @@ export function PageHeader({
             </div>
           ) : null}
         </div>
-        {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
+        {views || secondaryActions || actions ? (
+          <div className="flex items-center gap-2 max-sm:w-full sm:flex-wrap">
+            {views}
+            {secondaryActions ? <HeaderMoreMenu>{secondaryActions}</HeaderMoreMenu> : null}
+            {actions}
+          </div>
+        ) : null}
       </div>
       {slot
         ? createPortal(
@@ -97,11 +119,79 @@ export function PageHeader({
               <span aria-hidden="true" className="truncate font-heading text-lg text-ink">
                 {title}
               </span>
-              {actions ? <div className="ml-auto hidden shrink-0 items-center gap-2 md:flex">{actions}</div> : null}
+              {views || actions ? (
+                <div className="ml-auto hidden shrink-0 items-center gap-2 md:flex">
+                  {views}
+                  {actions}
+                </div>
+              ) : null}
             </div>,
             slot,
           )
         : null}
     </header>
+  );
+}
+
+/**
+ * The secondary actions: inline from `sm` up (the wrappers are
+ * `display: contents`, so each action is a flex item of the header row),
+ * and below `sm` a "More" button that opens them as a menu at the end of
+ * the row. Escape, a click outside and choosing an action close it.
+ */
+function HeaderMoreMenu({ children }: { children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const menuId = `header-more${useId().replace(/:/g, "")}`;
+
+  useEffect(() => {
+    if (!open) return;
+    function onPointerDown(event: PointerEvent) {
+      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
+    }
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setOpen(false);
+        buttonRef.current?.focus();
+      }
+    }
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [open]);
+
+  return (
+    <div ref={rootRef} className="relative max-sm:order-last max-sm:ml-auto sm:contents">
+      <button
+        ref={buttonRef}
+        type="button"
+        aria-expanded={open}
+        aria-controls={menuId}
+        onClick={() => setOpen((value) => !value)}
+        className={adminButtonClass({ variant: "secondary", className: "size-10 px-0 sm:hidden" })}
+      >
+        <MoreIcon className="size-5" strokeWidth={2.75} />
+        <span className="sr-only">More actions</span>
+      </button>
+      <div
+        id={menuId}
+        onClick={(event) => {
+          if ((event.target as HTMLElement).closest("a, button")) setOpen(false);
+        }}
+        className={cx(
+          open ? "max-sm:flex" : "max-sm:hidden",
+          "max-sm:absolute max-sm:top-full max-sm:right-0 max-sm:z-40 max-sm:mt-2 max-sm:w-56 max-sm:flex-col max-sm:gap-0.5",
+          "max-sm:rounded-lg max-sm:border max-sm:border-hairline max-sm:bg-surface max-sm:p-1.5 max-sm:shadow-[0_8px_24px_rgba(26,24,21,0.12)]",
+          "max-sm:*:h-11 max-sm:*:w-full max-sm:*:justify-start max-sm:*:border-transparent max-sm:*:bg-transparent max-sm:*:px-3",
+          "sm:contents",
+        )}
+      >
+        {children}
+      </div>
+    </div>
   );
 }

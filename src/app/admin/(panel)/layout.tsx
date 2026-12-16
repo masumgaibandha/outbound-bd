@@ -81,6 +81,16 @@ export default async function AgencyAdminLayout({ children }: { children: ReactN
       <span className="text-[0.6rem] font-semibold tracking-[0.18em] text-ink-muted uppercase">Admin</span>
     </Link>
   );
+  // The top bar's logo, below `lg`. On a phone the full lockup plus "Admin"
+  // (about 200px) left no room for Search and "+ New" in 360px, so the bar
+  // pushed the whole page sideways: below `sm` it is the mark alone.
+  const topBarLogo = (
+    <Link href="/admin" className="flex items-center gap-2.5" aria-label="Today, the admin home">
+      <Logo surface="canvas" variant="mark" className="size-8 sm:hidden" />
+      <Logo surface="canvas" className="hidden h-7 w-auto sm:block" />
+      <span className="hidden text-[0.6rem] font-semibold tracking-[0.18em] text-ink-muted uppercase sm:inline">Admin</span>
+    </Link>
+  );
 
   return (
     <div
@@ -102,8 +112,8 @@ export default async function AgencyAdminLayout({ children }: { children: ReactN
         </div>
       </aside>
 
-      <div className="min-w-0 pb-20 lg:pb-0">
-        <AdminTopBar logo={logo} />
+      <div className="min-w-0 pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-0">
+        <AdminTopBar logo={topBarLogo} />
         {/* Before the page, so its listener is in place before any page effect asks for it. */}
         <SessionExpiredDialog />
         {children}

@@ -46,6 +46,7 @@ export function NewMenu() {
         aria-expanded={open}
         aria-controls={listId}
         onClick={() => setOpen((value) => !value)}
+        data-testid="new-menu-button"
         className={adminButtonClass({ size: "sm", className: "h-9 gap-1.5 px-3" })}
       >
         <PlusIcon className="size-4" />

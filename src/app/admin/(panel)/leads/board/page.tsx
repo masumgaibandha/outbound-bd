@@ -42,18 +42,18 @@ export default async function AdminLeadsBoardPage({ searchParams }: { searchPara
       <PageHeader
         title="Pipeline"
         description="Drag a lead by its grip, or use its Move to menu, to change its stage. Won and Lost show the last 30 days; older ones are in the table."
+        views={<LeadsViewTabs active="board" />}
+        secondaryActions={
+          <Link href="/admin/leads/import" className={adminButtonClass({ variant: "secondary" })}>
+            <ImportIcon className="size-4" />
+            Import
+          </Link>
+        }
         actions={
-          <>
-            <LeadsViewTabs active="board" />
-            <Link href="/admin/leads/import" className={adminButtonClass({ variant: "secondary" })}>
-              <ImportIcon className="size-4" />
-              Import
-            </Link>
-            <Link href="/admin/leads/new" className={adminButtonClass()}>
-              <PlusIcon className="size-4" />
-              Add lead
-            </Link>
-          </>
+          <Link href="/admin/leads/new" className={adminButtonClass()}>
+            <PlusIcon className="size-4" />
+            Add lead
+          </Link>
         }
       />
 
