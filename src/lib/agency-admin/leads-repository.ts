@@ -167,6 +167,29 @@ export async function listLeadsPage(
   return { leads: rows.map(toListRow), totalCount };
 }
 
+/**
+ * A page of leads for a query the caller built (the Follow-ups, Inbox
+ * orders and Free tools views, see `lead-queues.ts`). `page`/`pageSize`
+ * must already be clamped.
+ */
+export async function listLeadsWhere(
+  query: QueryFilter<InquiryDocument>,
+  sort: Record<string, 1 | -1>,
+  page: number,
+  pageSize: number,
+): Promise<ListLeadsPageResult> {
+  await connectToDatabase();
+  const [rows, totalCount] = await Promise.all([
+    Inquiry.find(query)
+      .sort({ ...sort, _id: -1 })
+      .skip((page - 1) * pageSize)
+      .limit(pageSize)
+      .lean<LeanInquiry[]>(),
+    Inquiry.countDocuments(query),
+  ]);
+  return { leads: rows.map(toListRow), totalCount };
+}
+
 /** Every filtered row, capped at `MAX_EXPORT_ROWS` — used only by the CSV export, never the paginated list. */
 export async function listAllFilteredLeads(filters: LeadFiltersInput): Promise<LeadListRow[]> {
   await connectToDatabase();

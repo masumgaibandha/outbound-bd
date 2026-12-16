@@ -3,7 +3,7 @@
 // instance before layout.tsx -> admin-auth.ts -> mongoose.ts are imported.
 import { mongod } from "../../helpers/mongodb-memory-server";
 
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import mongoose from "mongoose";
 import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
 
@@ -53,24 +53,75 @@ describe("AgencyAdminLayout", () => {
     );
   });
 
-  it("renders the nav and children for a signed-in admin", async () => {
+  it("renders the grouped nav, the footer and the children for a signed-in admin", async () => {
     mockAdminRequestHeaders(headersMock);
     const element = await AgencyAdminLayout({ children: <div>Secret leads content</div> });
     render(element);
 
     expect(screen.getByText("Secret leads content")).toBeInTheDocument();
-    expect(screen.getByText("Dashboard")).toBeInTheDocument();
-    expect(screen.getByText("Leads")).toBeInTheDocument();
+    const sidebar = within(screen.getByTestId("admin-sidebar"));
+    const nav = within(sidebar.getByRole("navigation", { name: "Admin" }));
+    expect(nav.getAllByRole("link").map((link) => [link.textContent, link.getAttribute("href")])).toEqual([
+      ["Today", "/admin"],
+      ["Leads", "/admin/leads"],
+      ["Follow-ups", "/admin/follow-ups"],
+      ["Inbox orders", "/admin/inbox-orders"],
+      ["Clients", "/admin/clients"],
+      ["Payments", "/admin/payments"],
+      ["Free tools", "/admin/free-tools"],
+      ["Content", "/admin/content"],
+      ["Blog", "/admin/blog"],
+      ["Reports", "/admin/reports"],
+    ]);
+    for (const group of ["Pipeline", "Orders", "Revenue", "Growth"]) expect(sidebar.getByText(group)).toBeInTheDocument();
+    // Board and Import are reached from the Leads page, not the nav.
+    expect(nav.queryByRole("link", { name: "Board" })).not.toBeInTheDocument();
+    expect(nav.queryByRole("link", { name: "Import" })).not.toBeInTheDocument();
+
+    expect(sidebar.getByRole("link", { name: "Account" })).toHaveAttribute("href", "/admin/account");
+    expect(sidebar.getByRole("link", { name: "View site" })).toHaveAttribute("href", "/");
+    const signOut = sidebar.getByRole("button", { name: "Sign out" });
+    expect(signOut.closest("form")).not.toBeNull();
     expect(screen.getAllByText("Masum").length).toBeGreaterThan(0);
   });
 
-  it("runs the ink sidebar the full page height with its contents pinned to the viewport", async () => {
+  it("has a top bar with a disabled search slot and a + New menu of create pages", async () => {
+    mockAdminRequestHeaders(headersMock);
+    render(await AgencyAdminLayout({ children: <div>Page</div> }));
+
+    expect(screen.getByRole("searchbox", { name: "Search" })).toBeDisabled();
+    const newButton = screen.getByRole("button", { name: "New" });
+    expect(newButton).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(newButton);
+    expect(newButton).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("link", { name: "New lead" })).toHaveAttribute("href", "/admin/leads/new");
+    expect(screen.getByRole("link", { name: "New client" })).toHaveAttribute("href", "/admin/clients/new");
+    expect(screen.getByRole("link", { name: "New payment" })).toHaveAttribute("href", "/admin/payments/new");
+    expect(screen.getByRole("link", { name: "New post" })).toHaveAttribute("href", "/admin/blog/new");
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("link", { name: "New lead" })).not.toBeInTheDocument();
+  });
+
+  it("has a mobile tab bar: Today, Leads, Orders, Clients and More, which opens the whole nav", async () => {
+    mockAdminRequestHeaders(headersMock);
+    render(await AgencyAdminLayout({ children: <div>Page</div> }));
+
+    const tabs = within(screen.getByRole("navigation", { name: "Admin tabs" }));
+    expect(tabs.getAllByRole("link").map((link) => link.textContent)).toEqual(["Today", "Leads", "Orders", "Clients"]);
+    fireEvent.click(tabs.getByRole("button", { name: "More" }));
+    const sheet = within(screen.getByRole("dialog", { name: "Admin menu" }));
+    expect(sheet.getByRole("link", { name: "Reports" })).toHaveAttribute("href", "/admin/reports");
+    expect(sheet.getByRole("button", { name: "Sign out" })).toBeInTheDocument();
+  });
+
+  it("runs the paper sidebar the full page height with its contents pinned to the viewport", async () => {
     mockAdminRequestHeaders(headersMock);
     render(await AgencyAdminLayout({ children: <div>Page</div> }));
     const sidebar = screen.getByTestId("admin-sidebar");
-    // The column itself stretches with the grid row (no fixed height), so the ink runs past one screen.
-    expect(sidebar.className).toContain("bg-ink");
-    expect(sidebar.className).not.toMatch(/h-screen|sticky/);
+    // The column itself stretches with the grid row (no fixed height), so its rule runs past one screen.
+    expect(sidebar.className).toContain("bg-canvas-alt");
+    expect(sidebar.className).toContain("border-hairline");
+    expect(sidebar.className).not.toMatch(/bg-ink|h-screen|sticky/);
     const pinned = sidebar.firstElementChild as HTMLElement;
     expect(pinned.className).toContain("sticky");
     expect(pinned.className).toContain("top-0");

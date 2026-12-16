@@ -2,12 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { LeadsViewTabs } from "@/components/admin/leads/leads-view-tabs";
-import { FollowUpDate, StageBadge } from "@/components/admin/leads/stage-badge";
+import { LEAD_COLUMNS } from "@/components/admin/leads/lead-table";
 import { adminButtonClass } from "@/components/admin/ui/button";
-import {
-  DataTable,
-  type DataTableColumn,
-} from "@/components/admin/ui/data-table";
+import { DataTable } from "@/components/admin/ui/data-table";
 import { EmptyState } from "@/components/admin/ui/empty-state";
 import { FilterBar } from "@/components/admin/ui/filter-bar";
 import { Field, inputClass, selectClass } from "@/components/admin/ui/form";
@@ -18,7 +15,6 @@ import {
 } from "@/components/admin/ui/icons";
 import { AdminPage, Card, PageHeader } from "@/components/admin/ui/page";
 import { Pagination } from "@/components/admin/ui/pagination";
-import { formatDhakaDateOnly } from "@/lib/agency-admin/format-date";
 import {
   CHANNEL_LABELS,
   CHANNEL_VALUES,
@@ -28,13 +24,8 @@ import {
   tagLabel,
   STATUS_LABELS,
   STATUS_VALUES,
-  isClosedStatus,
-  serviceOrNeedLabel,
 } from "@/lib/agency-admin/labels";
-import {
-  listLeadsPage,
-  type LeadListRow,
-} from "@/lib/agency-admin/leads-repository";
+import { listLeadsPage } from "@/lib/agency-admin/leads-repository";
 import { leadsQueryString } from "@/lib/agency-admin/query";
 import {
   LEADS_PAGE_SIZE,
@@ -67,81 +58,6 @@ const SORT_OPTIONS = [
   { value: "follow-up", label: "Next follow-up" },
   { value: "updated", label: "Recently updated" },
 ] as const;
-
-const COLUMNS: DataTableColumn<LeadListRow>[] = [
-  {
-    key: "name",
-    header: "Lead",
-    primary: true,
-    cell: (lead) => (
-      <div className="min-w-0">
-        <Link
-          href={`/admin/leads/${lead.id}`}
-          className="font-semibold text-ink hover:text-action"
-        >
-          {lead.name}
-        </Link>
-        <p className="truncate text-xs text-ink-muted">
-          {lead.company ?? lead.domain ?? lead.email}
-        </p>
-      </div>
-    ),
-  },
-  {
-    key: "stage",
-    header: "Stage",
-    cell: (lead) => <StageBadge status={lead.status} />,
-  },
-  {
-    key: "followUp",
-    header: "Follow-up",
-    cell: (lead) => (
-      <FollowUpDate
-        at={lead.nextFollowUpAt}
-        closed={isClosedStatus(lead.status)}
-      />
-    ),
-  },
-  {
-    key: "channel",
-    header: "Channel",
-    cell: (lead) => (
-      <span className="text-ink-muted">
-        {CHANNEL_LABELS[lead.channel] ?? lead.channel}
-        {lead.channel === "website-form" ? (
-          <span className="block text-xs text-ink-muted/80">
-            {SOURCE_LABELS[lead.source] ?? lead.source}
-          </span>
-        ) : null}
-      </span>
-    ),
-  },
-  {
-    key: "email",
-    header: "Email",
-    cell: (lead) => <span className="text-ink-muted">{lead.email}</span>,
-    hideOnMobile: true,
-  },
-  {
-    key: "interest",
-    header: "Interest",
-    cell: (lead) => (
-      <span className="text-ink-muted">
-        {serviceOrNeedLabel(lead.source, lead.service, lead.need)}
-      </span>
-    ),
-    hideOnMobile: true,
-  },
-  {
-    key: "created",
-    header: "Added",
-    cell: (lead) => (
-      <span className="whitespace-nowrap text-ink-muted">
-        {formatDhakaDateOnly(lead.createdAt)}
-      </span>
-    ),
-  },
-];
 
 export default async function AdminLeadsPage({
   searchParams,
@@ -335,7 +251,7 @@ export default async function AdminLeadsPage({
           </p>
         </div>
         <DataTable
-          columns={COLUMNS}
+          columns={LEAD_COLUMNS}
           rows={leads}
           rowKey={(lead) => lead.id}
           caption="Leads"

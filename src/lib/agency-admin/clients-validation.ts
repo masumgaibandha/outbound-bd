@@ -92,8 +92,12 @@ export const updateClientInputSchema = createClientInputSchema.extend({
 
 export type UpdateClientInput = z.infer<typeof updateClientInputSchema>;
 
+/** `billing=week`: active clients billed in the next 7 days (Today's "Payments due this week"). */
+export const CLIENT_BILLING_FILTER_VALUES = ["week"] as const;
+
 export const clientFiltersSchema = z.object({
   status: clientStatusSchema.optional(),
+  billing: z.enum(CLIENT_BILLING_FILTER_VALUES).optional(),
   plan: clientPlanSchema.optional(),
   q: z.string().trim().max(MAX_SEARCH_LENGTH, "Search is too long").optional(),
 });
@@ -121,6 +125,11 @@ export function parseClientFilters(searchParams: RawSearchParams): ClientFilters
   const plan = pick("plan");
   if (plan && clientPlanSchema.safeParse(plan).success) {
     filters.plan = plan as ClientFiltersInput["plan"];
+  }
+
+  const billing = pick("billing");
+  if (billing && (CLIENT_BILLING_FILTER_VALUES as readonly string[]).includes(billing)) {
+    filters.billing = billing as ClientFiltersInput["billing"];
   }
 
   const q = pick("q");

@@ -25,6 +25,7 @@ export function clientsQueryString(filters: ClientFiltersInput, extra: Record<st
   const params = new URLSearchParams();
   if (filters.status) params.set("status", filters.status);
   if (filters.plan) params.set("plan", filters.plan);
+  if (filters.billing) params.set("billing", filters.billing);
   if (filters.q) params.set("q", filters.q);
   for (const [key, value] of Object.entries(extra)) {
     if (value) params.set(key, value);

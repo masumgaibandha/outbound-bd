@@ -31,7 +31,7 @@ export function FilterBar({
     <form
       method="GET"
       className={cx(
-        "grid grid-cols-1 items-end gap-3 rounded-xl border border-hairline bg-surface p-4 shadow-[0_1px_2px_rgba(26,24,21,0.04)] sm:grid-cols-2 lg:flex lg:flex-wrap",
+        "grid grid-cols-1 items-end gap-3 rounded-lg border border-hairline bg-surface p-4 sm:grid-cols-2 lg:flex lg:flex-wrap",
         className,
       )}
     >

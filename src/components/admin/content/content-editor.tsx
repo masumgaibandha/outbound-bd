@@ -83,7 +83,7 @@ export function ContentEditorBar({
   onReset: () => void;
 }) {
   return (
-    <div className="sticky top-16 z-10 mb-5 flex flex-wrap items-center gap-3 rounded-xl border border-hairline bg-surface/95 px-4 py-3 shadow-[0_4px_16px_rgba(26,24,21,0.06)] backdrop-blur lg:top-4">
+    <div className="sticky top-16 z-10 mb-5 flex flex-wrap items-center gap-3 rounded-xl border border-hairline bg-surface/95 px-4 py-3 shadow-[0_4px_16px_rgba(26,24,21,0.06)] backdrop-blur">
       <button type="submit" form={formId} disabled={isPending} className={adminButtonClass()}>
         {isPending ? "Saving…" : "Save"}
       </button>

@@ -359,17 +359,47 @@ optional box and is only ever set, never cleared. Activity type
 `tool-report`. /tools is in the footer, not the header (the header is
 full at 1024px).
 
+**Admin shell, "the operator's desk" (Phase 2).** The admin is a daily
+briefing for running an outbound agency, not a store back office, and must
+not look like the kinboekhon admin. Editorial paper and ink: Canvas page,
+Canvas alt sidebar, Hairline rules instead of boxes and shadows, Ink text,
+Ink muted secondary; terracotta (`action`, `action-dark` on hover) only for
+the primary action and anything overdue. Playfair for page titles and hero
+numbers, Poppins with tabular figures (set on the shell) for the rest.
+`src/components/admin/nav-config.ts` is the one nav definition (sidebar,
+mobile sheet, tab bar, page eyebrows, "+ New" items): Today; Pipeline
+(Leads, Follow-ups); Orders (Inbox orders); Revenue (Clients, Payments);
+Growth (Free tools, Content, Blog, Reports); footer Account, View site,
+Sign out (a POST). Board and Import are not nav items: the Leads page has
+the Table/Board toggle and an Import button. The layout
+(`src/app/admin/(panel)/layout.tsx`) is a light sidebar from `lg`, a
+sticky top bar (`admin-top-bar.tsx`: a disabled search placeholder, no
+search logic yet, and `new-menu.tsx`), and a bottom tab bar below `lg`
+(`admin-mobile-tabs.tsx`: Today, Leads, Orders, Clients, More). Sticky bars
+inside a page sit at `top-16` to clear the top bar. Follow-ups
+(`/admin/follow-ups`), Inbox orders (`/admin/inbox-orders`) and Free tools
+(`/admin/free-tools`) are lead lists over the queries in
+`src/lib/agency-admin/lead-queues.ts`; `/admin/payments/new` picks a client
+then reuses `RecordPaymentForm`; `/admin/clients?billing=week` is active
+clients billed in the next 7 Dhaka days (`billingDaysWithin()`).
+
 **Admin UI kit (`src/components/admin/ui`).** Every `/admin` page is built
 from these, on brand tokens only (no Tailwind gray/blue palette):
-`AdminPage` (widths narrow/default/wide), `PageHeader` (title, back link,
-meta, actions), `Card`/`CardHeader`/`CardBody`, `DetailList`/`DetailItem`,
-`DataTable` (cards on mobile, table from `md`), `FilterBar` (GET form, with
-an optional "More filters" disclosure), `Pagination`, `EmptyState`,
-`StatCard`, `Badge`, `adminButtonClass()`, and in `form.tsx`
-`Field`/`inputClass`/`selectClass`/`textareaClass`/`FormMessage`. The shell
-(`src/app/admin/(panel)/layout.tsx`) is a dark sidebar on desktop and a top bar
-with a drawer on mobile (`admin-mobile-bar.tsx`); sticky bars inside a page
-sit at `top-16 lg:top-4` to clear it. A client form whose selects use
+`AdminPage` (widths narrow/default/wide), `PageHeader` (`page-header.tsx`,
+a client component: small-caps eyebrow from the nav group unless
+`eyebrow` is given, Playfair title, one meta line from `meta` and
+`description`, actions on the right; once scrolled under the top bar a
+compact copy shows in the top bar's title slot), `SectionHeading`
+(small caps on a rule), `Card`/`CardHeader`/`CardBody`,
+`DetailList`/`DetailItem`, `DataTable` (cards on mobile, table from `md`,
+about 44px rows; `numeric` columns right-aligned), `StageBadge` (dot plus
+label, `leads/stage-badge.tsx`), `LeadTable` (`leads/lead-table.tsx`),
+`FilterChips` (link chips with counts), `FilterBar` (GET form, with an
+optional "More filters" disclosure), `Pagination`, `EmptyState` (one icon,
+one Playfair line, one action), `StatCard` (rule, small-caps label,
+Playfair number, `tone="overdue"`, optional `href`), `Badge`,
+`adminButtonClass()`, and in `form.tsx`
+`Field`/`inputClass`/`selectClass`/`textareaClass`/`FormMessage`. A client form whose selects use
 `defaultValue` is keyed on its values, because React resets an uncontrolled
 form after its action.
 

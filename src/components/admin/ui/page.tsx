@@ -1,12 +1,13 @@
-import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { cx } from "@/components/admin/ui/cx";
-import { ArrowLeftIcon } from "@/components/admin/ui/icons";
+
+export { PageHeader } from "@/components/admin/ui/page-header";
 
 /**
- * Page scaffolding for `/admin`: the content column, the page header, and
- * the card surface every section sits on.
+ * Page scaffolding for `/admin`: the content column, the page header
+ * (`page-header.tsx`), and the plain surface a form or detail block sits
+ * on. "The operator's desk": paper and ink, hairline rules, no shadows.
  */
 
 const WIDTHS = {
@@ -25,43 +26,6 @@ export function AdminPage({
   return <main className={cx("mx-auto w-full px-4 py-6 sm:px-6 lg:px-10 lg:py-10", WIDTHS[width])}>{children}</main>;
 }
 
-export function PageHeader({
-  title,
-  description,
-  back,
-  actions,
-  meta,
-}: {
-  title: ReactNode;
-  description?: ReactNode;
-  back?: { href: string; label: string };
-  actions?: ReactNode;
-  /** Small line under the title, e.g. a status badge or timestamp. */
-  meta?: ReactNode;
-}) {
-  return (
-    <header className="mb-6 lg:mb-8">
-      {back ? (
-        <Link
-          href={back.href}
-          className="mb-3 inline-flex items-center gap-1.5 text-sm text-ink-muted transition-colors hover:text-action"
-        >
-          <ArrowLeftIcon className="size-4" />
-          {back.label}
-        </Link>
-      ) : null}
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="min-w-0">
-          <h1 className="text-2xl leading-tight text-ink sm:text-3xl">{title}</h1>
-          {meta ? <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-ink-muted">{meta}</div> : null}
-          {description ? <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-muted">{description}</p> : null}
-        </div>
-        {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
-      </div>
-    </header>
-  );
-}
-
 export function Card({
   children,
   className,
@@ -76,7 +40,7 @@ export function Card({
 }) {
   return (
     <Tag
-      className={cx("rounded-xl border border-hairline bg-surface shadow-[0_1px_2px_rgba(26,24,21,0.04)]", className)}
+      className={cx("rounded-lg border border-hairline bg-surface", className)}
       {...rest}
     >
       {children}
@@ -99,7 +63,7 @@ export function CardHeader({
   return (
     <div className="flex flex-wrap items-start justify-between gap-3 border-b border-hairline px-5 py-4">
       <div className="min-w-0">
-        <h2 id={id} className="font-sans text-sm font-semibold text-ink">
+        <h2 id={id} className="font-sans text-[0.7rem] font-semibold tracking-[0.16em] text-ink uppercase">
           {title}
         </h2>
         {description ? <p className="mt-0.5 text-xs leading-relaxed text-ink-muted">{description}</p> : null}

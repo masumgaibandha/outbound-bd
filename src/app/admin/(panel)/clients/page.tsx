@@ -6,6 +6,7 @@ import { adminButtonClass } from "@/components/admin/ui/button";
 import { DataTable, type DataTableColumn } from "@/components/admin/ui/data-table";
 import { EmptyState } from "@/components/admin/ui/empty-state";
 import { FilterBar } from "@/components/admin/ui/filter-bar";
+import { FilterChips } from "@/components/admin/ui/filter-chips";
 import { Field, inputClass, selectClass } from "@/components/admin/ui/form";
 import { ClientsIcon, DownloadIcon, PlusIcon } from "@/components/admin/ui/icons";
 import { AdminPage, Card, PageHeader } from "@/components/admin/ui/page";
@@ -108,7 +109,17 @@ export default async function AdminClientsPage({ searchParams }: AdminClientsPag
         }
       />
 
+      <FilterChips
+        label="Client views"
+        className="mb-4"
+        chips={[
+          { href: "/admin/clients", label: "All clients", active: !filters.billing },
+          { href: "/admin/clients?billing=week", label: "Billing in the next 7 days", active: filters.billing === "week" },
+        ]}
+      />
+
       <FilterBar clearHref="/admin/clients" className="mb-5">
+        {filters.billing ? <input type="hidden" name="billing" value={filters.billing} /> : null}
         <Field label="Search" htmlFor="clients-q" className="sm:col-span-2 lg:w-72">
           <input
             id="clients-q"

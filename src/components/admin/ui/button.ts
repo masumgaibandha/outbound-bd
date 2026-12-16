@@ -5,6 +5,8 @@ import { cx } from "@/components/admin/ui/cx";
  * styles `<button>`, `<Link>` and `<a>` alike, from server or client code.
  * Admin buttons are rounded rectangles, not the public site's pills: this
  * is a working tool, and dense rows read better with square-ish controls.
+ * Terracotta is the primary action only (Action #D4674A on hover); every
+ * other control is ink on paper.
  */
 export type AdminButtonVariant = "primary" | "secondary" | "ghost" | "danger";
 export type AdminButtonSize = "sm" | "md";
@@ -15,8 +17,8 @@ const BASE =
   "disabled:pointer-events-none disabled:opacity-55";
 
 const VARIANTS: Record<AdminButtonVariant, string> = {
-  primary: "bg-action text-white shadow-sm hover:bg-action-hover",
-  secondary: "border border-hairline bg-surface text-ink shadow-sm hover:border-ink-muted/40 hover:bg-canvas-alt",
+  primary: "bg-action text-white hover:bg-action-dark",
+  secondary: "border border-hairline bg-surface text-ink hover:border-ink-muted/40 hover:bg-canvas-alt",
   ghost: "text-ink-muted hover:bg-canvas-alt hover:text-ink",
   danger: "border border-error/30 bg-surface text-error hover:bg-error/5",
 };

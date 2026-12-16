@@ -25,3 +25,23 @@ export function nextBillingDateInDhaka(billingDayOfMonth: number, now: Date = ne
   const dd = String(billingDayOfMonth).padStart(2, "0");
   return `${targetYear}-${mm}-${dd}`;
 }
+
+/**
+ * The billing days (1-28) that fall in the next `days` Asia/Dhaka calendar
+ * days, today included. A client whose `billingDayOfMonth` is in this list
+ * is billed within that window. Days 29-31 never appear: no client bills
+ * on them.
+ */
+export function billingDaysWithin(days: number, now: Date = new Date()): number[] {
+  const [year, month, day] = utcInstantToDhakaDateOnly(now).split("-").map(Number);
+  const result = new Set<number>();
+  for (let offset = 0; offset < days; offset += 1) {
+    const date = new Date(Date.UTC(year, month - 1, day + offset));
+    const dayOfMonth = date.getUTCDate();
+    if (dayOfMonth <= 28) result.add(dayOfMonth);
+  }
+  return [...result].sort((a, b) => a - b);
+}
+
+/** How far ahead "payments due this week" looks: today and the next 6 days. */
+export const BILLING_SOON_DAYS = 7;

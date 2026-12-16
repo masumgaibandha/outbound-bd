@@ -2,7 +2,7 @@ import "server-only";
 
 import type { QueryFilter, Types } from "mongoose";
 
-import { nextBillingDateInDhaka } from "@/lib/agency-admin/billing";
+import { BILLING_SOON_DAYS, billingDaysWithin, nextBillingDateInDhaka } from "@/lib/agency-admin/billing";
 import type {
   ClientFiltersInput,
   ClientWorkspaceInput,
@@ -20,11 +20,17 @@ function escapeRegex(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-/** Shared by the paginated list, the CSV export, and (indirectly) the dashboard's client counts. */
-export function buildClientsFilterQuery(filters: ClientFiltersInput): QueryFilter<ClientDocument> {
+/** Shared by the paginated list, the CSV export, and (indirectly) the dashboard's client counts. `now` decides "this week" for the billing filter (Asia/Dhaka days). */
+export function buildClientsFilterQuery(filters: ClientFiltersInput, now: Date = new Date()): QueryFilter<ClientDocument> {
   const query: QueryFilter<ClientDocument> = {};
 
   if (filters.status) query.status = filters.status;
+  if (filters.billing === "week") {
+    // An explicit other status combined with this filter matches nothing, on purpose.
+    if (!filters.status) query.status = "ACTIVE";
+    else if (filters.status !== "ACTIVE") query._id = { $exists: false };
+    query.billingDayOfMonth = { $in: billingDaysWithin(BILLING_SOON_DAYS, now) };
+  }
   if (filters.plan) query.plan = filters.plan;
 
   if (filters.q) {
