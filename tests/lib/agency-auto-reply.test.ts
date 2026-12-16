@@ -15,6 +15,7 @@ const DEFAULT_FROM = "Masum from Outbound BD <masum@updates.outboundbd.com>";
 function validInput(overrides: Partial<AgencyAutoReplyInput> = {}): AgencyAutoReplyInput {
   return {
     inquiryId: "64f000000000000000000456",
+    submissionId: "64f000000000000000000789",
     name: "Jordan Rivera",
     email: "jordan@agency.com",
     ...overrides,
@@ -159,7 +160,15 @@ describe("sendAgencyAutoReply — /contact variant", () => {
     expect(payload.from).toBe(DEFAULT_FROM);
     expect(payload.replyTo).toBe("masum@outboundbd.com");
     expect(payload).not.toHaveProperty("html");
-    expect(options).toEqual({ idempotencyKey: "agency-auto-reply-64f000000000000000000456" });
+    expect(options).toEqual({ idempotencyKey: "agency-auto-reply-64f000000000000000000789" });
+  });
+
+  it("keys on the submission, never the lead, so a second submission to the same lead still gets a reply", async () => {
+    await sendAgencyAutoReply(validInput({ submissionId: "first-submission" }));
+    await sendAgencyAutoReply(validInput({ submissionId: "second-submission" }));
+    const keys = sendMock.mock.calls.map(([, options]) => options.idempotencyKey);
+    expect(keys).toEqual(["agency-auto-reply-first-submission", "agency-auto-reply-second-submission"]);
+    expect(keys).not.toContain("agency-auto-reply-64f000000000000000000456");
   });
 });
 

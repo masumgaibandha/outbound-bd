@@ -289,9 +289,11 @@ export function MailboxOrderForm({ prices }: { prices: MailboxOrderPrices }) {
                   className={fieldClass}
                 />
                 <p id="domainCount-hint" className="text-ink-muted mt-2 text-sm">
-                  {totalInboxes > 0
-                    ? `For ${totalInboxes} inboxes we suggest ${range.suggested}, and you can pick ${range.min} to ${range.max}. `
-                    : ""}
+                  {totalInboxes <= 0
+                    ? ""
+                    : range.min === range.max
+                      ? `For ${totalInboxes} inboxes we suggest ${range.suggested} ${range.suggested === 1 ? "domain" : "domains"}. `
+                      : `For ${totalInboxes} inboxes we suggest ${range.suggested}, and you can pick ${range.min} to ${range.max}. `}
                   {domainRatioMessage(prices)}
                 </p>
               </FormField>

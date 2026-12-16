@@ -12,8 +12,11 @@ import type { InfrastructureContent } from "@/lib/site-content/infrastructure";
  * - Domains: one choice per order, our domains ("buy") or theirs ("own").
  *   We put `inboxesPerDomainMin` to `inboxesPerDomainMax` inboxes on a
  *   domain, so an order needs at least ceil(total / max) domains and buys
- *   at most ceil(total / min). The suggested count uses the middle of that
- *   range, ceil(total / 4) with the defaults of 3 and 5.
+ *   at most floor(total / min), never fewer than that minimum, never fewer
+ *   than 1. With 3 and 5: 5 inboxes = 1 domain, 7 = 2, 10 = 2 to 3,
+ *   12 = 3 to 4. The suggested count uses the middle of the ratio,
+ *   ceil(total / 4) with the defaults, clamped into the range. Own domains
+ *   only have the minimum.
  * - Totals: monthly = inboxes x inbox price. First invoice = first month +
  *   one year of bought domains + the one-time setup fee.
  */
@@ -48,7 +51,7 @@ export interface MailboxOrderSelection {
 export interface DomainRange {
   /** ceil(total / inboxesPerDomainMax): the fewest domains the inboxes fit on. */
   min: number;
-  /** ceil(total / inboxesPerDomainMin): the most domains we buy for them. */
+  /** floor(total / inboxesPerDomainMin), at least `min`: the most domains we buy for them. */
   max: number;
   /** The middle of the range, clamped to it. */
   suggested: number;
@@ -74,8 +77,11 @@ function isCount(value: number): boolean {
 
 export function domainRange(totalInboxes: number, prices: MailboxOrderPrices): DomainRange {
   if (totalInboxes <= 0) return { min: 0, max: 0, suggested: 0 };
-  const min = Math.ceil(totalInboxes / prices.inboxesPerDomainMax);
-  const max = Math.ceil(totalInboxes / prices.inboxesPerDomainMin);
+  const min = Math.max(1, Math.ceil(totalInboxes / prices.inboxesPerDomainMax));
+  // floor, not ceil: ceil let 5 inboxes go on 2 domains (2.5 a domain),
+  // below the stated minimum. When the floor drops under `min` (a total no
+  // split can keep inside the ratio), `min` wins.
+  const max = Math.max(min, Math.floor(totalInboxes / prices.inboxesPerDomainMin));
   // Integer maths for the middle: total / ((min + max) / 2) = 2 * total / (min + max).
   const middle = Math.ceil((2 * totalInboxes) / (prices.inboxesPerDomainMin + prices.inboxesPerDomainMax));
   return { min, max, suggested: Math.min(max, Math.max(min, middle)) };

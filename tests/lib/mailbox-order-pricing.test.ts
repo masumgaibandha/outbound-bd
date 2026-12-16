@@ -70,13 +70,30 @@ describe("infrastructure content: mailbox order settings", () => {
 
 describe("domainRange", () => {
   it.each([
-    [5, { min: 1, max: 2, suggested: 2 }],
-    [10, { min: 2, max: 4, suggested: 3 }],
+    [5, { min: 1, max: 1, suggested: 1 }],
+    [7, { min: 2, max: 2, suggested: 2 }],
+    [10, { min: 2, max: 3, suggested: 3 }],
     [12, { min: 3, max: 4, suggested: 3 }],
-    [20, { min: 4, max: 7, suggested: 5 }],
-    [500, { min: 100, max: 167, suggested: 125 }],
-  ])("%i inboxes: min ceil(n/5), max ceil(n/3), suggested ceil(n/4)", (total, expected) => {
+    [20, { min: 4, max: 6, suggested: 5 }],
+    [500, { min: 100, max: 166, suggested: 125 }],
+    [1000, { min: 200, max: 333, suggested: 250 }],
+  ])("%i inboxes: min ceil(n/5), max floor(n/3), suggested ceil(n/4) clamped", (total, expected) => {
     expect(domainRange(total, PRICES)).toEqual(expected);
+  });
+
+  it.each([5, 7, 10, 12, 13, 1000])("never puts fewer than 3 or more than 5 inboxes on a domain (%i inboxes)", (total) => {
+    const { min, max, suggested } = domainRange(total, PRICES);
+    for (const count of [min, max, suggested]) {
+      expect(total / count).toBeGreaterThanOrEqual(3);
+      expect(total / count).toBeLessThanOrEqual(5);
+    }
+  });
+
+  it("uses the lower bound when no count keeps the ratio, and never goes below 1", () => {
+    // 7 inboxes at 4 to 5 a domain: ceil(7/5) = 2, floor(7/4) = 1, so 2.
+    expect(domainRange(7, { ...PRICES, inboxesPerDomainMin: 4, inboxesPerDomainMax: 5 })).toEqual({ min: 2, max: 2, suggested: 2 });
+    // 2 inboxes at 3 to 5 a domain: floor(2/3) = 0, so 1.
+    expect(domainRange(2, PRICES)).toEqual({ min: 1, max: 1, suggested: 1 });
   });
 
   it("follows the saved inboxes per domain", () => {
@@ -90,7 +107,7 @@ describe("mailboxOrderRuleErrors", () => {
   });
 
   it("applies the minimum to the total, so either provider can be 0", () => {
-    expect(mailboxOrderRuleErrors(selection({ googleInboxes: 5, microsoftInboxes: 0, domainCount: 2 }), PRICES)).toEqual({});
+    expect(mailboxOrderRuleErrors(selection({ googleInboxes: 5, microsoftInboxes: 0, domainCount: 1 }), PRICES)).toEqual({});
     expect(mailboxOrderRuleErrors(selection({ googleInboxes: 0, microsoftInboxes: 5, domainCount: 1 }), PRICES)).toEqual({});
     expect(mailboxOrderRuleErrors(selection({ googleInboxes: 3, microsoftInboxes: 2, domainCount: 1 }), PRICES)).toEqual({});
     expect(mailboxOrderRuleErrors(selection({ googleInboxes: 2, microsoftInboxes: 2 }), PRICES)).toEqual({
@@ -103,13 +120,33 @@ describe("mailboxOrderRuleErrors", () => {
     expect(mailboxOrderRuleErrors(selection({ microsoftInboxes: 501 }), PRICES)).toEqual({ microsoftInboxes: LARGER_ORDER_MESSAGE });
   });
 
-  it("keeps bought domains within ceil(total/5) to ceil(total/3)", () => {
+  it("keeps bought domains within ceil(total/5) to floor(total/3)", () => {
     expect(mailboxOrderRuleErrors(selection({ domainCount: 2 }), PRICES)).toEqual({});
-    expect(mailboxOrderRuleErrors(selection({ domainCount: 4 }), PRICES)).toEqual({});
+    expect(mailboxOrderRuleErrors(selection({ domainCount: 3 }), PRICES)).toEqual({});
     expect(mailboxOrderRuleErrors(selection({ domainCount: 1 }), PRICES).domainCount).toBe(
-      "For 10 inboxes, choose 2 to 4 domains. We recommend 3 to 5 inboxes per domain.",
+      "For 10 inboxes, choose 2 to 3 domains. We recommend 3 to 5 inboxes per domain.",
     );
-    expect(mailboxOrderRuleErrors(selection({ domainCount: 5 }), PRICES).domainCount).toBeDefined();
+    expect(mailboxOrderRuleErrors(selection({ domainCount: 4 }), PRICES).domainCount).toBeDefined();
+  });
+
+  it.each([
+    [5, 0, 1, 2, "For 5 inboxes, choose 1 domain. We recommend 3 to 5 inboxes per domain."],
+    [4, 3, 2, 3, "For 7 inboxes, choose 2 domains. We recommend 3 to 5 inboxes per domain."],
+    [6, 6, 3, 5, "For 12 inboxes, choose 3 to 4 domains. We recommend 3 to 5 inboxes per domain."],
+    [500, 500, 250, 334, "For 1000 inboxes, choose 200 to 333 domains. We recommend 3 to 5 inboxes per domain."],
+  ])("%i + %i inboxes: accepts %i domains, rejects %i", (googleInboxes, microsoftInboxes, ok, tooMany, message) => {
+    expect(mailboxOrderRuleErrors(selection({ googleInboxes, microsoftInboxes, domainCount: ok }), PRICES)).toEqual({});
+    expect(mailboxOrderRuleErrors(selection({ googleInboxes, microsoftInboxes, domainCount: tooMany }), PRICES)).toEqual({
+      domainCount: message,
+    });
+  });
+
+  it("own domains keep only the ceil(total/5) minimum", () => {
+    // 5 inboxes on 2 of their own domains is allowed: only the minimum applies to own domains.
+    expect(mailboxOrderRuleErrors(selection({ googleInboxes: 5, microsoftInboxes: 0, domainChoice: "own", ownDomainCount: 2 }), PRICES)).toEqual({});
+    expect(mailboxOrderRuleErrors(selection({ googleInboxes: 6, microsoftInboxes: 6, domainChoice: "own", ownDomainCount: 2 }), PRICES)).toEqual({
+      ownDomains: "For 12 inboxes, list at least 3 domains. We recommend 3 to 5 inboxes per domain.",
+    });
   });
 
   it("needs at least ceil(total/5) of their own domains", () => {

@@ -94,12 +94,13 @@ describe("/cold-email-inboxes", () => {
     const user = userEvent.setup();
     await renderPage();
     expect(screen.getByLabelText("Google Workspace inboxes")).toHaveValue(5);
-    // 5 inboxes: suggested ceil(5/4) = 2 domains.
-    expect(screen.getByLabelText("Number of domains")).toHaveValue(2);
+    // 5 inboxes: ceil(5/4) = 2, clamped to the only allowed count, 1 (2 domains would be 2.5 inboxes each).
+    expect(screen.getByLabelText("Number of domains")).toHaveValue(1);
+    expect(screen.getByText(/For 5 inboxes we suggest 1 domain\./)).toBeInTheDocument();
     expect(summary().getByText("$12.50/month")).toBeInTheDocument();
-    expect(summary().getByText("$28/year")).toBeInTheDocument();
+    expect(summary().getByText("$14/year")).toBeInTheDocument();
     expect(summary().getByText("$20")).toBeInTheDocument();
-    expect(summary().getByText("$60.50")).toBeInTheDocument();
+    expect(summary().getByText("$46.50")).toBeInTheDocument();
 
     await user.clear(screen.getByLabelText("Google Workspace inboxes"));
     await user.type(screen.getByLabelText("Google Workspace inboxes"), "6");
@@ -157,7 +158,7 @@ describe("/cold-email-inboxes", () => {
       googleInboxes: 5,
       microsoftInboxes: 0,
       domainChoice: "buy",
-      domainCount: 2,
+      domainCount: 1,
       name: "Sam Lee",
       email: "sam@acme.com",
       senderNames: "Sam Lee",

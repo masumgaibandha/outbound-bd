@@ -704,4 +704,27 @@ describe("POST /api/inquiries — notification idempotency key", () => {
     ]);
     expect(notificationKeys).not.toContain(`contact-inquiry-${String(lead?._id)}`);
   });
+
+  it("keys each visitor auto-reply on its own submission, so a second submission merged into the same lead still gets one", async () => {
+    vi.stubEnv("RESEND_API_KEY", "test-resend-key");
+    vi.stubEnv("RESEND_FROM_EMAIL", "Outbound BD <notifications@updates.outboundbd.com>");
+    vi.stubEnv("CONTACT_NOTIFICATION_EMAIL", "hello@outboundbd.com");
+
+    expect((await POST(postRequest(validPayload(), { "x-forwarded-for": "203.0.113.60" }))).status).toBe(201);
+    expect(
+      (await POST(postRequest(validPayload({ company: "Acme Labs" }), { "x-forwarded-for": "203.0.113.61" }))).status,
+    ).toBe(201);
+
+    expect(await Inquiry.countDocuments()).toBe(1);
+    const lead = await Inquiry.findOne({ email: "jordan@acme.com" });
+    const merge = await LeadActivity.findOne({ leadId: lead?._id, type: "form-resubmitted" });
+
+    const replyKeys = sendMock.mock.calls
+      .filter(([payload]) => payload.to === "jordan@acme.com")
+      .map(([, options]) => options.idempotencyKey);
+    expect(replyKeys).toEqual([
+      `agency-auto-reply-${String(lead?._id)}`,
+      `agency-auto-reply-${String(merge?._id)}`,
+    ]);
+  });
 });

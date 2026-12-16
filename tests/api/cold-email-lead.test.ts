@@ -168,6 +168,28 @@ describe("POST /api/cold-email-lead", () => {
     expect(await LeadActivity.countDocuments({ type: "form-resubmitted", "details.source": "cold-email-landing" })).toBe(1);
   });
 
+  it("keys the visitor auto-reply on the submission, so a merged submission to an open lead still gets one", async () => {
+    stubEmailEnv();
+    const existing = await Inquiry.create({
+      source: "agencies-landing",
+      name: "Sam Founder",
+      email: "sam@somecompany.com",
+      website: "https://somecompany.com",
+      budgetRange: "2k-plus",
+      privacyConsent: true,
+    });
+
+    expect((await POST(coldEmailRequest(validPayload()))).status).toBe(201);
+
+    const merge = await LeadActivity.findOne({ leadId: existing._id, type: "form-resubmitted" });
+    expect(merge).not.toBeNull();
+    const replyKeys = sendMock.mock.calls
+      .filter(([payload]) => payload.to === "sam@somecompany.com")
+      .map(([, options]) => options.idempotencyKey);
+    expect(replyKeys).toEqual([`agency-auto-reply-${String(merge?._id)}`]);
+    expect(replyKeys).not.toContain(`agency-auto-reply-${String(existing._id)}`);
+  });
+
   it("silently skips a honeypot submission without saving", async () => {
     const response = await POST(coldEmailRequest(validPayload({ honeypot: "bot" })));
     expect(response.status).toBe(201);

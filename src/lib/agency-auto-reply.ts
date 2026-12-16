@@ -36,7 +36,13 @@ const DEFAULT_TOPIC = "your agency";
 export type SendAgencyAutoReplyResult = { ok: true } | { ok: false; errorCode: string };
 
 interface AutoReplyRecipient {
+  /** The lead's id: diagnostics only. */
   inquiryId: string;
+  /**
+   * One id per form submission, from `recordFormLead()`: the new lead's id,
+   * or the id of the timeline entry a merge wrote. The idempotency key.
+   */
+  submissionId: string;
   name: string;
   email: string;
 }
@@ -151,9 +157,11 @@ export async function sendAgencyAutoReply(
         subject,
         text,
       },
-      // Deterministic per lead — a retried call for the same inquiry never
-      // delivers a second auto-reply.
-      { idempotencyKey: `agency-auto-reply-${input.inquiryId}` },
+      // Deterministic per submission: a retried call for the same submission
+      // never delivers a second auto-reply, while a second submission merged
+      // into the same open lead still gets its own. Keying on the lead id
+      // silently dropped that second reply for 24 hours.
+      { idempotencyKey: `agency-auto-reply-${input.submissionId}` },
     );
 
     if (result.error) {

@@ -158,6 +158,7 @@ export async function POST(request: Request) {
   // honeypot/timing-tripped, duplicate, or validation-failed submission.
   const autoReplyResult = await sendAgencyAutoReply({
     inquiryId: created.id,
+    submissionId: created.submissionId,
     name: parsed.data.name,
     email: parsed.data.email,
     variant: "contact",

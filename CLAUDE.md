@@ -256,7 +256,9 @@ The ReachInbox workspace is never sold here.
 - **Rules** (`src/lib/mailbox-order/pricing.ts`, shared by form and
   server): the minimum is on Google + Microsoft together; 500 per
   provider at most. One domain choice per order: bought (ceil(n/max) to
-  ceil(n/min), suggested ceil(2n/(min+max))) or their own (at least
+  floor(n/min), at least 1, and the lower bound wins if the upper falls
+  below it; suggested ceil(2n/(min+max)) clamped into that range; with 3
+  and 5, 5 inboxes = 1 domain, 7 = 2, 10 = 2 to 3) or their own (at least
   ceil(n/max)). Monthly = inboxes x price; first invoice = month + a year
   of bought domains + setup fee. Integer cents.
 - **`/api/mailbox-order`** re-validates and re-prices with the DB prices

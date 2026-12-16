@@ -130,7 +130,7 @@ export default async function ColdEmailInboxesPage() {
 
       <Section tone="canvas" labelledBy="included-heading" compact>
         <div id="included-heading">
-          <SectionHeading eyebrow="What's included" title="Ready to send, set up for you" />
+          <SectionHeading eyebrow="What's included" title="Set up for you, ready to connect" />
         </div>
         <ul className="mx-auto mt-10 grid max-w-4xl gap-x-8 gap-y-4 sm:grid-cols-2">
           {INCLUDED.map((item) => (

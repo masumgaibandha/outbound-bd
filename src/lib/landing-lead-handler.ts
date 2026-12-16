@@ -185,6 +185,7 @@ export async function handleLandingLeadPost(
   // Auto-reply to the prospect — best-effort, never affects this response.
   const autoReplyResult = await sendAgencyAutoReply({
     inquiryId: created.id,
+    submissionId: created.submissionId,
     name: parsed.data.name,
     email: parsed.data.email,
     topic: autoReplyTopic,

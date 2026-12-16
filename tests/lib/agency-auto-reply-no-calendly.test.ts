@@ -37,6 +37,7 @@ describe("sendAgencyAutoReply — CALENDLY_URL missing", () => {
 
     const result = await sendAgencyAutoReply({
       inquiryId: "64f000000000000000000456",
+      submissionId: "64f000000000000000000456",
       name: "Jordan Rivera",
       email: "jordan@agency.com",
       ...variant,

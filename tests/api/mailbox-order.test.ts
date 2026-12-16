@@ -160,7 +160,27 @@ describe("POST /api/mailbox-order", () => {
 
   it.each([
     [{ googleInboxes: 501 }, "googleInboxes", "For larger orders, book a call"],
-    [{ domainCount: 5 }, "domainCount", "For 10 inboxes, choose 2 to 4 domains. We recommend 3 to 5 inboxes per domain."],
+    [{ domainCount: 4 }, "domainCount", "For 10 inboxes, choose 2 to 3 domains. We recommend 3 to 5 inboxes per domain."],
+    [
+      { googleInboxes: 5, microsoftInboxes: 0, domainCount: 2 },
+      "domainCount",
+      "For 5 inboxes, choose 1 domain. We recommend 3 to 5 inboxes per domain.",
+    ],
+    [
+      { googleInboxes: 4, microsoftInboxes: 3, domainCount: 3 },
+      "domainCount",
+      "For 7 inboxes, choose 2 domains. We recommend 3 to 5 inboxes per domain.",
+    ],
+    [
+      { googleInboxes: 6, microsoftInboxes: 6, domainCount: 5 },
+      "domainCount",
+      "For 12 inboxes, choose 3 to 4 domains. We recommend 3 to 5 inboxes per domain.",
+    ],
+    [
+      { googleInboxes: 500, microsoftInboxes: 500, domainCount: 334 },
+      "domainCount",
+      "For 1000 inboxes, choose 200 to 333 domains. We recommend 3 to 5 inboxes per domain.",
+    ],
     [
       { domainChoice: "own", ownDomains: "acme.io" },
       "ownDomains",
