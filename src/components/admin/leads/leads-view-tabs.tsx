@@ -10,8 +10,8 @@ export function LeadsViewTabs({ active }: { active: "table" | "board" }) {
       href={href}
       aria-current={active === key ? "page" : undefined}
       className={cx(
-        "inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-sm font-medium transition-colors",
-        active === key ? "bg-surface text-ink shadow-sm" : "text-ink-muted hover:text-ink",
+        "inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action",
+        active === key ? "bg-surface text-ink ring-1 ring-hairline" : "text-ink-muted hover:text-ink",
       )}
     >
       <Icon className="size-4" />

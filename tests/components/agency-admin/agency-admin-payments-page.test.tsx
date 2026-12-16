@@ -65,7 +65,8 @@ describe("AdminPaymentsPage", () => {
     const element = await AdminPaymentsPage({ searchParams: Promise.resolve({}) });
     render(element);
 
-    const row = screen.getByTestId("payment-row");
+    const row = screen.getAllByRole("row")[1]; // [0] is the header row
+    expect(row).toHaveAttribute("data-href", `/admin/clients/${client._id}#payments`);
     expect(within(row).getByText("Acme Inc")).toBeInTheDocument();
     expect(within(row).getByText("$499.00")).toBeInTheDocument();
     expect(within(row).getByText("Wise")).toBeInTheDocument();

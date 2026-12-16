@@ -5,12 +5,12 @@ import { ClientStatusBadge } from "@/components/admin/clients/client-status-badg
 import { adminButtonClass } from "@/components/admin/ui/button";
 import { DataTable, type DataTableColumn } from "@/components/admin/ui/data-table";
 import { EmptyState } from "@/components/admin/ui/empty-state";
-import { FilterBar } from "@/components/admin/ui/filter-bar";
-import { FilterChips } from "@/components/admin/ui/filter-chips";
-import { Field, inputClass, selectClass } from "@/components/admin/ui/form";
+import { Field, selectClass } from "@/components/admin/ui/form";
 import { ClientsIcon, DownloadIcon, PlusIcon } from "@/components/admin/ui/icons";
+import { ListToolbar, type ActiveFilter } from "@/components/admin/ui/list-toolbar";
 import { AdminPage, Card, PageHeader } from "@/components/admin/ui/page";
 import { Pagination } from "@/components/admin/ui/pagination";
+import { ViewTabs } from "@/components/admin/ui/view-tabs";
 import { CLIENT_PLAN_LABELS, CLIENT_STATUS_LABELS } from "@/lib/agency-admin/clients-labels";
 import { listClientsPage, type ClientListRow } from "@/lib/agency-admin/clients-repository";
 import {
@@ -19,6 +19,7 @@ import {
   CLIENT_STATUS_VALUES,
   parseClientFilters,
   parseClientsPageParam,
+  type ClientFiltersInput,
   type RawSearchParams,
 } from "@/lib/agency-admin/clients-validation";
 import { formatCents } from "@/lib/agency-admin/money";
@@ -44,7 +45,7 @@ const COLUMNS: DataTableColumn<ClientListRow>[] = [
     primary: true,
     cell: (client) => (
       <div className="min-w-0">
-        <Link href={`/admin/clients/${client.id}`} className="font-semibold text-ink hover:text-action">
+        <Link href={`/admin/clients/${client.id}`} className="font-semibold text-ink underline-offset-4 hover:underline">
           {client.company}
         </Link>
         <p className="truncate text-xs text-ink-muted">{client.name}</p>
@@ -55,8 +56,8 @@ const COLUMNS: DataTableColumn<ClientListRow>[] = [
   {
     key: "monthly",
     header: "Monthly",
-    className: "md:text-right",
-    cell: (client) => <span className="font-medium text-ink tabular-nums">{formatCents(client.monthlyAmountCents)}</span>,
+    numeric: true,
+    cell: (client) => <span className="font-medium text-ink">{formatCents(client.monthlyAmountCents)}</span>,
   },
   { key: "status", header: "Status", cell: (client) => <ClientStatusBadge status={client.status} /> },
   {
@@ -73,10 +74,25 @@ const COLUMNS: DataTableColumn<ClientListRow>[] = [
   {
     key: "collected",
     header: "Collected to date",
-    className: "md:text-right",
-    cell: (client) => <span className="text-ink tabular-nums">{formatCents(client.amountCollectedToDateCents)}</span>,
+    numeric: true,
+    hideOnMobile: true,
+    cell: (client) => <span className="text-ink">{formatCents(client.amountCollectedToDateCents)}</span>,
   },
 ];
+
+function clientsHref(filters: ClientFiltersInput, extra: Record<string, string> = {}): string {
+  const query = clientsQueryString(filters, extra);
+  return query ? `/admin/clients?${query}` : "/admin/clients";
+}
+
+function activeFilters(filters: ClientFiltersInput): ActiveFilter[] {
+  const chips: ActiveFilter[] = [];
+  const without = (key: keyof ClientFiltersInput) => clientsHref({ ...filters, [key]: undefined });
+  if (filters.q) chips.push({ label: `Search: ${filters.q}`, removeHref: without("q") });
+  if (filters.status) chips.push({ label: `Status: ${CLIENT_STATUS_LABELS[filters.status]}`, removeHref: without("status") });
+  if (filters.plan) chips.push({ label: `Plan: ${CLIENT_PLAN_LABELS[filters.plan]}`, removeHref: without("plan") });
+  return chips;
+}
 
 export default async function AdminClientsPage({ searchParams }: AdminClientsPageProps) {
   await requireAdminPage();
@@ -109,28 +125,23 @@ export default async function AdminClientsPage({ searchParams }: AdminClientsPag
         }
       />
 
-      <FilterChips
+      <ViewTabs
         label="Client views"
         className="mb-4"
-        chips={[
-          { href: "/admin/clients", label: "All clients", active: !filters.billing },
-          { href: "/admin/clients?billing=week", label: "Billing in the next 7 days", active: filters.billing === "week" },
+        tabs={[
+          { href: clientsHref({ ...filters, billing: undefined }), label: "All clients", active: !filters.billing },
+          { href: clientsHref({ ...filters, billing: "week" }), label: "Billing in the next 7 days", active: filters.billing === "week" },
         ]}
       />
 
-      <FilterBar clearHref="/admin/clients" className="mb-5">
-        {filters.billing ? <input type="hidden" name="billing" value={filters.billing} /> : null}
-        <Field label="Search" htmlFor="clients-q" className="sm:col-span-2 lg:w-72">
-          <input
-            id="clients-q"
-            type="search"
-            name="q"
-            defaultValue={filters.q ?? ""}
-            placeholder="Name, company, or email"
-            className={inputClass}
-          />
-        </Field>
-        <Field label="Status" htmlFor="clients-status" className="lg:w-40">
+      <ListToolbar
+        action="/admin/clients"
+        search={{ label: "Search clients", placeholder: "Name, company or email", defaultValue: filters.q }}
+        hidden={{ billing: filters.billing }}
+        active={activeFilters(filters)}
+        clearHref={filters.billing ? `/admin/clients?billing=${filters.billing}` : "/admin/clients"}
+      >
+        <Field label="Status" htmlFor="clients-status">
           <select id="clients-status" name="status" defaultValue={filters.status ?? ""} className={selectClass}>
             <option value="">All</option>
             {CLIENT_STATUS_VALUES.map((status) => (
@@ -140,7 +151,7 @@ export default async function AdminClientsPage({ searchParams }: AdminClientsPag
             ))}
           </select>
         </Field>
-        <Field label="Plan" htmlFor="clients-plan" className="lg:w-40">
+        <Field label="Plan" htmlFor="clients-plan">
           <select id="clients-plan" name="plan" defaultValue={filters.plan ?? ""} className={selectClass}>
             <option value="">All</option>
             {CLIENT_PLAN_VALUES.map((plan) => (
@@ -150,9 +161,9 @@ export default async function AdminClientsPage({ searchParams }: AdminClientsPag
             ))}
           </select>
         </Field>
-      </FilterBar>
+      </ListToolbar>
 
-      <Card>
+      <Card className="mt-4 overflow-hidden" as="div">
         <p className="border-b border-hairline px-5 py-3 text-sm text-ink-muted">
           <span className="font-semibold text-ink">{totalCount}</span> {totalCount === 1 ? "client" : "clients"} found.
         </p>
@@ -160,16 +171,24 @@ export default async function AdminClientsPage({ searchParams }: AdminClientsPag
           columns={COLUMNS}
           rows={clients}
           rowKey={(client) => client.id}
+          rowHref={(client) => `/admin/clients/${client.id}`}
           caption="Clients"
           minWidthClass="md:min-w-[880px]"
           empty={
             <EmptyState
-              icon={<ClientsIcon />}
+              icon={<ClientsIcon className="size-6" />}
               title={hasFilters ? "No clients match these filters." : "No clients yet."}
               description={
                 hasFilters
                   ? "Try a different status or plan, or clear the filters."
                   : "Convert a Won lead from its page, or add a client who didn't come through a lead."
+              }
+              action={
+                hasFilters ? (
+                  <Link href="/admin/clients" className={adminButtonClass({ variant: "secondary", size: "sm" })}>
+                    Clear filters
+                  </Link>
+                ) : undefined
               }
             />
           }
@@ -177,7 +196,7 @@ export default async function AdminClientsPage({ searchParams }: AdminClientsPag
         <Pagination
           page={page}
           totalPages={totalPages}
-          hrefForPage={(target) => `/admin/clients?${clientsQueryString(filters, { page: String(target) })}`}
+          hrefForPage={(target) => clientsHref(filters, { page: String(target) })}
         />
       </Card>
     </AdminPage>

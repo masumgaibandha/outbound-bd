@@ -68,7 +68,8 @@ outside that group:
   standalone "Add client" not linked to a lead), `payments`, each with a
   list/detail/CSV-export shape (see the note at the end of this section),
   and `account` (signed-in browsers). The `(panel)` group holds the shell
-  layout; `src/app/admin/login` sits outside it (see Admin sign-in
+  layout, whose title template makes every tab "<Page> | Outbound BD
+  Admin" (pages set only their own name); `src/app/admin/login` sits outside it (see Admin sign-in
   below). URLs have no `(panel)` in them.
 - `src/app/admin/(panel)/content` — the site content editors: an index plus one
   page per block (`founder-stats`, `testimonials`, `pricing`) and the
@@ -247,7 +248,10 @@ for good; "Team" will only ever be a public section on `/about`).
   `actor` is "Masum" (older entries may hold the retired Basic Auth user), or `website` / `migration`). The old `statusHistory`/`notes` arrays on `Inquiry` are
   legacy, kept only so migration 0003 can copy them; new code never writes
   them.
-- **Pages:** `/admin/leads` (table, "More filters" disclosure),
+- **Pages:** `/admin/leads` (saved views Open, Due today, New, Won,
+  Lost, All as tabs, Open by default; a stage filter turns the stage views
+  into All; row checkboxes with bulk "Change stage", confirmed in place
+  above one lead, and "Export CSV" of the selection via `?ids=`),
   `/admin/leads/board` (@dnd-kit board with a "Move to…" menu and
   keyboard drag, one column per arrow press), `/admin/leads/new`,
   `/admin/leads/[id]` (stage, follow-up, details editor, timeline, convert
@@ -414,10 +418,15 @@ a client component: small-caps eyebrow from the nav group unless
 compact copy shows in the top bar's title slot), `SectionHeading`
 (small caps on a rule), `Card`/`CardHeader`/`CardBody`,
 `DetailList`/`DetailItem`, `DataTable` (cards on mobile, table from `md`,
-about 44px rows; `numeric` columns right-aligned), `StageBadge` (dot plus
+about 44px rows; `numeric` columns right-aligned; `rowHref` makes a row
+click open its record through `ClickableRows`, the primary cell still
+holds the link; `selection` adds row checkboxes tied by `form=` to a
+bulk form, with `SelectAllCheckbox`), `StageBadge` (dot plus
 label, `leads/stage-badge.tsx`), `LeadTable` (`leads/lead-table.tsx`),
-`FilterChips` (link chips with counts), `FilterBar` (GET form, with an
-optional "More filters" disclosure), `Pagination`, `EmptyState` (one icon,
+`ViewTabs` (saved views as link tabs with counts), `ListToolbar` (every
+list's GET form: search, "+ Filter" opening the fields as a popover from
+`md` and a bottom sheet below, and one removable chip per filter in
+use), `FilterBar` (inline GET form, Reports only), `Pagination`, `EmptyState` (one icon,
 one Playfair line, one action), `StatCard` (rule, small-caps label,
 Playfair number, `tone="overdue"`, optional `href`), `Badge`,
 `adminButtonClass()`, and in `form.tsx`

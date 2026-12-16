@@ -25,6 +25,7 @@ import { commitImportAction, previewImportAction, undoImportAction } from "@/app
 import { RATE_LIMIT_COLLECTION } from "@/lib/masterclass/rate-limit";
 import {
   addNoteAction,
+  bulkChangeStageAction,
   changeStatusAction,
   createLeadAction,
   moveLeadAction,
@@ -385,6 +386,49 @@ describe("CRM actions (move, follow-up, edit, create)", () => {
 
     await expect(createLeadAction({ ok: true, message: "" }, form)).rejects.toThrow("NEXT_REDIRECT");
     expect(await Inquiry.findOne({ email: "kim@beta.io" }).lean()).toMatchObject({ source: "manual", channel: "linkedin" });
+  });
+});
+
+describe("bulkChangeStageAction", () => {
+  it("moves every selected lead and records one status entry per lead that changed", async () => {
+    const a = await createLead({ email: "a@example.com" });
+    const b = await createLead({ email: "b@example.com" });
+    const c = await createLead({ email: "c@example.com", status: "WON" });
+    const untouched = await createLead({ email: "d@example.com" });
+    mockRequestHeaders();
+
+    const result = await bulkChangeStageAction([String(a._id), String(b._id), String(c._id), String(a._id)], "WON");
+
+    expect(result).toEqual({ ok: true, message: "3 leads moved to Won." });
+    expect((await Inquiry.find({ status: "WON" }).lean()).map((lead) => lead.email).sort()).toEqual([
+      "a@example.com",
+      "b@example.com",
+      "c@example.com",
+    ]);
+    expect((await Inquiry.findById(untouched._id))?.status).toBe("NEW");
+    // c was already Won: no entry for it.
+    expect(await LeadActivity.countDocuments({ type: "status", toStatus: "WON", actor: ADMIN_ACTOR })).toBe(2);
+  });
+
+  it("refuses an unauthorized or cross-origin request, and a bad selection or stage, without writing anything", async () => {
+    const lead = await createLead();
+    const id = String(lead._id);
+
+    for (const headers of [{ signedIn: false }, { origin: "https://evil.example.com" }]) {
+      mockRequestHeaders(headers);
+      expect((await bulkChangeStageAction([id], "WON")).ok).toBe(false);
+    }
+    mockRequestHeaders({ signedIn: false });
+    expect(await bulkChangeStageAction([id], "WON")).toEqual({ ok: false, message: SESSION_EXPIRED_MESSAGE });
+
+    mockRequestHeaders();
+    expect((await bulkChangeStageAction([], "WON")).ok).toBe(false);
+    expect((await bulkChangeStageAction(["not-an-id"], "WON")).ok).toBe(false);
+    expect((await bulkChangeStageAction(Array.from({ length: 101 }, () => id), "WON")).ok).toBe(false);
+    expect((await bulkChangeStageAction([id], "ARCHIVED")).ok).toBe(false);
+
+    expect((await Inquiry.findById(lead._id))?.status).toBe("NEW");
+    expect(await LeadActivity.countDocuments({})).toBe(0);
   });
 });
 

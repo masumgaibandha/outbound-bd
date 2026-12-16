@@ -1,9 +1,10 @@
 import "server-only";
 
-import type { QueryFilter } from "mongoose";
+import { Types, type QueryFilter } from "mongoose";
 
-import { buildLeadsFilterQuery } from "@/lib/agency-admin/leads-repository";
+import { buildLeadsFilterQuery, listLeadsWhere, type LeadListRow } from "@/lib/agency-admin/leads-repository";
 import { Inquiry, type InquiryDocument, type InquiryStatus } from "@/lib/models/inquiry";
+import { LeadActivity } from "@/lib/models/lead-activity";
 import { connectToDatabase } from "@/lib/mongoose";
 
 /**
@@ -113,5 +114,103 @@ export async function getLeadQueueCounts(now: Date = new Date()): Promise<LeadQu
   return {
     followUps: { due, overdue, week, uncontacted },
     orders: { waiting, invoiced, paid, all },
+  };
+}
+
+/* ---------------------------------------------------------------------- */
+/* Inbox order rows                                                       */
+/* ---------------------------------------------------------------------- */
+
+/** One inbox order lead with its latest order, read from that order's `mailbox-order` timeline entry. */
+export interface InboxOrderRow {
+  lead: LeadListRow;
+  /** "MO-XXXXXX"; absent only for a lead tagged by hand without an order entry. */
+  reference?: string;
+  googleInboxes?: number;
+  microsoftInboxes?: number;
+  totalInboxes?: number;
+  firstInvoiceCents?: number;
+  orderedAt?: Date;
+  /** How many orders this lead has placed (an open lead collects later orders). */
+  orderCount: number;
+}
+
+const MAX_SEARCH_REFERENCES = 50;
+
+function toCount(value: string | undefined): number | undefined {
+  if (value === undefined) return undefined;
+  const parsed = Number.parseInt(value, 10);
+  return Number.isFinite(parsed) ? parsed : undefined;
+}
+
+/**
+ * The lead ids whose orders have a reference starting with `q` (case
+ * ignored), when `q` looks like one ("MO-" and up to six reference
+ * characters); `null` when it doesn't.
+ */
+export async function leadIdsForOrderReference(q: string): Promise<string[] | null> {
+  const normalized = q.trim().toUpperCase();
+  if (!/^MO-[0-9A-Z]{0,6}$/.test(normalized)) return null;
+  await connectToDatabase();
+  const rows = await LeadActivity.find({ type: "mailbox-order", "details.Reference": { $regex: `^${normalized}` } })
+    .sort({ createdAt: -1 })
+    .limit(MAX_SEARCH_REFERENCES)
+    .select({ leadId: 1 })
+    .lean<{ leadId: Types.ObjectId }[]>();
+  return [...new Set(rows.map((row) => String(row.leadId)))];
+}
+
+/**
+ * The query for one order view plus an optional search: a reference
+ * ("MO-...") matches the order, anything else the lead's name, email,
+ * company or domain.
+ */
+export async function inboxOrdersQuery(view: OrderView, q?: string): Promise<QueryFilter<InquiryDocument>> {
+  const query = orderViewQuery(view);
+  if (!q) return query;
+  const ids = await leadIdsForOrderReference(q);
+  if (ids) return { ...query, _id: { $in: ids } };
+  return { ...query, ...buildLeadsFilterQuery({ q }) };
+}
+
+/** A page of inbox orders with each lead's latest order. `page`/`pageSize` must already be clamped. */
+export async function listInboxOrdersPage(
+  view: OrderView,
+  q: string | undefined,
+  page: number,
+  pageSize: number,
+): Promise<{ orders: InboxOrderRow[]; totalCount: number }> {
+  const query = await inboxOrdersQuery(view, q);
+  const { leads, totalCount } = await listLeadsWhere(query, { createdAt: view === "waiting" ? 1 : -1 }, page, pageSize);
+  if (leads.length === 0) return { orders: [], totalCount };
+
+  const latest = await LeadActivity.aggregate<{
+    _id: Types.ObjectId;
+    details?: Record<string, string>;
+    createdAt: Date;
+    orderCount: number;
+  }>([
+    { $match: { type: "mailbox-order", leadId: { $in: leads.map((lead) => new Types.ObjectId(lead.id)) } } },
+    { $sort: { createdAt: -1 } },
+    { $group: { _id: "$leadId", details: { $first: "$details" }, createdAt: { $first: "$createdAt" }, orderCount: { $sum: 1 } } },
+  ]);
+  const byLead = new Map(latest.map((row) => [String(row._id), row]));
+
+  return {
+    totalCount,
+    orders: leads.map((lead) => {
+      const order = byLead.get(lead.id);
+      const details = order?.details ?? {};
+      return {
+        lead,
+        reference: details.Reference,
+        googleInboxes: toCount(details["Google Workspace inboxes"]),
+        microsoftInboxes: toCount(details["Microsoft 365 inboxes"]),
+        totalInboxes: toCount(details["Total inboxes"]),
+        firstInvoiceCents: toCount(details.firstInvoiceCents),
+        orderedAt: order?.createdAt,
+        orderCount: order?.orderCount ?? 0,
+      };
+    }),
   };
 }

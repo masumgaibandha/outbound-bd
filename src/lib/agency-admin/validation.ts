@@ -31,9 +31,17 @@ export type FollowUpFilter = (typeof FOLLOW_UP_FILTER_VALUES)[number];
 export const LEAD_SORT_VALUES = ["newest", "follow-up", "updated"] as const;
 export type LeadSort = (typeof LEAD_SORT_VALUES)[number];
 
+/**
+ * The saved views on `/admin/leads`, shown as tabs: open (not Won/Lost),
+ * due (open, follow-up today or earlier), new, won, lost and all.
+ */
+export const LEAD_VIEW_VALUES = ["open", "due", "new", "won", "lost", "all"] as const;
+export type LeadView = (typeof LEAD_VIEW_VALUES)[number];
+
 const MAX_SEARCH_LENGTH = 200;
 
 export const leadFiltersSchema = z.object({
+  view: z.enum(LEAD_VIEW_VALUES).optional(),
   from: dateOnlySchema.optional(),
   to: dateOnlySchema.optional(),
   status: leadStatusValueSchema.optional(),
@@ -66,6 +74,9 @@ export function parseLeadFilters(searchParams: RawSearchParams): LeadFiltersInpu
   };
 
   const filters: LeadFiltersInput = {};
+
+  const view = pick("view");
+  if (view && (LEAD_VIEW_VALUES as readonly string[]).includes(view)) filters.view = view as LeadView;
 
   const from = pick("from");
   if (from && isValidDateOnly(from)) filters.from = from;
@@ -122,6 +133,16 @@ export const LEADS_PAGE_SIZE = 25;
 const MONGO_OBJECT_ID_PATTERN = /^[0-9a-fA-F]{24}$/;
 
 export const leadIdSchema = z.string().regex(MONGO_OBJECT_ID_PATTERN, "Invalid lead id");
+
+/** The most leads one bulk action (a stage change or a CSV of the selection) may touch. A page holds 25. */
+export const MAX_BULK_LEADS = 100;
+
+/** A selection from a bulk action: 1 to `MAX_BULK_LEADS` valid lead ids, duplicates removed. */
+export const leadIdListSchema = z
+  .array(leadIdSchema)
+  .min(1, "Select at least one lead.")
+  .max(MAX_BULK_LEADS, `Select at most ${MAX_BULK_LEADS} leads.`)
+  .transform((ids) => [...new Set(ids)]);
 
 const MAX_NOTE_LENGTH = 2000;
 

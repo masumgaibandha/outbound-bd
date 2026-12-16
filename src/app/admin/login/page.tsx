@@ -16,7 +16,7 @@ import { safeAdminNext } from "@/lib/agency-admin/safe-next";
  *   old Basic Auth and its "Use browser sign-in" link).
  */
 export const metadata: Metadata = {
-  title: "Sign in | Agency Admin",
+  title: { absolute: "Sign in | Outbound BD Admin" },
   robots: { index: false, follow: false },
 };
 

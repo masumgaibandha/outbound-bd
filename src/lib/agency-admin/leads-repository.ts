@@ -3,7 +3,13 @@ import "server-only";
 import type { QueryFilter } from "mongoose";
 
 import { leadDomain } from "@/lib/agency-admin/lead-domain";
-import type { LeadDetailsInput, LeadFiltersInput, NewLeadInput } from "@/lib/agency-admin/validation";
+import {
+  LEAD_VIEW_VALUES,
+  type LeadDetailsInput,
+  type LeadFiltersInput,
+  type LeadView,
+  type NewLeadInput,
+} from "@/lib/agency-admin/validation";
 import { CLOSED_STATUSES } from "@/lib/agency-admin/labels";
 import {
   dhakaDateOnlyToUtcEndExclusive,
@@ -54,6 +60,17 @@ export function buildLeadsFilterQuery(filters: LeadFiltersInput, now: Date = new
 
   if (filters.tag) {
     query.tags = filters.tag;
+  }
+
+  if (filters.view && filters.view !== "all") {
+    if (filters.view === "open") and.push({ status: { $nin: [...CLOSED_STATUSES] } });
+    if (filters.view === "new") and.push({ status: "NEW" });
+    if (filters.view === "won") and.push({ status: "WON" });
+    if (filters.view === "lost") and.push({ status: "LOST" });
+    if (filters.view === "due") {
+      and.push({ status: { $nin: [...CLOSED_STATUSES] } });
+      and.push({ nextFollowUpAt: { $lt: dhakaDayBounds(now).tomorrowStart } });
+    }
   }
 
   if (filters.followUp) {
@@ -188,6 +205,45 @@ export async function listLeadsWhere(
     Inquiry.countDocuments(query),
   ]);
   return { leads: rows.map(toListRow), totalCount };
+}
+
+/**
+ * How many leads each saved view holds under the other filters, for the
+ * tab counts on `/admin/leads`. `filters.view` is ignored: each view's own
+ * count replaces it.
+ */
+export async function countLeadsByView(
+  filters: LeadFiltersInput,
+  now: Date = new Date(),
+): Promise<Record<LeadView, number>> {
+  await connectToDatabase();
+  const counts = await Promise.all(
+    LEAD_VIEW_VALUES.map((view) => Inquiry.countDocuments(buildLeadsFilterQuery({ ...filters, view }, now))),
+  );
+  return Object.fromEntries(LEAD_VIEW_VALUES.map((view, index) => [view, counts[index]])) as Record<LeadView, number>;
+}
+
+/** The leads with these ids, newest first, for a CSV of a selection. `ids` must already be validated (`leadIdListSchema`). */
+export async function listLeadsByIds(ids: string[]): Promise<LeadListRow[]> {
+  await connectToDatabase();
+  const rows = await Inquiry.find({ _id: { $in: ids } })
+    .sort({ createdAt: -1, _id: -1 })
+    .lean<LeanInquiry[]>();
+  return rows.map(toListRow);
+}
+
+/**
+ * Moves every lead in `ids` to `status`, one `changeLeadStatus` each, so
+ * each lead gets its own timeline entry (and none for a lead already in
+ * that stage). Returns how many leads exist and were processed. `ids` must
+ * already be validated.
+ */
+export async function bulkChangeLeadStatus(ids: string[], status: InquiryStatus, actor: string): Promise<number> {
+  let changed = 0;
+  for (const id of ids) {
+    if (await changeLeadStatus(id, status, actor)) changed += 1;
+  }
+  return changed;
 }
 
 /** Every filtered row, capped at `MAX_EXPORT_ROWS` — used only by the CSV export, never the paginated list. */

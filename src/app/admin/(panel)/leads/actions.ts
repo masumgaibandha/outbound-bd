@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { authorizeAgencyAdminAction } from "@/lib/agency-admin/authorize";
 import {
   addLeadNote,
+  bulkChangeLeadStatus,
   changeLeadStatus,
   createManualLead,
   setLeadFollowUp,
@@ -14,12 +15,14 @@ import {
 import {
   fieldErrorsFrom,
   leadDetailsSchema,
+  leadIdListSchema,
   leadIdSchema,
   leadNoteTextSchema,
   leadStatusValueSchema,
   newLeadSchema,
   optionalFollowUpDateSchema,
 } from "@/lib/agency-admin/validation";
+import { STATUS_LABELS } from "@/lib/agency-admin/labels";
 import type { InquiryStatus } from "@/lib/models/inquiry";
 
 /*
@@ -116,6 +119,32 @@ export async function moveLeadAction(id: string, status: string): Promise<LeadAc
 
   revalidateLead(idResult.data);
   return { ok: true, message: "Moved." };
+}
+
+/**
+ * The Leads table's bulk "Change stage": moves every selected lead to one
+ * stage, each with its own timeline entry. The table asks for confirmation
+ * before more than one lead; this re-checks the session and validates every
+ * id regardless.
+ */
+export async function bulkChangeStageAction(ids: string[], status: string): Promise<LeadActionResult> {
+  const authorized = await authorizeAgencyAdminAction();
+  if (!authorized.ok) return authorized;
+
+  const idsResult = leadIdListSchema.safeParse(ids);
+  if (!idsResult.success) return { ok: false, message: idsResult.error.issues[0]?.message ?? "Invalid selection." };
+
+  const statusResult = leadStatusValueSchema.safeParse(status);
+  if (!statusResult.success) return { ok: false, message: "Select a valid stage." };
+
+  const changed = await bulkChangeLeadStatus(idsResult.data, statusResult.data as InquiryStatus, authorized.actor);
+  if (changed === 0) return { ok: false, message: "None of the selected leads exist any more." };
+
+  revalidateLead();
+  revalidatePath("/admin/follow-ups");
+  revalidatePath("/admin/inbox-orders");
+  revalidatePath("/admin/free-tools");
+  return { ok: true, message: `${changed} ${changed === 1 ? "lead" : "leads"} moved to ${STATUS_LABELS[statusResult.data as InquiryStatus]}.` };
 }
 
 /** Sets the next follow-up from the `followUp` date field, or clears it when the field is empty or `clear` is submitted. */

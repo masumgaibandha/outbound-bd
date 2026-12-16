@@ -232,7 +232,7 @@ export default async function AdminTodayPage() {
                   key: row.channel,
                   label: CHANNEL_LABELS[row.channel],
                   value: row.count,
-                  href: `/admin/leads?channel=${row.channel}`,
+                  href: `/admin/leads?view=all&channel=${row.channel}`,
                 }))}
               />
             ) : null}

@@ -6,7 +6,7 @@ import { requireAdminPage } from "@/lib/agency-admin/page-guard";
 import { getCurrentAdminSession, listActiveAdminSessions } from "@/lib/agency-admin/session";
 import { describeUserAgent } from "@/lib/agency-admin/user-agent";
 
-export const metadata: Metadata = { title: "Account | Agency Admin" };
+export const metadata: Metadata = { title: "Account", robots: { index: false, follow: false } };
 
 const DATE_TIME = new Intl.DateTimeFormat("en-GB", {
   timeZone: "Asia/Dhaka",

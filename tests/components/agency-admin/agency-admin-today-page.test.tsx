@@ -199,8 +199,9 @@ describe("/admin (Today)", () => {
     const stages = screen.getByRole("list", { name: "Leads by stage" });
     expect(stages.querySelector('a[href="/admin/leads?status=NEW"]')).toHaveTextContent("2");
     const channels = screen.getByRole("list", { name: "New leads by channel, last 7 days" });
-    expect(channels.querySelector('a[href="/admin/leads?channel=linkedin"]')).toHaveTextContent("LinkedIn2");
-    expect(channels.querySelector('a[href="/admin/leads?channel=cold-email"]')).toHaveTextContent("1");
+    const channelLink = (href: string) => Array.from(channels.querySelectorAll("a")).find((a) => a.getAttribute("href") === href);
+    expect(channelLink("/admin/leads?view=all&channel=linkedin")).toHaveTextContent("LinkedIn2");
+    expect(channelLink("/admin/leads?view=all&channel=cold-email")).toHaveTextContent("1");
     expect(screen.getAllByText("$1,500.00").length).toBeGreaterThan(0);
     expect(screen.queryByText("No new leads in the last 7 days.")).not.toBeInTheDocument();
   });

@@ -88,13 +88,14 @@ export const LEAD_COLUMNS: DataTableColumn<LeadListRow>[] = [
   },
 ];
 
-/** A lead table with no paging of its own: the queue pages add `Pagination` under it. */
+/** A lead table with no paging of its own: the queue pages add `Pagination` under it. A row click opens the lead. */
 export function LeadTable({ leads, caption, empty }: { leads: LeadListRow[]; caption: string; empty: ReactNode }) {
   return (
     <DataTable
       columns={LEAD_COLUMNS}
       rows={leads}
       rowKey={(lead) => lead.id}
+      rowHref={(lead) => `/admin/leads/${lead.id}`}
       caption={caption}
       minWidthClass="md:min-w-[960px]"
       empty={empty}

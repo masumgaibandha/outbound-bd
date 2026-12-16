@@ -4,7 +4,7 @@
 // enforced by the shared `/admin` layout (see agency-admin-layout.test.tsx).
 import { mongod } from "../../helpers/mongodb-memory-server";
 
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import mongoose from "mongoose";
 import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
 
@@ -123,5 +123,79 @@ describe("AdminLeadsPage", () => {
     expect(screen.getByText("Page 1 of 2")).toBeInTheDocument();
     expect(screen.getByText("Next")).toBeInTheDocument();
     expect(screen.queryByText("Previous")).not.toBeInTheDocument();
+  });
+
+  it("opens on the Open view, with a count on every saved view", async () => {
+    await createLead({ name: "Open Olive", email: "open@example.com", status: "REPLIED" });
+    await createLead({ name: "New Nora", email: "new@example.com", status: "NEW" });
+    await createLead({ name: "Won Walt", email: "won@example.com", status: "WON" });
+    await createLead({ name: "Lost Lou", email: "lost@example.com", status: "LOST" });
+
+    render(await AdminLeadsPage({ searchParams: Promise.resolve({}) }));
+
+    const rows = screen.getAllByRole("row").slice(1);
+    expect(rows.map((row) => row.textContent)).toEqual([expect.stringContaining("New Nora"), expect.stringContaining("Open Olive")]);
+    const views = within(screen.getByRole("navigation", { name: "Saved views" }));
+    expect(views.getByRole("link", { name: /^Open/ })).toHaveAttribute("aria-current", "page");
+    expect(views.getByRole("link", { name: /^Open/ })).toHaveTextContent("2");
+    expect(views.getByRole("link", { name: /^New/ })).toHaveTextContent("1");
+    expect(views.getByRole("link", { name: /^Won/ })).toHaveAttribute("href", "/admin/leads?view=won");
+    expect(views.getByRole("link", { name: /^All/ })).toHaveTextContent("4");
+  });
+
+  it("shows only Won leads on the Won view, and only due open leads on Due today", async () => {
+    await createLead({ name: "Won Walt", email: "won@example.com", status: "WON" });
+    await createLead({ name: "Due Dan", email: "due@example.com", status: "CONTACTED", nextFollowUpAt: new Date(Date.now() - 86_400_000) });
+    await createLead({ name: "Later Liz", email: "later@example.com", status: "CONTACTED", nextFollowUpAt: new Date(Date.now() + 5 * 86_400_000) });
+
+    render(await AdminLeadsPage({ searchParams: Promise.resolve({ view: "won" }) }));
+    expect(screen.getAllByRole("row").slice(1).map((row) => row.textContent)).toEqual([expect.stringContaining("Won Walt")]);
+  });
+
+  it("shows only open leads due today or earlier on the Due today view", async () => {
+    await createLead({ name: "Due Dan", email: "due@example.com", status: "CONTACTED", nextFollowUpAt: new Date(Date.now() - 86_400_000) });
+    await createLead({ name: "Later Liz", email: "later@example.com", status: "CONTACTED", nextFollowUpAt: new Date(Date.now() + 5 * 86_400_000) });
+    await createLead({ name: "Won Wes", email: "wes@example.com", status: "WON", nextFollowUpAt: new Date(Date.now() - 86_400_000) });
+
+    render(await AdminLeadsPage({ searchParams: Promise.resolve({ view: "due" }) }));
+    expect(screen.getAllByRole("row").slice(1).map((row) => row.textContent)).toEqual([expect.stringContaining("Due Dan")]);
+  });
+
+  it("lets a stage filter show closed leads, and lists every filter in use as a removable chip", async () => {
+    await createLead({ name: "Won Walt", email: "won@example.com", status: "WON", channel: "linkedin" });
+
+    render(await AdminLeadsPage({ searchParams: Promise.resolve({ status: "WON", channel: "linkedin", q: "walt" }) }));
+
+    expect(screen.getAllByRole("row").slice(1)).toHaveLength(1);
+    const chips = within(screen.getByRole("list", { name: "Filters in use" }));
+    expect(chips.getByRole("link", { name: "Remove filter Stage: Won" })).toHaveAttribute(
+      "href",
+      "/admin/leads?channel=linkedin&q=walt",
+    );
+    expect(chips.getByRole("link", { name: "Remove filter Search: walt" })).toHaveAttribute(
+      "href",
+      "/admin/leads?status=WON&channel=linkedin",
+    );
+    expect(chips.getByRole("link", { name: "Remove filter Channel: LinkedIn" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Filter" })).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("gives every row a selection checkbox for the bulk actions and opens the lead on a row click", async () => {
+    const created = await createLead();
+    render(await AdminLeadsPage({ searchParams: Promise.resolve({}) }));
+
+    const checkbox = screen.getByRole("checkbox", { name: "Select Test Lead" });
+    expect(checkbox).toHaveAttribute("form", "leads-bulk");
+    expect(checkbox).toHaveAttribute("value", String(created._id));
+    expect(screen.getByRole("checkbox", { name: "Select every row on this page" })).toBeInTheDocument();
+    expect(screen.getAllByRole("row")[1]).toHaveAttribute("data-href", `/admin/leads/${created._id}`);
+    expect(screen.getByRole("form", { name: "Bulk actions" })).toHaveTextContent("1 lead found.");
+  });
+
+  it("keeps the Table/Board toggle and the Import button in the header", async () => {
+    render(await AdminLeadsPage({ searchParams: Promise.resolve({}) }));
+    const header = screen.getByRole("heading", { level: 1, name: "Leads" }).closest("header") ?? document.body;
+    expect(within(header as HTMLElement).getByRole("navigation", { name: "Lead views" })).toBeInTheDocument();
+    expect(within(header as HTMLElement).getByRole("link", { name: "Import" })).toHaveAttribute("href", "/admin/leads/import");
   });
 });

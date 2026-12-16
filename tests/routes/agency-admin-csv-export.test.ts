@@ -108,6 +108,38 @@ describe("GET /admin/leads/export", () => {
     expect(text).not.toContain("new@example.com");
   });
 
+  it("applies a saved view (open leaves out Won and Lost)", async () => {
+    mockHeaders(true);
+    await createLead({ email: "won@example.com", status: "WON" });
+    await createLead({ email: "open@example.com", status: "REPLIED" });
+
+    const text = await (await GET(exportRequest("?view=open"))).text();
+    expect(text).toContain("open@example.com");
+    expect(text).not.toContain("won@example.com");
+  });
+
+  it("exports exactly the selected leads with ids, and refuses a bad selection", async () => {
+    mockHeaders(true);
+    const a = await createLead({ email: "a@example.com" });
+    await createLead({ email: "b@example.com" });
+    const c = await createLead({ email: "c@example.com", status: "WON" });
+
+    const response = await GET(exportRequest(`?ids=${a._id}&ids=${c._id}&status=NEW`));
+    const text = await response.text();
+    expect(text).toContain("a@example.com");
+    expect(text).toContain("c@example.com");
+    expect(text).not.toContain("b@example.com");
+    expect(response.headers.get("Content-Disposition")).toContain("outboundbd-leads-selected.csv");
+
+    expect((await GET(exportRequest("?ids=nope"))).status).toBe(400);
+  });
+
+  it("refuses a selection export when signed out", async () => {
+    mockHeaders(false);
+    const a = await createLead();
+    expect((await GET(exportRequest(`?ids=${a._id}`))).status).toBe(401);
+  });
+
   it("builds the filename from the date range", async () => {
     mockHeaders(true);
     const response = await GET(exportRequest("?from=2026-09-01&to=2026-09-30"));

@@ -93,7 +93,7 @@ export default async function AdminClientDetailPage({ params }: AdminClientDetai
 
       <div className="mt-4 grid items-start gap-4 lg:mt-6 lg:grid-cols-3 lg:gap-6">
         <div className="flex flex-col gap-4 lg:col-span-2 lg:gap-6">
-          <Card>
+          <Card id="payments" className="scroll-mt-20">
             <CardHeader title="Payments" description="Record money once it has actually arrived." />
             <CardBody className="border-b border-hairline">
               <RecordPaymentForm clientId={client.id} />

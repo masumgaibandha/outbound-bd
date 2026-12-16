@@ -34,8 +34,9 @@ import { ADMIN_PATH_HEADER, adminLoginUrl } from "@/lib/agency-admin/safe-next";
  * Signed out, it redirects to the sign-in page; it mounts the in-place
  * "Sign in again" dialog for a session that ends mid-task.
  */
+/** Every admin tab reads "<Page> | Outbound BD Admin": pages set only their own name. */
 export const metadata: Metadata = {
-  title: "Agency Admin",
+  title: { template: "%s | Outbound BD Admin", default: "Outbound BD Admin" },
   robots: { index: false, follow: false },
 };
 

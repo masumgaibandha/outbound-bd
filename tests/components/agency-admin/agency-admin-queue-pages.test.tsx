@@ -21,6 +21,7 @@ import NewPaymentPage from "@/app/admin/(panel)/payments/new/page";
 import AdminClientsPage from "@/app/admin/(panel)/clients/page";
 import { Client } from "@/lib/models/client";
 import { Inquiry } from "@/lib/models/inquiry";
+import { LeadActivity } from "@/lib/models/lead-activity";
 import { connectToDatabase } from "@/lib/mongoose";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -68,7 +69,7 @@ beforeAll(async () => {
 });
 
 afterEach(async () => {
-  await Promise.all([Inquiry.deleteMany({}), Client.deleteMany({})]);
+  await Promise.all([Inquiry.deleteMany({}), Client.deleteMany({}), LeadActivity.deleteMany({})]);
 });
 
 afterAll(async () => {
@@ -114,23 +115,54 @@ describe("/admin/follow-ups", () => {
   });
 });
 
+async function createOrder(reference: string, overrides: Record<string, unknown> = {}) {
+  const lead = await createLead({ tags: ["mailbox-order"], status: "NEW", ...overrides });
+  await LeadActivity.create({
+    leadId: lead._id,
+    type: "mailbox-order",
+    actor: "website",
+    details: {
+      Reference: reference,
+      "Google Workspace inboxes": "6",
+      "Microsoft 365 inboxes": "4",
+      "Total inboxes": "10",
+      firstInvoiceCents: "12345",
+    },
+  });
+  return lead;
+}
+
 describe("/admin/inbox-orders", () => {
   it("lists orders waiting for an invoice by default, and invoiced or paid ones on their own views", async () => {
-    await createLead({ name: "Waiting Wes", tags: ["mailbox-order"], status: "NEW" });
-    await createLead({ name: "Invoiced Ida", tags: ["mailbox-order"], status: "PROPOSAL_SENT" });
-    await createLead({ name: "Paid Pat", tags: ["mailbox-order"], status: "WON" });
+    await createOrder("MO-WAIT22", { company: "Waiting Co" });
+    await createOrder("MO-INVC22", { status: "PROPOSAL_SENT" });
+    await createOrder("MO-PAID22", { status: "WON" });
     await createLead({ name: "Not An Order", status: "NEW" });
 
     render(await AdminInboxOrdersPage({ searchParams: Promise.resolve({}) }));
-    expect(tableNames()).toEqual(["Waiting Wes"]);
+    expect(tableNames()).toEqual(["MO-WAIT22"]);
+    const row = screen.getAllByRole("row")[1];
+    expect(row).toHaveTextContent("Waiting Co");
+    expect(row).toHaveTextContent("10");
+    expect(row).toHaveTextContent("Google 6, Microsoft 4");
+    expect(row).toHaveTextContent("$123.45");
+    expect(row).toHaveTextContent("Not invoiced");
     const views = within(screen.getByRole("navigation", { name: "Order views" }));
     expect(views.getByRole("link", { name: /All orders/ })).toHaveTextContent("3");
   });
 
-  it("shows the invoiced view", async () => {
-    await createLead({ name: "Invoiced Ida", tags: ["mailbox-order"], status: "PROPOSAL_SENT" });
+  it("shows the invoiced view, marked invoiced", async () => {
+    await createOrder("MO-INVC22", { status: "PROPOSAL_SENT" });
     render(await AdminInboxOrdersPage({ searchParams: Promise.resolve({ view: "invoiced" }) }));
-    expect(tableNames()).toEqual(["Invoiced Ida"]);
+    expect(tableNames()).toEqual(["MO-INVC22"]);
+    expect(screen.getAllByRole("row")[1]).toHaveTextContent("Invoiced");
+  });
+
+  it("finds an order by its reference", async () => {
+    await createOrder("MO-ABCDE2");
+    await createOrder("MO-XYZXY2");
+    render(await AdminInboxOrdersPage({ searchParams: Promise.resolve({ view: "all", q: "mo-abc" }) }));
+    expect(tableNames()).toEqual(["MO-ABCDE2"]);
   });
 
   it("has a clean empty state", async () => {
