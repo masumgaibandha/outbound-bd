@@ -17,7 +17,7 @@ mean the previously-removed generic agency dashboard/auth/ordering system is
 coming back — see the note at the end of Architecture.
 
 A second, narrower exception, added in Round 4A and extended in Round 4B: an
-internal, Basic-Auth-gated staff tool at `/admin` for managing inbound leads
+internal, sign-in-gated staff tool at `/admin` for managing inbound leads
 (the agency's own `Inquiry` documents), paying clients (`Client` documents),
 and their payments (`Payment` documents) — dashboards, filterable/paginated
 lists, detail pages with status pipelines and private notes, CSV exports.
@@ -68,8 +68,8 @@ outside that group:
   standalone "Add client" not linked to a lead), `payments`, each with a
   list/detail/CSV-export shape (see the note at the end of this section),
   and `account` (signed-in browsers). The `(panel)` group holds the shell
-  layout; `src/app/admin/login` and `src/app/admin/browser-sign-in` sit
-  outside it (see Admin sign-in below). URLs have no `(panel)` in them.
+  layout; `src/app/admin/login` sits outside it (see Admin sign-in
+  below). URLs have no `(panel)` in them.
 - `src/app/admin/(panel)/content` — the site content editors: an index plus one
   page per block (`founder-stats`, `testimonials`, `pricing`) and the
   shared Server Actions in `actions.ts` (see Site content below)
@@ -98,7 +98,7 @@ outside that group:
   `verify-service.ts` (the atomic approve/reject transaction), `email.ts`,
   `meta-capi.ts`
 - `src/lib/agency-admin` — the `/admin` agency admin's own logic: `env.ts` /
-  `admin-auth.ts` (its own session-or-Basic check, entirely independent
+  `admin-auth.ts` (its own sign-in session check, entirely independent
   of the masterclass admin's; see Admin sign-in), `authorize.ts` (the shared auth-plus-
   origin-check every mutating Server Action calls first — leads, clients,
   and payments actions all reuse this one implementation), `origin.ts`
@@ -151,9 +151,9 @@ requested.
 **Round 4A decision (agency leads admin at `/admin`).** The same "stop and
 confirm first" rule above was deliberately invoked for this one: `/admin`
 is a second, independent internal staff tool, in the same category as
-`/masterclass/admin` — Basic Auth (its own `AGENCY_ADMIN_USER`/
-`AGENCY_ADMIN_PASSWORD`/`AGENCY_ADMIN_RATE_LIMIT_SECRET`, never shared with
-the masterclass admin's credentials), checked independently by
+`/masterclass/admin` — originally Basic Auth, now its own sign-in session
+(see Admin sign-in; never shared with the masterclass admin's
+credentials), checked independently by
 `src/proxy.ts`, by the `/admin` route layout, and by every mutating Server
 Action and every CSV export route handler (see
 `src/lib/agency-admin/admin-auth.ts`). It is explicitly **not** a revival of
@@ -162,17 +162,19 @@ client, prospect, or lead ever logs into it, and it doesn't touch the
 masterclass's Student/payment-order data at all.
 `tests/routes/masterclass-admin-isolation.test.ts` was updated accordingly —
 it now asserts two independently-gated admin surfaces exist (separate
-credentials, separate rate-limit scopes) rather than asserting only one may
+credentials) rather than asserting only one may
 exist, while still asserting neither `(public)/admin` nor `src/app/api/admin`
 exists (see `tests/routes/removed-routes.test.ts`, unchanged).
 
 **Admin sign-in (`/admin/login`).** `/admin` has a real sign-in page for
 the one admin (Masum). Still no sign-up, no team logins, no client logins,
-and no password reset. `ADMIN_AUTH_MODE` picks what counts as signed in:
-unset (or unknown) is `basic`, the original Basic Auth exactly; `both`
-is a session or the Basic credentials (the sign-in page then shows a small
-"Use browser sign-in" link to `/admin/browser-sign-in`); `session` is a
-session only. Code in `src/lib/agency-admin/`:
+and no password reset. The session is the only way in (Phase 1c removed
+the old HTTP Basic Auth, `ADMIN_AUTH_MODE`, the "Use browser sign-in"
+link and `/admin/browser-sign-in`; `AGENCY_ADMIN_USER`,
+`AGENCY_ADMIN_PASSWORD` and `AGENCY_ADMIN_RATE_LIMIT_SECRET` are read
+nowhere, and `tests/routes/agency-admin-page-guard.test.ts` fails if they
+come back). `/masterclass/admin` keeps its own Basic Auth
+(`MASTERCLASS_ADMIN_*`), untouched. Code in `src/lib/agency-admin/`:
 
 - **Password:** a scrypt hash in `ADMIN_PASSWORD_HASH`
   (`scrypt:N:r:p:salt:hash`, colons because `.env` files expand `$`),
@@ -198,7 +200,8 @@ session only. Code in `src/lib/agency-admin/`:
   again", which opens the in-place dialog (`session-expired.tsx`) so
   nothing typed is lost.
 - **Limits** (`login-throttle.ts`): only failed sign-ins count. 5 per IP
-  per 15 min; 20 account-wide per hour locks sign-in for 30 min. There is
+  per 15 min; 20 account-wide per hour locks sign-in for 30 min. The IP
+  is stored only as an HMAC keyed with `ADMIN_SESSION_SECRET`. There is
   no per-request limit for a signed-in admin.
 - **Alerts** (`login-alert.ts`): new-device sign-in and lockout emails to
   `ADMIN_ALERT_EMAIL` or `CONTACT_NOTIFICATION_EMAIL`.
@@ -227,7 +230,7 @@ client-side confirmation. Bulk email/automation is out of scope until
 Round 4C.
 
 **CRM (Phase 1).** The `Inquiry` collection is the lead list for every
-channel, not only the website forms. Same Basic Auth, same rules: no lead,
+channel, not only the website forms. Same sign-in, same rules: no lead,
 client or team member ever logs in (team logins were considered and dropped
 for good; "Team" will only ever be a public section on `/about`).
 
@@ -241,7 +244,7 @@ for good; "Team" will only ever be a public section on `/about`).
   `nextFollowUpAt`.
 - **Timeline:** every change is a `LeadActivity` document (`status`,
   `note`, `follow-up`, `updated`, `form-resubmitted`, `converted`;
-  `actor` is "Masum" in a sign-in session, the Basic Auth user otherwise, or `website` / `migration`). The old `statusHistory`/`notes` arrays on `Inquiry` are
+  `actor` is "Masum" (older entries may hold the retired Basic Auth user), or `website` / `migration`). The old `statusHistory`/`notes` arrays on `Inquiry` are
   legacy, kept only so migration 0003 can copy them; new code never writes
   them.
 - **Pages:** `/admin/leads` (table, "More filters" disclosure),

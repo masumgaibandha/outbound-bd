@@ -1,7 +1,7 @@
 import "server-only";
 import { headers } from "next/headers";
 
-import { getAdminAuthMode, getAdminLoginEnv, getAgencyAdminRateLimitSecret } from "@/lib/agency-admin/env";
+import { getAdminLoginEnv } from "@/lib/agency-admin/env";
 import { sendAdminLoginAlert } from "@/lib/agency-admin/login-alert";
 import { clearIpFailures, getLoginBlock, hashLoginIp, recordLoginFailure } from "@/lib/agency-admin/login-throttle";
 import { ORIGIN_REJECTED_MESSAGE } from "@/lib/agency-admin/messages";
@@ -43,7 +43,6 @@ async function rememberDevice(deviceKey: string, now: Date): Promise<boolean> {
 }
 
 export async function attemptAdminSignIn(formData: FormData): Promise<SignInResult> {
-  if (getAdminAuthMode() === "basic") return { ok: false, message: SIGN_IN_UNAVAILABLE_MESSAGE };
   const env = getAdminLoginEnv();
   if (!env) return { ok: false, message: SIGN_IN_UNAVAILABLE_MESSAGE };
 
@@ -56,7 +55,8 @@ export async function attemptAdminSignIn(formData: FormData): Promise<SignInResu
   const ip = extractClientIp(headerList);
   const userAgent = extractClientUserAgent(headerList);
   const country = headerList.get("x-vercel-ip-country")?.trim().slice(0, 2).toUpperCase() || null;
-  const ipHash = hashLoginIp(ip ?? "unknown", getAgencyAdminRateLimitSecret() ?? env.sessionSecret);
+  // Keyed with ADMIN_SESSION_SECRET only: sign-in needs no other secret.
+  const ipHash = hashLoginIp(ip ?? "unknown", env.sessionSecret);
 
   const email = String(formData.get("email") ?? "").trim().toLowerCase().slice(0, MAX_EMAIL_LENGTH);
   const password = String(formData.get("password") ?? "");

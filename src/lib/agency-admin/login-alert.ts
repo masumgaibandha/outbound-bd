@@ -70,7 +70,7 @@ export function buildAdminLoginAlert(input: AdminLoginAlertInput): { subject: st
       `Last attempt from: ${where}`,
       `Last attempt device: ${describeUserAgent(input.userAgent)}`,
       "",
-      "Nobody can sign in with the form until the lock ends, including you. If you need in sooner, set ADMIN_AUTH_MODE to both in Vercel and redeploy, then use the browser sign-in.",
+      "Nobody can sign in until the lock ends, including you. It ends on its own at the time above.",
     ].join("\n"),
   };
 }

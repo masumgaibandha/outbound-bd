@@ -1,13 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 
-import { verifyBasicAuth } from "@/lib/agency-admin/basic-auth";
-import { getAdminAuthMode, getAdminLoginEnv, getAgencyAdminAuthEnv } from "@/lib/agency-admin/env";
-import {
-  ADMIN_BROWSER_SIGN_IN_PATH,
-  ADMIN_LOGIN_PATH,
-  ADMIN_PATH_HEADER,
-  adminLoginUrl,
-} from "@/lib/agency-admin/safe-next";
+import { getAdminLoginEnv } from "@/lib/agency-admin/env";
+import { ADMIN_LOGIN_PATH, ADMIN_PATH_HEADER, adminLoginUrl } from "@/lib/agency-admin/safe-next";
 import { adminSessionCookieName, verifySessionCookie } from "@/lib/agency-admin/session-cookie";
 import { getAdminAuthEnv } from "@/lib/masterclass/env";
 import { timingSafeStringEqual } from "@/lib/masterclass/timing-safe-equal";
@@ -29,12 +23,10 @@ import { AGENCY_REGION_COOKIE, regionFromCountryCode } from "@/lib/tracking/cons
  * 2. The agency admin at `/admin/**` (see `handleAgencyAdmin` below and
  *    CLAUDE.md's "Admin sign-in" note). Same category as job 1 (an
  *    internal staff tool, not a client-facing account/dashboard system),
- *    with its own credentials, completely independent from job 1. What it
- *    checks follows `ADMIN_AUTH_MODE`: unset is the original HTTP Basic
- *    Auth (`AGENCY_ADMIN_USER`/`AGENCY_ADMIN_PASSWORD`), unchanged; "both"
- *    and "session" check the signed sign-in cookie instead (and in "both",
- *    the Basic credentials too) and send signed-out page loads to
- *    `/admin/login?next=...`.
+ *    with its own credentials, completely independent from job 1. It
+ *    checks the signed sign-in cookie only (the old Basic Auth and
+ *    `ADMIN_AUTH_MODE` were removed in Phase 1c) and sends signed-out page
+ *    loads to `/admin/login?next=...`.
  *
  * 3. A first-party `obd_region` cookie ("eea" | "other") on every other
  *    public agency page (see `handleAgencyRegionCookie`), read by the
@@ -58,8 +50,7 @@ import { AGENCY_REGION_COOKIE, regionFromCountryCode } from "@/lib/tracking/cons
  * via `requireMasterclassAdmin()` (`src/lib/masterclass/admin-auth.ts`) or
  * `requireAgencyAdmin()` (`src/lib/agency-admin/admin-auth.ts`), which are
  * the layers that actually gate any database mutation — not this file. Job
- * 1's logic was ported verbatim from the MasumDev masterclass source; job 2
- * mirrors its structure for the agency admin.
+ * 1's logic was ported verbatim from the MasumDev masterclass source.
  */
 
 function unauthorized(realm: string): NextResponse {
@@ -111,14 +102,6 @@ function handleMasterclassAdminAuth(request: NextRequest): NextResponse {
   return checkBasicAuth(request, adminAuthEnv.username, adminAuthEnv.password, "Masterclass Admin");
 }
 
-function handleAgencyAdminAuth(request: NextRequest): NextResponse {
-  const adminAuthEnv = getAgencyAdminAuthEnv();
-  if (!adminAuthEnv) {
-    return unauthorized("Agency Admin");
-  }
-  return checkBasicAuth(request, adminAuthEnv.username, adminAuthEnv.password, "Agency Admin");
-}
-
 function hasValidAdminSessionCookie(request: NextRequest): boolean {
   const loginEnv = getAdminLoginEnv();
   if (!loginEnv) return false;
@@ -133,12 +116,11 @@ function adminRequestPath(request: NextRequest): string {
 }
 
 /**
- * Job 2. Basic mode is the original check, untouched. With the sign-in page
- * on, this is a cheap pre-filter only (a signed, unexpired cookie, checked
+ * Job 2. A cheap pre-filter only (a signed, unexpired cookie, checked
  * without a database read); every page, action and route handler checks the
- * session record itself. So:
- * - the sign-in page and the browser sign-in route always pass;
- * - a valid cookie (or, in "both", valid Basic credentials) passes;
+ * session record itself. An `Authorization` header is never read. So:
+ * - the sign-in page always passes;
+ * - a valid cookie passes;
  * - any other method than GET/HEAD passes, so a Server Action or upload can
  *   answer "session ended" itself and the page can show the sign-in dialog
  *   in place instead of losing what was typed;
@@ -146,9 +128,6 @@ function adminRequestPath(request: NextRequest): string {
  * Every request it lets through carries `ADMIN_PATH_HEADER` for that `next`.
  */
 function handleAgencyAdmin(request: NextRequest): NextResponse {
-  const mode = getAdminAuthMode();
-  if (mode === "basic") return handleAgencyAdminAuth(request);
-
   const path = adminRequestPath(request);
   const pass = () => {
     const requestHeaders = new Headers(request.headers);
@@ -157,11 +136,8 @@ function handleAgencyAdmin(request: NextRequest): NextResponse {
   };
 
   const { pathname } = request.nextUrl;
-  if (pathname === ADMIN_LOGIN_PATH || pathname === ADMIN_BROWSER_SIGN_IN_PATH) return pass();
+  if (pathname === ADMIN_LOGIN_PATH) return pass();
   if (hasValidAdminSessionCookie(request)) return pass();
-  if (mode === "both" && verifyBasicAuth(request.headers.get("authorization"), getAgencyAdminAuthEnv())) {
-    return pass();
-  }
   if (request.method !== "GET" && request.method !== "HEAD") return pass();
 
   return NextResponse.redirect(new URL(adminLoginUrl(path), request.url));

@@ -2,8 +2,7 @@ import "server-only";
 import { headers } from "next/headers";
 
 import { UnauthorizedAgencyAdminError, requireAgencyAdmin } from "@/lib/agency-admin/admin-auth";
-import { getAdminAuthMode } from "@/lib/agency-admin/env";
-import { NOT_AUTHORIZED_MESSAGE, ORIGIN_REJECTED_MESSAGE, SESSION_EXPIRED_MESSAGE } from "@/lib/agency-admin/messages";
+import { ORIGIN_REJECTED_MESSAGE, SESSION_EXPIRED_MESSAGE } from "@/lib/agency-admin/messages";
 import { expectedOriginFromRequestHeaders } from "@/lib/agency-admin/origin";
 import { isRequestSameOrigin } from "@/lib/masterclass/origin-validation";
 
@@ -16,7 +15,7 @@ import { isRequestSameOrigin } from "@/lib/masterclass/origin-validation";
  *
  * Two independent checks, kept distinguishable in the returned message
  * (never by revealing a credential or header value): `requireAgencyAdmin()`
- * (Basic Auth + rate limit) first, then a same-origin check comparing the
+ * (the sign-in session) first, then a same-origin check comparing the
  * request's `Origin` header against an origin DERIVED from the request
  * itself (`expectedOriginFromRequestHeaders` — `x-forwarded-host`/`host` +
  * `x-forwarded-proto`), not a fixed configured URL — see that function's own
@@ -31,8 +30,7 @@ import { isRequestSameOrigin } from "@/lib/masterclass/origin-validation";
  * On success it returns the verified actor (see `requireAgencyAdmin()`),
  * which the CRM records on every lead activity it writes.
  *
- * With the sign-in page on (`ADMIN_AUTH_MODE` both or session), a failed
- * auth check returns `SESSION_EXPIRED_MESSAGE` instead: the admin UI shows
+ * A failed auth check returns `SESSION_EXPIRED_MESSAGE`: the admin UI shows
  * it with a "Sign in again" dialog in place, so nothing typed is lost.
  */
 export type AuthorizeActionResult = { ok: true; actor: string } | { ok: false; message: string };
@@ -43,10 +41,7 @@ export async function authorizeAgencyAdminAction(): Promise<AuthorizeActionResul
     actor = await requireAgencyAdmin();
   } catch (error) {
     if (error instanceof UnauthorizedAgencyAdminError) {
-      return {
-        ok: false,
-        message: getAdminAuthMode() === "basic" ? NOT_AUTHORIZED_MESSAGE : SESSION_EXPIRED_MESSAGE,
-      };
+      return { ok: false, message: SESSION_EXPIRED_MESSAGE };
     }
     throw error;
   }

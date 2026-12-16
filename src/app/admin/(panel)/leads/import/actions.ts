@@ -16,7 +16,7 @@ import {
 
 /*
  * The CSV import's actions. Each one calls `authorizeAgencyAdminAction()`
- * first (Basic Auth + same-origin), like every other /admin action, and
+ * first (sign-in session + same-origin), like every other /admin action, and
  * re-validates the whole request: the browser only reads and maps the
  * file, it never decides what gets written.
  */

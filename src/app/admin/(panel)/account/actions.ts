@@ -6,7 +6,6 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { authorizeAgencyAdminAction } from "@/lib/agency-admin/authorize";
-import { getAdminAuthMode } from "@/lib/agency-admin/env";
 import { expectedOriginFromRequestHeaders } from "@/lib/agency-admin/origin";
 import {
   clearAdminSessionCookie,
@@ -29,8 +28,6 @@ export interface AccountActionState {
  * the cookie. Works even when the session has already ended.
  */
 export async function signOutAction(): Promise<void> {
-  if (getAdminAuthMode() === "basic") redirect("/admin");
-
   const headerList = await headers();
   const expectedOrigin = expectedOriginFromRequestHeaders(headerList);
   if (!expectedOrigin || !isRequestSameOrigin(headerList, [expectedOrigin])) redirect("/admin");

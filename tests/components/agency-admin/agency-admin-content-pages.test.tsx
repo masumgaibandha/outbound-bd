@@ -9,7 +9,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest
 
 // Every admin page checks the session first (requireAdminPage); that check has its own tests.
 vi.mock("@/lib/agency-admin/page-guard", () => ({
-  requireAdminPage: async () => ({ actor: "qa-admin", via: "basic" }),
+  requireAdminPage: async () => ({ actor: "Masum", sessionId: "64b000000000000000000001" }),
 }));
 
 // The editor imports the Server Actions module, which imports next/cache.

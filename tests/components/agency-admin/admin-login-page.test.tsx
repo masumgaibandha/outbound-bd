@@ -56,11 +56,15 @@ function mockHeaders(entries: Record<string, string> = {}) {
   headersMock.mockResolvedValue({ get: (key: string) => map.get(key.toLowerCase()) ?? null });
 }
 
-function stubMode(mode: string) {
-  vi.stubEnv("ADMIN_AUTH_MODE", mode);
+function stubLoginEnv() {
   vi.stubEnv("ADMIN_EMAIL", "masum@example.com");
   vi.stubEnv("ADMIN_PASSWORD_HASH", passwordHash);
   vi.stubEnv("ADMIN_SESSION_SECRET", "session-secret-for-tests-0123456789abcdef");
+}
+
+/** The removed Basic Auth's old settings, to prove nothing reads them any more. */
+function stubRetiredBasicAuthEnv() {
+  vi.stubEnv("ADMIN_AUTH_MODE", "basic");
   vi.stubEnv("AGENCY_ADMIN_USER", "agency-admin");
   vi.stubEnv("AGENCY_ADMIN_PASSWORD", "correct-horse-battery-staple");
 }
@@ -101,8 +105,8 @@ afterAll(async () => {
 });
 
 describe("/admin/login", () => {
-  it("shows the branded sign-in form, with the browser sign-in link in both mode", async () => {
-    stubMode("both");
+  it("shows the branded sign-in form, with no browser sign-in link", async () => {
+    stubLoginEnv();
     render(await page({ next: "/admin/leads" }));
 
     expect(screen.getByRole("heading", { name: "Welcome back" })).toBeInTheDocument();
@@ -112,28 +116,24 @@ describe("/admin/login", () => {
     expect(screen.getByLabelText("Keep me signed in")).not.toBeChecked();
     expect(screen.getByRole("button", { name: "Sign in" })).toHaveClass("bg-action");
     expect(document.querySelector('input[name="next"]')).toHaveValue("/admin/leads");
-    expect(screen.getByRole("link", { name: "Use browser sign-in" })).toHaveAttribute(
-      "href",
-      "/admin/browser-sign-in?next=%2Fadmin%2Fleads",
-    );
+    expect(screen.queryByRole("link", { name: "Use browser sign-in" })).not.toBeInTheDocument();
     expect(document.body.textContent).not.toMatch(/[–—]/);
   });
 
-  it("has no browser sign-in link in session mode, and drops an unsafe next", async () => {
-    stubMode("session");
+  it("drops an unsafe next", async () => {
+    stubLoginEnv();
     render(await page({ next: "https://evil.example.com" }));
-    expect(screen.queryByRole("link", { name: "Use browser sign-in" })).not.toBeInTheDocument();
     expect(document.querySelector('input[name="next"]')).toHaveValue("/admin");
   });
 
   it("confirms a sign-out", async () => {
-    stubMode("session");
+    stubLoginEnv();
     render(await page({ signedOut: "1" }));
     expect(screen.getByRole("status")).toHaveTextContent("You're signed out.");
   });
 
   it("says sign-in is unavailable, without naming anything, when the env vars are missing", async () => {
-    stubMode("session");
+    stubLoginEnv();
     vi.stubEnv("ADMIN_PASSWORD_HASH", "");
     render(await page());
     expect(screen.getByRole("alert")).toHaveTextContent("Sign-in is not available right now.");
@@ -141,24 +141,25 @@ describe("/admin/login", () => {
     expect(document.body.textContent).not.toContain("ADMIN_");
   });
 
-  it("shows only the old notice in basic mode", async () => {
-    stubMode("");
+  it("shows the form even with the retired ADMIN_AUTH_MODE=basic still set", async () => {
+    stubLoginEnv();
+    stubRetiredBasicAuthEnv();
     render(await page());
-    expect(screen.getByRole("heading", { name: "Not authorized" })).toBeInTheDocument();
-    expect(screen.queryByLabelText("Password")).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Not authorized" })).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Password")).toBeInTheDocument();
   });
 
   it("sends a signed-in admin straight on to next", async () => {
-    stubMode("session");
+    stubLoginEnv();
     const session = await createAdminSession(getAdminLoginEnv()!, { persistent: false, userAgent: "UA", country: null });
     cookieJar.set(adminSessionCookieName(), session.cookieValue);
     await expect(redirectTarget(page({ next: "/admin/payments" }))).resolves.toBe("/admin/payments");
   });
 });
 
-describe("admin layout with the sign-in page on", () => {
+describe("admin layout", () => {
   it("redirects a signed-out request to the sign-in page", async () => {
-    stubMode("session");
+    stubLoginEnv();
     mockHeaders({ [ADMIN_PATH_HEADER]: "/admin/clients" });
     await expect(redirectTarget(AgencyAdminLayout({ children: <div>Secret</div> }))).resolves.toBe(
       "/admin/login?next=%2Fadmin%2Fclients",
@@ -166,7 +167,7 @@ describe("admin layout with the sign-in page on", () => {
   });
 
   it("shows Masum, Account and Sign out for a session", async () => {
-    stubMode("session");
+    stubLoginEnv();
     const session = await createAdminSession(getAdminLoginEnv()!, { persistent: false, userAgent: "UA", country: null });
     cookieJar.set(adminSessionCookieName(), session.cookieValue);
     render(await AgencyAdminLayout({ children: <div>Secret</div> }));
@@ -177,18 +178,19 @@ describe("admin layout with the sign-in page on", () => {
     expect(screen.getAllByRole("button", { name: "Sign out" }).length).toBeGreaterThan(0);
   });
 
-  it("has no Account link and no Sign out in basic mode", async () => {
-    stubMode("");
-    mockHeaders({ authorization: `Basic ${Buffer.from("agency-admin:correct-horse-battery-staple").toString("base64")}` });
-    render(await AgencyAdminLayout({ children: <div>Secret</div> }));
-    expect(screen.queryByRole("link", { name: "Account" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Sign out" })).not.toBeInTheDocument();
+  it("ignores the old Basic Auth credentials: still a redirect to the sign-in page", async () => {
+    stubLoginEnv();
+    stubRetiredBasicAuthEnv();
+    mockHeaders({ authorization: `Basic ${Buffer.from("agency-admin:correct-horse-battery-staple").toString("base64")}`, [ADMIN_PATH_HEADER]: "/admin/leads" });
+    await expect(redirectTarget(AgencyAdminLayout({ children: <div>Secret</div> }))).resolves.toBe(
+      "/admin/login?next=%2Fadmin%2Fleads",
+    );
   });
 });
 
 describe("/admin/account", () => {
   it("lists the signed-in browsers, marks this one, and offers sign out per browser and everywhere", async () => {
-    stubMode("session");
+    stubLoginEnv();
     const env = getAdminLoginEnv()!;
     const own = await createAdminSession(env, {
       persistent: false,
@@ -211,13 +213,6 @@ describe("/admin/account", () => {
     expect(screen.getByText("Kept signed in")).toBeInTheDocument();
     expect(screen.getAllByRole("button", { name: "Sign out" })).toHaveLength(2);
     expect(screen.getByRole("button", { name: "Sign out everywhere" })).toBeInTheDocument();
-  });
-
-  it("explains itself in basic mode", async () => {
-    stubMode("");
-    mockHeaders({ authorization: `Basic ${Buffer.from("agency-admin:correct-horse-battery-staple").toString("base64")}` });
-    render(await AdminAccountPage());
-    expect(screen.getByText("Sessions and sign-out are available once the sign-in page is on.")).toBeInTheDocument();
   });
 });
 

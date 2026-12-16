@@ -33,7 +33,7 @@ export type LeadActivityType =
 /** Website submissions that count toward the public forms' per-IP rate limit when they don't create a lead. */
 export const RATE_LIMITED_ACTIVITY_TYPES: LeadActivityType[] = ["form-resubmitted", "waitlist-joined", "mailbox-order"];
 
-/** Who caused an activity: the admin's Basic Auth username, or one of these for automatic entries. */
+/** Who caused an activity: "Masum" for anything done in the admin (older entries may hold the old Basic Auth username), or one of these for automatic entries. */
 export const WEBSITE_ACTOR = "website";
 export const MIGRATION_ACTOR = "migration";
 

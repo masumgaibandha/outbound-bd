@@ -18,8 +18,8 @@ import {
 import { resetSiteContent, saveSiteContent } from "@/lib/site-content/repository";
 
 /*
- * Every action here calls `authorizeAgencyAdminAction()` first (Basic Auth
- * + same-origin check, shared with leads/clients/payments/blog). Nothing
+ * Every action here calls `authorizeAgencyAdminAction()` first (sign-in
+ * session + same-origin check, shared with leads/clients/payments/blog). Nothing
  * below that check runs for an unauthorized or cross-origin caller.
  *
  * Each save or reset names the version the editor loaded. If another tab

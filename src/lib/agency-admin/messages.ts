@@ -5,7 +5,6 @@
  * the whole module (every action in it, not just the extra export) if it
  * also exports a plain constant.
  */
-export const NOT_AUTHORIZED_MESSAGE = "Not authorized.";
 export const ORIGIN_REJECTED_MESSAGE = "Request rejected: origin could not be verified.";
-/** Returned instead of NOT_AUTHORIZED_MESSAGE once the sign-in page is on; the UI opens the sign-in dialog for it. */
+/** Returned when there is no valid sign-in session; the UI opens the in-place sign-in dialog for it. */
 export const SESSION_EXPIRED_MESSAGE = "Your session has ended. Sign in again to continue.";

@@ -15,8 +15,8 @@ import {
 import { blogCategoryNameSchema, blogPostIdSchema, blogPostInputSchema, blogSlugSchema } from "@/lib/blog/validation";
 
 /*
- * Every action here calls `authorizeAgencyAdminAction()` first (Basic Auth
- * + same-origin check, shared with leads/clients/payments). Nothing below
+ * Every action here calls `authorizeAgencyAdminAction()` first (sign-in
+ * session + same-origin check, shared with leads/clients/payments). Nothing below
  * that check runs for an unauthorized or cross-origin caller.
  */
 

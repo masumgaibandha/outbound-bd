@@ -6,6 +6,10 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 
 const headersMock = vi.hoisted(() => vi.fn());
 vi.mock("next/headers", () => ({ headers: headersMock }));
+// The admin's session check, faked: `signedIn` in mockAdminRequestHeaders() decides it.
+vi.mock("@/lib/agency-admin/session", async (importOriginal) =>
+  (await import("../helpers/agency-admin-request")).withFakeAdminSession(importOriginal),
+);
 
 const revalidatePathMock = vi.hoisted(() => vi.fn());
 const updateTagMock = vi.hoisted(() => vi.fn());
@@ -23,7 +27,7 @@ import {
   savePricingAction,
   saveTestimonialsAction,
 } from "@/app/admin/(panel)/content/actions";
-import { NOT_AUTHORIZED_MESSAGE, ORIGIN_REJECTED_MESSAGE } from "@/lib/agency-admin/messages";
+import { ORIGIN_REJECTED_MESSAGE, SESSION_EXPIRED_MESSAGE } from "@/lib/agency-admin/messages";
 import { RATE_LIMIT_COLLECTION } from "@/lib/masterclass/rate-limit";
 import { SiteContent } from "@/lib/models/site-content";
 import { connectToDatabase } from "@/lib/mongoose";
@@ -33,7 +37,7 @@ import { SITE_CONTENT_REGISTRY } from "@/lib/site-content/registry";
 import { INFRASTRUCTURE_DEFAULT } from "@/lib/site-content/infrastructure";
 import { PRICING_DEFAULT, type PricingContent } from "@/lib/site-content/pricing";
 import { TESTIMONIALS_DEFAULT, type TestimonialsContent } from "@/lib/site-content/testimonials";
-import { basicAuthHeader, mockAdminRequestHeaders, stubAgencyAdminEnv } from "../helpers/agency-admin-request";
+import { mockAdminRequestHeaders } from "../helpers/agency-admin-request";
 
 const KEY = "founder-stats" as const;
 const EDITED: FounderStatsContent = {
@@ -81,7 +85,6 @@ beforeEach(async () => {
     connection.connection.db?.collection(RATE_LIMIT_COLLECTION).deleteMany({}),
   ]);
   vi.unstubAllEnvs();
-  stubAgencyAdminEnv();
 });
 
 afterEach(() => {
@@ -170,16 +173,14 @@ describe("saveFounderStatsAction", () => {
     expect(await SiteContent.countDocuments()).toBe(0);
   });
 
-  it("refuses wrong credentials before touching the database", async () => {
-    mockAdminRequestHeaders(headersMock, { authorization: basicAuthHeader("qa-agency-admin", "wrong") });
-    expect(await saveFounderStatsAction(statsForm())).toEqual({ ok: false, message: NOT_AUTHORIZED_MESSAGE });
-    mockAdminRequestHeaders(headersMock, { authorization: null });
-    expect(await saveFounderStatsAction(statsForm())).toEqual({ ok: false, message: NOT_AUTHORIZED_MESSAGE });
+  it("refuses a signed-out request before touching the database", async () => {
+    mockAdminRequestHeaders(headersMock, { signedIn: false });
+    expect(await saveFounderStatsAction(statsForm())).toEqual({ ok: false, message: SESSION_EXPIRED_MESSAGE });
     expect(await SiteContent.countDocuments()).toBe(0);
     expectNoRefresh();
   });
 
-  it("refuses a cross-origin request even with valid credentials", async () => {
+  it("refuses a cross-origin request even when signed in", async () => {
     mockAdminRequestHeaders(headersMock, { origin: "https://evil.example" });
     expect(await saveFounderStatsAction(statsForm())).toEqual({ ok: false, message: ORIGIN_REJECTED_MESSAGE });
     mockAdminRequestHeaders(headersMock, { origin: null });
@@ -230,12 +231,12 @@ describe("resetSiteContentAction", () => {
     expectNoRefresh();
   });
 
-  it("refuses wrong credentials and cross-origin requests", async () => {
+  it("refuses a signed-out request and cross-origin requests", async () => {
     mockAdminRequestHeaders(headersMock);
     await saveFounderStatsAction(statsForm());
 
-    mockAdminRequestHeaders(headersMock, { authorization: basicAuthHeader("qa-agency-admin", "wrong") });
-    expect(await resetSiteContentAction(KEY, 1)).toEqual({ ok: false, message: NOT_AUTHORIZED_MESSAGE });
+    mockAdminRequestHeaders(headersMock, { signedIn: false });
+    expect(await resetSiteContentAction(KEY, 1)).toEqual({ ok: false, message: SESSION_EXPIRED_MESSAGE });
     mockAdminRequestHeaders(headersMock, { origin: "https://evil.example" });
     expect(await resetSiteContentAction(KEY, 1)).toEqual({ ok: false, message: ORIGIN_REJECTED_MESSAGE });
     expect(await SiteContent.countDocuments()).toBe(1);
@@ -287,9 +288,9 @@ describe("saveTestimonialsAction", () => {
     expect(await getSiteContent("testimonials")).toEqual(reordered);
   });
 
-  it("refuses wrong credentials and cross-origin requests", async () => {
-    mockAdminRequestHeaders(headersMock, { authorization: basicAuthHeader("qa-agency-admin", "wrong") });
-    expect(await saveTestimonialsAction(testimonialsForm(reordered))).toEqual({ ok: false, message: NOT_AUTHORIZED_MESSAGE });
+  it("refuses a signed-out request and cross-origin requests", async () => {
+    mockAdminRequestHeaders(headersMock, { signedIn: false });
+    expect(await saveTestimonialsAction(testimonialsForm(reordered))).toEqual({ ok: false, message: SESSION_EXPIRED_MESSAGE });
     mockAdminRequestHeaders(headersMock, { origin: "https://evil.example" });
     expect(await saveTestimonialsAction(testimonialsForm(reordered))).toEqual({ ok: false, message: ORIGIN_REJECTED_MESSAGE });
     expect(await SiteContent.countDocuments()).toBe(0);
@@ -360,9 +361,9 @@ describe("savePricingAction", () => {
     expect(result.fieldErrors?.plans).toMatch(/At least one plan needs a monthly price/);
   });
 
-  it("refuses wrong credentials, cross-origin requests and a stale version", async () => {
-    mockAdminRequestHeaders(headersMock, { authorization: basicAuthHeader("qa-agency-admin", "wrong") });
-    expect(await savePricingAction(pricingForm(editedPricing()))).toEqual({ ok: false, message: NOT_AUTHORIZED_MESSAGE });
+  it("refuses a signed-out request, cross-origin requests and a stale version", async () => {
+    mockAdminRequestHeaders(headersMock, { signedIn: false });
+    expect(await savePricingAction(pricingForm(editedPricing()))).toEqual({ ok: false, message: SESSION_EXPIRED_MESSAGE });
     mockAdminRequestHeaders(headersMock, { origin: "https://evil.example" });
     expect(await savePricingAction(pricingForm(editedPricing()))).toEqual({ ok: false, message: ORIGIN_REJECTED_MESSAGE });
     expect(await SiteContent.countDocuments()).toBe(0);
@@ -407,9 +408,9 @@ describe("saveInfrastructureAction", () => {
     expectNoRefresh();
   });
 
-  it("refuses wrong credentials and cross-origin requests", async () => {
-    mockAdminRequestHeaders(headersMock, { authorization: basicAuthHeader("qa-agency-admin", "wrong") });
-    expect(await saveInfrastructureAction(infrastructureForm(edited))).toEqual({ ok: false, message: NOT_AUTHORIZED_MESSAGE });
+  it("refuses a signed-out request and cross-origin requests", async () => {
+    mockAdminRequestHeaders(headersMock, { signedIn: false });
+    expect(await saveInfrastructureAction(infrastructureForm(edited))).toEqual({ ok: false, message: SESSION_EXPIRED_MESSAGE });
     mockAdminRequestHeaders(headersMock, { origin: "https://evil.example" });
     expect(await saveInfrastructureAction(infrastructureForm(edited))).toEqual({ ok: false, message: ORIGIN_REJECTED_MESSAGE });
     expect(await SiteContent.countDocuments()).toBe(0);

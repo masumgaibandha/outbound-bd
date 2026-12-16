@@ -7,6 +7,10 @@ import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vites
 
 const headersMock = vi.hoisted(() => vi.fn());
 vi.mock("next/headers", () => ({ headers: headersMock }));
+// The admin's session check, faked: `signedIn` in mockAdminRequestHeaders() decides it.
+vi.mock("@/lib/agency-admin/session", async (importOriginal) =>
+  (await import("../helpers/agency-admin-request")).withFakeAdminSession(importOriginal),
+);
 
 const putMock = vi.hoisted(() => vi.fn());
 vi.mock("@vercel/blob", () => ({ put: putMock }));
@@ -23,7 +27,7 @@ import { TARGET_IMAGE_BYTES } from "@/lib/blog/image-processing";
 import { detectImageType } from "@/lib/blog/image-upload";
 import { RATE_LIMIT_COLLECTION } from "@/lib/masterclass/rate-limit";
 import { connectToDatabase } from "@/lib/mongoose";
-import { mockAdminRequestHeaders, stubAgencyAdminEnv } from "../helpers/agency-admin-request";
+import { mockAdminRequestHeaders } from "../helpers/agency-admin-request";
 
 const PNG_BYTES = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0]);
 
@@ -37,7 +41,6 @@ beforeEach(async () => {
   const connection = await connectToDatabase();
   await connection.connection.db?.collection(RATE_LIMIT_COLLECTION).deleteMany({});
   vi.unstubAllEnvs();
-  stubAgencyAdminEnv();
   vi.stubEnv("BLOG_BLOB_STORE_ID", BLOG_STORE_ID);
   vi.stubEnv("BLOB_READ_WRITE_TOKEN", PAYMENTS_TOKEN);
   oidcTokenMock.mockResolvedValue("oidc-token-from-request");
@@ -98,7 +101,7 @@ describe("POST /admin/blog/upload", () => {
   });
 
   it("rejects an unauthenticated request with 401", async () => {
-    mockAdminRequestHeaders(headersMock, { authorization: null });
+    mockAdminRequestHeaders(headersMock, { signedIn: false });
     const response = await POST(uploadRequest(new File([PNG_BYTES], "a.png")));
     expect(response.status).toBe(401);
     expect(putMock).not.toHaveBeenCalled();

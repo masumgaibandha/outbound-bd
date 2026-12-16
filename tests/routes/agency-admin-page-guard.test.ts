@@ -68,12 +68,25 @@ describe("/admin route protection", () => {
     },
   );
 
-  it("keeps the sign-in page and the browser sign-in route outside the panel, and no /api/admin", () => {
+  it("keeps the sign-in page outside the panel, with no browser sign-in route and no /api/admin", () => {
     expect(existsSync(path.join(projectRoot, "src/app/admin/login/page.tsx"))).toBe(true);
-    expect(existsSync(path.join(projectRoot, "src/app/admin/browser-sign-in/route.ts"))).toBe(true);
+    expect(existsSync(path.join(projectRoot, "src/app/admin/browser-sign-in"))).toBe(false);
     expect(existsSync(path.join(projectRoot, "src/app/api/admin"))).toBe(false);
     const topLevel = readdirSync(path.join(projectRoot, "src/app/admin"));
-    expect(topLevel.sort()).toEqual(["(panel)", "browser-sign-in", "login"]);
+    expect(topLevel.sort()).toEqual(["(panel)", "login"]);
+  });
+
+  it("never reads the retired Basic Auth settings anywhere in the agency admin", () => {
+    const sources = [
+      ...listFiles(path.join(projectRoot, "src/app/admin")),
+      ...listFiles(path.join(projectRoot, "src/lib/agency-admin")),
+      ...listFiles(path.join(projectRoot, "src/components/admin")),
+      path.join(projectRoot, "src/proxy.ts"),
+    ];
+    for (const file of sources) {
+      const source = readFileSync(file, "utf8");
+      expect(source, relative(file)).not.toMatch(/process\.env\.(AGENCY_ADMIN_\w+|ADMIN_AUTH_MODE)/);
+    }
   });
 });
 

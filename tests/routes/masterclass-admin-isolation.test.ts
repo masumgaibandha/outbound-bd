@@ -16,8 +16,8 @@ import { describe, expect, it } from "vitest";
  * Round 4A added a SECOND, independent admin surface at `src/app/admin`
  * (the agency leads admin — see CLAUDE.md's "Round 4A decision" note). That
  * was a deliberate, explicitly-confirmed exception to the rule above, in
- * the same category as `/masterclass/admin`: an internal, Basic-Auth-gated
- * staff tool, not a client-facing account/dashboard system. This file was
+ * the same category as `/masterclass/admin`: an internal, separately-gated
+ * staff tool (its own sign-in session since Phase 1c), not a client-facing account/dashboard system. This file was
  * updated accordingly to assert TWO independently-gated admin surfaces with
  * separate credentials, instead of asserting only one may exist.
  */
@@ -68,15 +68,15 @@ describe("admin surfaces stay isolated from any client-facing dashboard/auth sys
     expect(existsSync(path.join(projectRoot, "src/app/masterclass/admin/leads"))).toBe(false);
   });
 
-  it("the two admin surfaces read separate env vars for their credentials and rate-limit secret", async () => {
+  it("the two admin surfaces read separate env vars for their credentials", async () => {
     const { getAdminAuthEnv } = await import("@/lib/masterclass/env");
-    const { getAgencyAdminAuthEnv, getAgencyAdminRateLimitSecret } = await import("@/lib/agency-admin/env");
+    const { getAdminLoginEnv } = await import("@/lib/agency-admin/env");
 
-    // Purely a static/structural check (no env stubbed) — both accessors
-    // must exist as independent functions reading independent variable
-    // names, not the same underlying env var under two names.
+    // Purely a static/structural check (no env stubbed): the masterclass
+    // admin keeps its own Basic Auth (MASTERCLASS_ADMIN_*), the agency admin
+    // has only its sign-in session (ADMIN_*), never the same env var under
+    // two names.
     expect(typeof getAdminAuthEnv).toBe("function");
-    expect(typeof getAgencyAdminAuthEnv).toBe("function");
-    expect(typeof getAgencyAdminRateLimitSecret).toBe("function");
+    expect(typeof getAdminLoginEnv).toBe("function");
   });
 });

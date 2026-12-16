@@ -13,8 +13,7 @@ import { ADMIN_PATH_HEADER, adminLoginUrl } from "@/lib/agency-admin/safe-next";
  * fails if a page leaves this out.
  *
  * Signed out, it redirects to `/admin/login?next=<this page>`; the path
- * comes from the header `src/proxy.ts` sets (absent in basic mode, where
- * the proxy's own Basic Auth challenge runs first and `next` is `/admin`).
+ * comes from the header `src/proxy.ts` sets (`/admin` when it is absent).
  */
 export async function requireAdminPage(): Promise<AgencyAdminIdentity> {
   const identity = await getAgencyAdminIdentity();

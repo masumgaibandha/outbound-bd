@@ -7,23 +7,21 @@ import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vites
 
 const headersMock = vi.hoisted(() => vi.fn());
 vi.mock("next/headers", () => ({ headers: headersMock }));
+// The admin's session check, faked: `signedIn` in mockAdminRequestHeaders() decides it.
+vi.mock("@/lib/agency-admin/session", async (importOriginal) =>
+  (await import("../helpers/agency-admin-request")).withFakeAdminSession(importOriginal),
+);
 
 import { connectToDatabase } from "@/lib/mongoose";
 import { Client } from "@/lib/models/client";
 import { Payment } from "@/lib/models/payment";
 import { RATE_LIMIT_COLLECTION } from "@/lib/masterclass/rate-limit";
 import { GET } from "@/app/admin/(panel)/payments/export/route";
+import { adminSession } from "../helpers/agency-admin-request";
 
-const ADMIN_USER = "qa-agency-admin";
-const ADMIN_PASSWORD = "qa-correct-horse-battery-staple";
-
-function basicAuthHeader(user: string, password: string): string {
-  return `Basic ${Buffer.from(`${user}:${password}`).toString("base64")}`;
-}
-
-function mockHeaders(authorization: string | null) {
+function mockHeaders(signedIn: boolean) {
   const map = new Map<string, string>();
-  if (authorization !== null) map.set("authorization", authorization);
+  adminSession.signedIn = signedIn;
   map.set("x-forwarded-for", "203.0.113.68");
   headersMock.mockResolvedValue({ get: (key: string) => map.get(key.toLowerCase()) ?? null });
 }
@@ -54,9 +52,6 @@ describe("GET /admin/payments/export", () => {
     await Promise.all([Payment.deleteMany({}), Client.deleteMany({})]);
 
     vi.unstubAllEnvs();
-    vi.stubEnv("AGENCY_ADMIN_USER", ADMIN_USER);
-    vi.stubEnv("AGENCY_ADMIN_PASSWORD", ADMIN_PASSWORD);
-    vi.stubEnv("AGENCY_ADMIN_RATE_LIMIT_SECRET", "qa-agency-rate-limit-secret");
   });
 
   afterEach(() => {
@@ -70,13 +65,13 @@ describe("GET /admin/payments/export", () => {
   });
 
   it("rejects an unauthenticated request with 401", async () => {
-    mockHeaders(null);
+    mockHeaders(false);
     const response = await GET(exportRequest());
     expect(response.status).toBe(401);
   });
 
-  it("returns a UTF-8 BOM-prefixed CSV for correct credentials", async () => {
-    mockHeaders(basicAuthHeader(ADMIN_USER, ADMIN_PASSWORD));
+  it("returns a UTF-8 BOM-prefixed CSV for a signed-in admin", async () => {
+    mockHeaders(true);
     const client = await createTestClient();
     await Payment.create({
       clientId: client._id,
@@ -96,7 +91,7 @@ describe("GET /admin/payments/export", () => {
   });
 
   it("applies the same filters as the payments list (method)", async () => {
-    mockHeaders(basicAuthHeader(ADMIN_USER, ADMIN_PASSWORD));
+    mockHeaders(true);
     const client = await createTestClient();
     await Payment.create({
       clientId: client._id,
@@ -124,7 +119,7 @@ describe("GET /admin/payments/export", () => {
   });
 
   it("builds the filename from the date range", async () => {
-    mockHeaders(basicAuthHeader(ADMIN_USER, ADMIN_PASSWORD));
+    mockHeaders(true);
     const response = await GET(exportRequest("?from=2026-09-01&to=2026-09-30"));
     expect(response.headers.get("Content-Disposition")).toContain(
       "outboundbd-payments-2026-09-01-to-2026-09-30.csv",

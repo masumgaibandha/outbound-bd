@@ -2,7 +2,6 @@ import { spawnSync } from "node:child_process";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { decodeBasicAuth, verifyBasicAuth } from "@/lib/agency-admin/basic-auth";
 import {
   hashPassword,
   parsePasswordHash,
@@ -113,7 +112,6 @@ describe("safeAdminNext", () => {
     "admin/leads",
     "/admin/login",
     "/admin/login?next=/admin",
-    "/admin/browser-sign-in",
     "javascript:alert(1)",
   ])("falls back to /admin for %s", (raw) => {
     expect(safeAdminNext(raw)).toBe("/admin");
@@ -123,19 +121,6 @@ describe("safeAdminNext", () => {
     expect(adminLoginUrl("/admin")).toBe("/admin/login");
     expect(adminLoginUrl("https://evil.example.com")).toBe("/admin/login");
     expect(adminLoginUrl("/admin/leads?status=NEW")).toBe("/admin/login?next=%2Fadmin%2Fleads%3Fstatus%3DNEW");
-  });
-});
-
-describe("Basic Auth helper", () => {
-  const header = (value: string) => `Basic ${Buffer.from(value).toString("base64")}`;
-
-  it("returns the user only when both fields match", () => {
-    const expected = { username: "agency-admin", password: "pass:with:colons" };
-    expect(verifyBasicAuth(header("agency-admin:pass:with:colons"), expected)).toBe("agency-admin");
-    expect(verifyBasicAuth(header("agency-admin:wrong"), expected)).toBeNull();
-    expect(verifyBasicAuth(header("agency-admin:pass:with:colons"), null)).toBeNull();
-    expect(verifyBasicAuth("Bearer token", expected)).toBeNull();
-    expect(decodeBasicAuth(header("no-separator"))).toBeNull();
   });
 });
 

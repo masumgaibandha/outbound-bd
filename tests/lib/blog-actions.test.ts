@@ -6,6 +6,10 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 
 const headersMock = vi.hoisted(() => vi.fn());
 vi.mock("next/headers", () => ({ headers: headersMock }));
+// The admin's session check, faked: `signedIn` in mockAdminRequestHeaders() decides it.
+vi.mock("@/lib/agency-admin/session", async (importOriginal) =>
+  (await import("../helpers/agency-admin-request")).withFakeAdminSession(importOriginal),
+);
 
 const revalidatePathMock = vi.hoisted(() => vi.fn());
 vi.mock("next/cache", () => ({ revalidatePath: revalidatePathMock }));
@@ -27,12 +31,12 @@ import {
   deletePostAction,
   savePostAction,
 } from "@/app/admin/(panel)/blog/actions";
-import { NOT_AUTHORIZED_MESSAGE, ORIGIN_REJECTED_MESSAGE } from "@/lib/agency-admin/messages";
+import { ORIGIN_REJECTED_MESSAGE, SESSION_EXPIRED_MESSAGE } from "@/lib/agency-admin/messages";
 import { RATE_LIMIT_COLLECTION } from "@/lib/masterclass/rate-limit";
 import { BlogCategory } from "@/lib/models/blog-category";
 import { BlogPost } from "@/lib/models/blog-post";
 import { connectToDatabase } from "@/lib/mongoose";
-import { mockAdminRequestHeaders, stubAgencyAdminEnv } from "../helpers/agency-admin-request";
+import { mockAdminRequestHeaders } from "../helpers/agency-admin-request";
 
 const initial = { ok: true, message: "" };
 
@@ -82,7 +86,6 @@ beforeEach(async () => {
   ]);
   await BlogCategory.create({ name: "Cold Email", slug: "cold-email" });
   vi.unstubAllEnvs();
-  stubAgencyAdminEnv();
 });
 
 afterEach(() => {
@@ -136,8 +139,8 @@ describe("savePostAction", () => {
   });
 
   it("rejects an unauthorized request", async () => {
-    mockAdminRequestHeaders(headersMock, { authorization: null });
-    expect(await savePostAction(null, initial, postForm())).toEqual({ ok: false, message: NOT_AUTHORIZED_MESSAGE });
+    mockAdminRequestHeaders(headersMock, { signedIn: false });
+    expect(await savePostAction(null, initial, postForm())).toEqual({ ok: false, message: SESSION_EXPIRED_MESSAGE });
     expect(await BlogPost.countDocuments()).toBe(0);
   });
 
@@ -160,8 +163,8 @@ describe("deletePostAction", () => {
 
   it("rejects an unauthorized request and keeps the post", async () => {
     const existing = await createPost();
-    mockAdminRequestHeaders(headersMock, { authorization: null });
-    expect(await deletePostAction(existing.id)).toEqual({ ok: false, message: NOT_AUTHORIZED_MESSAGE });
+    mockAdminRequestHeaders(headersMock, { signedIn: false });
+    expect(await deletePostAction(existing.id)).toEqual({ ok: false, message: SESSION_EXPIRED_MESSAGE });
     expect(await BlogPost.countDocuments()).toBe(1);
   });
 

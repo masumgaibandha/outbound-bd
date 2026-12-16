@@ -6,6 +6,10 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 
 const headersMock = vi.hoisted(() => vi.fn());
 vi.mock("next/headers", () => ({ headers: headersMock }));
+// The admin's session check, faked: `signedIn` in mockAdminRequestHeaders() decides it.
+vi.mock("@/lib/agency-admin/session", async (importOriginal) =>
+  (await import("../helpers/agency-admin-request")).withFakeAdminSession(importOriginal),
+);
 
 const revalidatePathMock = vi.hoisted(() => vi.fn());
 const updateTagMock = vi.hoisted(() => vi.fn());
@@ -17,7 +21,7 @@ vi.mock("next/cache", () => ({
 }));
 
 import { updateClientAction, updateClientWorkspaceAction } from "@/app/admin/(panel)/clients/actions";
-import { NOT_AUTHORIZED_MESSAGE, ORIGIN_REJECTED_MESSAGE } from "@/lib/agency-admin/messages";
+import { ORIGIN_REJECTED_MESSAGE, SESSION_EXPIRED_MESSAGE } from "@/lib/agency-admin/messages";
 import { computeWorkspaceCapacity } from "@/lib/infrastructure/capacity";
 import { getAdminWorkspaceCapacity, getWorkspaceUsage } from "@/lib/infrastructure/capacity-repository";
 import { getPublicInfrastructure } from "@/lib/infrastructure/get-public-infrastructure";
@@ -26,7 +30,7 @@ import { Client } from "@/lib/models/client";
 import { SiteContent } from "@/lib/models/site-content";
 import { connectToDatabase } from "@/lib/mongoose";
 import { INFRASTRUCTURE_DEFAULT, infrastructureContentSchema } from "@/lib/site-content/infrastructure";
-import { basicAuthHeader, mockAdminRequestHeaders, stubAgencyAdminEnv } from "../helpers/agency-admin-request";
+import { mockAdminRequestHeaders } from "../helpers/agency-admin-request";
 
 let clientCounter = 0;
 async function makeClient(overrides: Record<string, unknown> = {}) {
@@ -67,7 +71,6 @@ beforeEach(async () => {
     connection.connection.db?.collection(RATE_LIMIT_COLLECTION).deleteMany({}),
   ]);
   vi.unstubAllEnvs();
-  stubAgencyAdminEnv();
 });
 
 afterEach(() => {
@@ -176,16 +179,16 @@ describe("updateClientWorkspaceAction", () => {
     expect(await getWorkspaceUsage()).toEqual({ workspacesUsed: 0, leadsAllocated: 0 });
   });
 
-  it("rejects bad leads, wrong credentials and cross-origin calls without saving", async () => {
+  it("rejects bad leads, signed-out requests and cross-origin calls without saving", async () => {
     const id = await makeClient();
     mockAdminRequestHeaders(headersMock);
     const bad = await updateClientWorkspaceAction(id, { ok: true, message: "" }, workspaceForm({ assigned: true, activeLeads: "lots" }));
     expect(bad.ok).toBe(false);
 
-    mockAdminRequestHeaders(headersMock, { authorization: basicAuthHeader("qa-agency-admin", "wrong") });
+    mockAdminRequestHeaders(headersMock, { signedIn: false });
     expect(await updateClientWorkspaceAction(id, { ok: true, message: "" }, workspaceForm({ assigned: true }))).toEqual({
       ok: false,
-      message: NOT_AUTHORIZED_MESSAGE,
+      message: SESSION_EXPIRED_MESSAGE,
     });
     mockAdminRequestHeaders(headersMock, { origin: "https://evil.example" });
     expect(await updateClientWorkspaceAction(id, { ok: true, message: "" }, workspaceForm({ assigned: true }))).toEqual({

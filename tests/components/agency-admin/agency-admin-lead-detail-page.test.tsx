@@ -10,7 +10,7 @@ import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
 
 // Every admin page checks the session first (requireAdminPage); that check has its own tests.
 vi.mock("@/lib/agency-admin/page-guard", () => ({
-  requireAdminPage: async () => ({ actor: "qa-admin", via: "basic" }),
+  requireAdminPage: async () => ({ actor: "Masum", sessionId: "64b000000000000000000001" }),
 }));
 
 // `CreateClientForm` (rendered here for a WON lead with no client yet)

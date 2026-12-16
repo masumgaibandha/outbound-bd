@@ -27,7 +27,7 @@ import {
 import { getAgencyAdminIdentity, requireAgencyAdmin } from "@/lib/agency-admin/admin-auth";
 import { authorizeAgencyAdminAction } from "@/lib/agency-admin/authorize";
 import { getAdminLoginEnv } from "@/lib/agency-admin/env";
-import { NOT_AUTHORIZED_MESSAGE, SESSION_EXPIRED_MESSAGE } from "@/lib/agency-admin/messages";
+import { SESSION_EXPIRED_MESSAGE } from "@/lib/agency-admin/messages";
 import { requireAdminPage } from "@/lib/agency-admin/page-guard";
 import { hashPassword } from "@/lib/agency-admin/password";
 import { ADMIN_PATH_HEADER } from "@/lib/agency-admin/safe-next";
@@ -62,13 +62,18 @@ function mockRequestHeaders(opts: { authorization?: string | null; origin?: stri
   headersMock.mockResolvedValue({ get: (key: string) => map.get(key.toLowerCase()) ?? null });
 }
 
-function stubLoginEnv(mode: "basic" | "both" | "session", hash = passwordHash) {
-  vi.stubEnv("ADMIN_AUTH_MODE", mode);
+function stubLoginEnv(hash = passwordHash) {
   vi.stubEnv("ADMIN_EMAIL", "masum@example.com");
   vi.stubEnv("ADMIN_PASSWORD_HASH", hash);
   vi.stubEnv("ADMIN_SESSION_SECRET", SECRET);
+}
+
+/** The removed Basic Auth's old settings, to prove nothing reads them any more. */
+function stubRetiredBasicAuthEnv(mode: string) {
+  vi.stubEnv("ADMIN_AUTH_MODE", mode);
   vi.stubEnv("AGENCY_ADMIN_USER", "agency-admin");
   vi.stubEnv("AGENCY_ADMIN_PASSWORD", "correct-horse-battery-staple");
+  vi.stubEnv("AGENCY_ADMIN_RATE_LIMIT_SECRET", "retired-rate-limit-secret");
 }
 
 /** Creates a session record and puts its cookie in the jar, as a browser would hold it. */
@@ -121,7 +126,7 @@ afterAll(async () => {
 
 describe("sign-in sessions", () => {
   it("stores only a hash of the session id, never the cookie value", async () => {
-    stubLoginEnv("session");
+    stubLoginEnv();
     const session = await signIn();
     const record = await AdminSession.findOne().lean();
     const [id] = session.cookieValue.split(".");
@@ -129,18 +134,15 @@ describe("sign-in sessions", () => {
     expect(JSON.stringify(record)).not.toContain(id);
   });
 
-  it("signs in as Masum, and ignores a session cookie in basic mode", async () => {
-    stubLoginEnv("session");
+  it("signs in as Masum", async () => {
+    stubLoginEnv();
     await signIn();
-    await expect(getAgencyAdminIdentity()).resolves.toMatchObject({ actor: "Masum", via: "session" });
+    await expect(getAgencyAdminIdentity()).resolves.toMatchObject({ actor: "Masum" });
     await expect(requireAgencyAdmin()).resolves.toBe("Masum");
-
-    vi.stubEnv("ADMIN_AUTH_MODE", "");
-    await expect(getAgencyAdminIdentity()).resolves.toBeNull();
   });
 
   it("ends a default session after 12 hours idle", async () => {
-    stubLoginEnv("session");
+    stubLoginEnv();
     await signIn({ now: new Date(Date.now() - 11 * HOUR_MS) });
     await expect(getAgencyAdminIdentity()).resolves.not.toBeNull();
 
@@ -150,7 +152,7 @@ describe("sign-in sessions", () => {
   });
 
   it("ends any session at its absolute limit, even while active", async () => {
-    stubLoginEnv("session");
+    stubLoginEnv();
     const session = await signIn({ now: new Date(Date.now() - 6 * DAY_MS) });
     // Kept active: last seen just now.
     await AdminSession.updateOne({}, { $set: { lastSeenAt: new Date(), idleExpiresAt: session.expiresAt } });
@@ -161,7 +163,7 @@ describe("sign-in sessions", () => {
   });
 
   it("keeps a 'Keep me signed in' session for 7 days idle and 30 days in total", async () => {
-    stubLoginEnv("session");
+    stubLoginEnv();
     const createdAt = new Date(Date.now() - 6 * DAY_MS);
     const session = await signIn({ persistent: true, now: createdAt });
     expect(session.expiresAt.getTime()).toBe(createdAt.getTime() + SESSION_TIMING.persistent.absoluteMs);
@@ -173,7 +175,7 @@ describe("sign-in sessions", () => {
   });
 
   it("refreshes the idle timer at most every 15 minutes", async () => {
-    stubLoginEnv("session");
+    stubLoginEnv();
     await signIn({ now: new Date(Date.now() - 20 * 60 * 1000) });
     const before = await AdminSession.findOne().lean();
     await getAgencyAdminIdentity();
@@ -187,7 +189,7 @@ describe("sign-in sessions", () => {
   });
 
   it("signs every session out when ADMIN_PASSWORD_HASH changes", async () => {
-    stubLoginEnv("session");
+    stubLoginEnv();
     await signIn();
     await expect(getAgencyAdminIdentity()).resolves.not.toBeNull();
 
@@ -197,7 +199,7 @@ describe("sign-in sessions", () => {
   });
 
   it("rejects a forged cookie and a cookie whose record was deleted", async () => {
-    stubLoginEnv("session");
+    stubLoginEnv();
     cookieJar.set(adminSessionCookieName(), `${"A".repeat(43)}.${Date.now() + DAY_MS}.forged`);
     await expect(getAgencyAdminIdentity()).resolves.toBeNull();
 
@@ -207,7 +209,7 @@ describe("sign-in sessions", () => {
   });
 
   it("fails closed when the sign-in env vars are missing or the secret is short", async () => {
-    stubLoginEnv("session");
+    stubLoginEnv();
     await signIn();
     vi.stubEnv("ADMIN_SESSION_SECRET", "too-short");
     await expect(getAgencyAdminIdentity()).resolves.toBeNull();
@@ -216,41 +218,41 @@ describe("sign-in sessions", () => {
   });
 });
 
-describe("ADMIN_AUTH_MODE", () => {
+describe("the retired Basic Auth (Phase 1c)", () => {
   const basic = basicAuthHeader("agency-admin", "correct-horse-battery-staple");
 
-  it("both: a session or the Basic credentials", async () => {
-    stubLoginEnv("both");
-    mockRequestHeaders({ authorization: basic });
-    await expect(getAgencyAdminIdentity()).resolves.toEqual({ actor: "agency-admin", via: "basic" });
+  it.each(["basic", "both", "session", ""])(
+    "refuses the old Basic credentials with ADMIN_AUTH_MODE=%j still set, and still takes a session",
+    async (mode) => {
+      stubLoginEnv();
+      stubRetiredBasicAuthEnv(mode);
+      mockRequestHeaders({ authorization: basic });
+      await expect(getAgencyAdminIdentity()).resolves.toBeNull();
+      await expect(authorizeAgencyAdminAction()).resolves.toEqual({ ok: false, message: SESSION_EXPIRED_MESSAGE });
 
-    mockRequestHeaders();
-    await expect(getAgencyAdminIdentity()).resolves.toBeNull();
-    await signIn();
-    await expect(getAgencyAdminIdentity()).resolves.toMatchObject({ actor: "Masum", via: "session" });
-  });
+      await signIn();
+      await expect(getAgencyAdminIdentity()).resolves.toMatchObject({ actor: "Masum" });
+    },
+  );
 
-  it("session: the Basic credentials alone are refused", async () => {
-    stubLoginEnv("session");
+  it("fails closed with only the old Basic env vars set", async () => {
+    stubRetiredBasicAuthEnv("basic");
     mockRequestHeaders({ authorization: basic });
-    await expect(getAgencyAdminIdentity()).resolves.toBeNull();
+    await expect(requireAgencyAdmin()).rejects.toThrow();
   });
 });
 
-describe("authorizeAgencyAdminAction with the sign-in page on", () => {
+describe("authorizeAgencyAdminAction", () => {
   it("answers 'session ended' when signed out, so the UI can open the sign-in dialog", async () => {
-    stubLoginEnv("session");
+    stubLoginEnv();
     await expect(authorizeAgencyAdminAction()).resolves.toEqual({ ok: false, message: SESSION_EXPIRED_MESSAGE });
 
-    stubLoginEnv("both");
+    vi.unstubAllEnvs();
     await expect(authorizeAgencyAdminAction()).resolves.toEqual({ ok: false, message: SESSION_EXPIRED_MESSAGE });
-
-    vi.stubEnv("ADMIN_AUTH_MODE", "");
-    await expect(authorizeAgencyAdminAction()).resolves.toEqual({ ok: false, message: NOT_AUTHORIZED_MESSAGE });
   });
 
   it("passes a signed-in session with Masum as the actor, still checking the origin", async () => {
-    stubLoginEnv("session");
+    stubLoginEnv();
     await signIn();
     await expect(authorizeAgencyAdminAction()).resolves.toEqual({ ok: true, actor: "Masum" });
 
@@ -261,7 +263,7 @@ describe("authorizeAgencyAdminAction with the sign-in page on", () => {
 
 describe("requireAdminPage", () => {
   it("redirects a signed-out page load to the sign-in page with that page as next", async () => {
-    stubLoginEnv("session");
+    stubLoginEnv();
     mockRequestHeaders({ path: "/admin/leads?status=NEW" });
     await expect(redirectTarget(requireAdminPage())).resolves.toBe(
       "/admin/login?next=%2Fadmin%2Fleads%3Fstatus%3DNEW",
@@ -269,16 +271,9 @@ describe("requireAdminPage", () => {
   });
 
   it("returns the identity when signed in", async () => {
-    stubLoginEnv("session");
+    stubLoginEnv();
     await signIn();
-    await expect(requireAdminPage()).resolves.toMatchObject({ actor: "Masum", via: "session" });
-  });
-
-  it("in basic mode, still accepts the Basic credentials", async () => {
-    vi.stubEnv("AGENCY_ADMIN_USER", "agency-admin");
-    vi.stubEnv("AGENCY_ADMIN_PASSWORD", "correct-horse-battery-staple");
-    mockRequestHeaders({ authorization: basicAuthHeader("agency-admin", "correct-horse-battery-staple") });
-    await expect(requireAdminPage()).resolves.toEqual({ actor: "agency-admin", via: "basic" });
+    await expect(requireAdminPage()).resolves.toMatchObject({ actor: "Masum" });
   });
 });
 
@@ -286,7 +281,7 @@ describe("sign out", () => {
   const INITIAL = { ok: false, message: "" };
 
   it("signs this browser out: deletes its record, clears the cookie, goes to the sign-in page", async () => {
-    stubLoginEnv("session");
+    stubLoginEnv();
     await signIn();
     const other = await createAdminSession(getAdminLoginEnv()!, { persistent: false, userAgent: "Other", country: null });
     expect(other).toBeDefined();
@@ -297,7 +292,7 @@ describe("sign out", () => {
   });
 
   it("refuses a sign-out posted from another site", async () => {
-    stubLoginEnv("session");
+    stubLoginEnv();
     await signIn();
     mockRequestHeaders({ origin: "https://evil.example.com" });
     await expect(redirectTarget(signOutAction())).resolves.toBe("/admin");
@@ -305,7 +300,7 @@ describe("sign out", () => {
   });
 
   it("signs out another browser from the Account page and keeps this one", async () => {
-    stubLoginEnv("session");
+    stubLoginEnv();
     await signIn();
     const env = getAdminLoginEnv()!;
     await createAdminSession(env, { persistent: true, userAgent: "Other phone", country: null });
@@ -321,7 +316,7 @@ describe("sign out", () => {
   });
 
   it("signing out this browser's own row goes to the sign-in page", async () => {
-    stubLoginEnv("session");
+    stubLoginEnv();
     await signIn();
     const [own] = await listActiveAdminSessions();
     const formData = new FormData();
@@ -331,7 +326,7 @@ describe("sign out", () => {
   });
 
   it("signs out everywhere, and needs a signed-in admin to do it", async () => {
-    stubLoginEnv("session");
+    stubLoginEnv();
     await expect(signOutEverywhereAction()).resolves.toEqual({
       ok: false,
       message: SESSION_EXPIRED_MESSAGE,

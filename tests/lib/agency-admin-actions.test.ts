@@ -8,6 +8,10 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 
 const headersMock = vi.hoisted(() => vi.fn());
 vi.mock("next/headers", () => ({ headers: headersMock }));
+// The admin's session check, faked: `signedIn` in mockAdminRequestHeaders() decides it.
+vi.mock("@/lib/agency-admin/session", async (importOriginal) =>
+  (await import("../helpers/agency-admin-request")).withFakeAdminSession(importOriginal),
+);
 
 // `revalidatePath` requires a live Next.js request-handling store that
 // doesn't exist when a Server Action is invoked directly from a test.
@@ -27,10 +31,9 @@ import {
   setFollowUpAction,
   updateLeadDetailsAction,
 } from "@/app/admin/(panel)/leads/actions";
-import { NOT_AUTHORIZED_MESSAGE, ORIGIN_REJECTED_MESSAGE } from "@/lib/agency-admin/messages";
+import { ORIGIN_REJECTED_MESSAGE, SESSION_EXPIRED_MESSAGE } from "@/lib/agency-admin/messages";
+import { ADMIN_ACTOR, adminSession } from "../helpers/agency-admin-request";
 
-const ADMIN_USER = "qa-agency-admin";
-const ADMIN_PASSWORD = "qa-correct-horse-battery-staple";
 // The forwarded host/proto stand in for whatever Vercel sets per deployment
 // (Production, or any ephemeral Preview URL) — the action derives its
 // expected origin from these, never from a fixed configured URL. See
@@ -38,13 +41,9 @@ const ADMIN_PASSWORD = "qa-correct-horse-battery-staple";
 const FORWARDED_HOST = "outbound-preview-abc123.vercel.app";
 const MATCHING_ORIGIN = `https://${FORWARDED_HOST}`;
 
-function basicAuthHeader(user: string, password: string): string {
-  return `Basic ${Buffer.from(`${user}:${password}`).toString("base64")}`;
-}
-
 function mockRequestHeaders(
   opts: {
-    authorization?: string | null;
+    signedIn?: boolean;
     origin?: string | null;
     secFetchSite?: string | null;
     forwardedHost?: string | null;
@@ -53,7 +52,7 @@ function mockRequestHeaders(
   } = {},
 ) {
   const {
-    authorization = basicAuthHeader(ADMIN_USER, ADMIN_PASSWORD),
+    signedIn = true,
     origin = MATCHING_ORIGIN,
     secFetchSite = "same-origin",
     forwardedHost = FORWARDED_HOST,
@@ -61,7 +60,7 @@ function mockRequestHeaders(
     ip = "203.0.113.9",
   } = opts;
   const map = new Map<string, string>();
-  if (authorization !== null) map.set("authorization", authorization);
+  adminSession.signedIn = signedIn;
   if (origin !== null) map.set("origin", origin);
   if (secFetchSite !== null) map.set("sec-fetch-site", secFetchSite);
   if (forwardedHost !== null) map.set("x-forwarded-host", forwardedHost);
@@ -97,9 +96,6 @@ beforeEach(async () => {
   ]);
 
   vi.unstubAllEnvs();
-  vi.stubEnv("AGENCY_ADMIN_USER", ADMIN_USER);
-  vi.stubEnv("AGENCY_ADMIN_PASSWORD", ADMIN_PASSWORD);
-  vi.stubEnv("AGENCY_ADMIN_RATE_LIMIT_SECRET", "qa-agency-rate-limit-secret");
 });
 
 afterEach(() => {
@@ -126,12 +122,12 @@ describe("changeStatusAction", () => {
     expect(fresh?.status).toBe("CONTACTED");
     const activity = await LeadActivity.find({ leadId: lead._id }).lean();
     expect(activity).toHaveLength(1);
-    expect(activity[0]).toMatchObject({ type: "status", fromStatus: "NEW", toStatus: "CONTACTED", actor: ADMIN_USER });
+    expect(activity[0]).toMatchObject({ type: "status", fromStatus: "NEW", toStatus: "CONTACTED", actor: ADMIN_ACTOR });
   });
 
   it("rejects an unauthorized request and never mutates the document", async () => {
     const lead = await createLead();
-    mockRequestHeaders({ authorization: null });
+    mockRequestHeaders({ signedIn: false });
 
     const formData = new FormData();
     formData.set("status", "CONTACTED");
@@ -153,7 +149,7 @@ describe("changeStatusAction", () => {
     expect(result.ok).toBe(true);
   });
 
-  it("rejects a cross-origin request even with correct credentials, with a distinct message from an auth failure", async () => {
+  it("rejects a cross-origin request even when signed in, with a distinct message from an auth failure", async () => {
     const lead = await createLead();
     mockRequestHeaders({ origin: "https://evil.example.com" });
 
@@ -162,12 +158,12 @@ describe("changeStatusAction", () => {
     const result = await changeStatusAction(String(lead._id), { ok: true, message: "" }, formData);
 
     expect(result).toEqual({ ok: false, message: ORIGIN_REJECTED_MESSAGE });
-    expect(result.message).not.toBe(NOT_AUTHORIZED_MESSAGE);
+    expect(result.message).not.toBe(SESSION_EXPIRED_MESSAGE);
     const fresh = await Inquiry.findById(lead._id);
     expect(fresh?.status).toBe("NEW");
   });
 
-  it("rejects when the Origin header is missing entirely, even with correct credentials and a matching forwarded host", async () => {
+  it("rejects when the Origin header is missing entirely, even when signed in and a matching forwarded host", async () => {
     const lead = await createLead();
     mockRequestHeaders({ origin: null });
 
@@ -182,24 +178,24 @@ describe("changeStatusAction", () => {
 
   it("rejects on auth failure with the auth message, even when the origin would otherwise match", async () => {
     const lead = await createLead();
-    mockRequestHeaders({ authorization: null });
+    mockRequestHeaders({ signedIn: false });
 
     const formData = new FormData();
     formData.set("status", "CONTACTED");
     const result = await changeStatusAction(String(lead._id), { ok: true, message: "" }, formData);
 
-    expect(result).toEqual({ ok: false, message: NOT_AUTHORIZED_MESSAGE });
+    expect(result).toEqual({ ok: false, message: SESSION_EXPIRED_MESSAGE });
   });
 
   it("rejects on auth failure even when the origin is ALSO mismatched — the auth message wins, never the origin one", async () => {
     const lead = await createLead();
-    mockRequestHeaders({ authorization: null, origin: "https://evil.example.com" });
+    mockRequestHeaders({ signedIn: false, origin: "https://evil.example.com" });
 
     const formData = new FormData();
     formData.set("status", "CONTACTED");
     const result = await changeStatusAction(String(lead._id), { ok: true, message: "" }, formData);
 
-    expect(result).toEqual({ ok: false, message: NOT_AUTHORIZED_MESSAGE });
+    expect(result).toEqual({ ok: false, message: SESSION_EXPIRED_MESSAGE });
     const fresh = await Inquiry.findById(lead._id);
     expect(fresh?.status).toBe("NEW");
   });
@@ -238,7 +234,7 @@ describe("addNoteAction", () => {
     expect(result.ok).toBe(true);
     const notes = await LeadActivity.find({ leadId: lead._id, type: "note" }).lean();
     expect(notes).toHaveLength(1);
-    expect(notes[0]).toMatchObject({ text: "Called, left voicemail.", actor: ADMIN_USER });
+    expect(notes[0]).toMatchObject({ text: "Called, left voicemail.", actor: ADMIN_ACTOR });
   });
 
   it("rejects an empty note", async () => {
@@ -255,13 +251,13 @@ describe("addNoteAction", () => {
 
   it("rejects an unauthorized request and never mutates the document", async () => {
     const lead = await createLead();
-    mockRequestHeaders({ authorization: null });
+    mockRequestHeaders({ signedIn: false });
 
     const formData = new FormData();
     formData.set("text", "Should not be saved.");
     const result = await addNoteAction(String(lead._id), { ok: true, message: "" }, formData);
 
-    expect(result).toEqual({ ok: false, message: NOT_AUTHORIZED_MESSAGE });
+    expect(result).toEqual({ ok: false, message: SESSION_EXPIRED_MESSAGE });
     expect(await LeadActivity.countDocuments({ leadId: lead._id })).toBe(0);
   });
 
@@ -288,7 +284,7 @@ describe("addNoteAction", () => {
     expect(await LeadActivity.countDocuments({ leadId: lead._id })).toBe(0);
   });
 
-  it("rejects when the Origin header is missing entirely, even with correct credentials", async () => {
+  it("rejects when the Origin header is missing entirely, even when signed in", async () => {
     const lead = await createLead();
     mockRequestHeaders({ origin: null });
 
@@ -310,7 +306,7 @@ describe("CRM actions (move, follow-up, edit, create)", () => {
 
     expect(result.ok).toBe(true);
     expect((await Inquiry.findById(lead._id))?.status).toBe("REPLIED");
-    expect(await LeadActivity.findOne({ leadId: lead._id }).lean()).toMatchObject({ toStatus: "REPLIED", actor: ADMIN_USER });
+    expect(await LeadActivity.findOne({ leadId: lead._id }).lean()).toMatchObject({ toStatus: "REPLIED", actor: ADMIN_ACTOR });
   });
 
   it("every CRM action refuses an unauthorized or cross-origin request without writing anything", async () => {
@@ -327,7 +323,7 @@ describe("CRM actions (move, follow-up, edit, create)", () => {
     newLead.set("email", "new@example.com");
     newLead.set("channel", "linkedin");
 
-    for (const headers of [{ authorization: null }, { origin: "https://evil.example.com" }]) {
+    for (const headers of [{ signedIn: false }, { origin: "https://evil.example.com" }]) {
       mockRequestHeaders(headers);
       expect((await moveLeadAction(id, "WON")).ok).toBe(false);
       expect((await setFollowUpAction(id, { ok: true, message: "" }, followUp)).ok).toBe(false);
@@ -402,7 +398,7 @@ describe("CSV import actions", () => {
   };
 
   it("refuse an unauthorized or cross-origin request without writing anything", async () => {
-    for (const headers of [{ authorization: null }, { origin: "https://evil.example.com" }]) {
+    for (const headers of [{ signedIn: false }, { origin: "https://evil.example.com" }]) {
       mockRequestHeaders(headers);
       expect((await previewImportAction(importRequest)).ok).toBe(false);
       expect((await commitImportAction(importRequest)).ok).toBe(false);
@@ -416,9 +412,9 @@ describe("CSV import actions", () => {
     const result = await commitImportAction(importRequest);
     expect(result.ok).toBe(true);
     if (!result.ok) return;
-    expect(await LeadImportBatch.findById(result.batchId).lean()).toMatchObject({ actor: ADMIN_USER, createdCount: 1 });
+    expect(await LeadImportBatch.findById(result.batchId).lean()).toMatchObject({ actor: ADMIN_ACTOR, createdCount: 1 });
 
-    mockRequestHeaders({ authorization: null });
+    mockRequestHeaders({ signedIn: false });
     expect((await undoImportAction(result.batchId)).ok).toBe(false);
     expect(await Inquiry.countDocuments({})).toBe(1);
 

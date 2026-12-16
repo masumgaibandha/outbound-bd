@@ -10,11 +10,15 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 
 // Every admin page checks the session first (requireAdminPage); that check has its own tests.
 vi.mock("@/lib/agency-admin/page-guard", () => ({
-  requireAdminPage: async () => ({ actor: "qa-admin", via: "basic" }),
+  requireAdminPage: async () => ({ actor: "Masum", sessionId: "64b000000000000000000001" }),
 }));
 
 const headersMock = vi.hoisted(() => vi.fn());
 vi.mock("next/headers", () => ({ headers: headersMock }));
+// The admin's session check, faked: `signedIn` in mockAdminRequestHeaders() decides it.
+vi.mock("@/lib/agency-admin/session", async (importOriginal) =>
+  (await import("../../helpers/agency-admin-request")).withFakeAdminSession(importOriginal),
+);
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
 /** Wraps the real Server Action so a test can either spy on it or replace it. */
@@ -37,7 +41,7 @@ import { dhakaDateOnlyToUtcStart } from "@/lib/agency-admin/timezone";
 import { BlogCategory } from "@/lib/models/blog-category";
 import { BlogPost } from "@/lib/models/blog-post";
 import { connectToDatabase } from "@/lib/mongoose";
-import { mockAdminRequestHeaders, stubAgencyAdminEnv } from "../../helpers/agency-admin-request";
+import { mockAdminRequestHeaders } from "../../helpers/agency-admin-request";
 
 const SAVED: PostEditorValues = {
   title: "How we book meetings",
@@ -72,7 +76,6 @@ beforeAll(async () => {
 beforeEach(async () => {
   await Promise.all([BlogPost.deleteMany({}), BlogCategory.deleteMany({})]);
   await BlogCategory.insertMany(CATEGORIES);
-  stubAgencyAdminEnv();
 });
 
 afterEach(() => {

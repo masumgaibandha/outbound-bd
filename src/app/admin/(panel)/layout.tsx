@@ -11,7 +11,6 @@ import { SessionExpiredDialog } from "@/components/admin/auth/session-expired";
 import { ExternalIcon } from "@/components/admin/ui/icons";
 import { Logo } from "@/components/public/logo";
 import { getAgencyAdminIdentity, type AgencyAdminIdentity } from "@/lib/agency-admin/admin-auth";
-import { getAdminAuthMode } from "@/lib/agency-admin/env";
 import { ADMIN_PATH_HEADER, adminLoginUrl } from "@/lib/agency-admin/safe-next";
 
 /**
@@ -29,10 +28,9 @@ import { ADMIN_PATH_HEADER, adminLoginUrl } from "@/lib/agency-admin/safe-next";
  *
  * This layout is not the auth gate: every page calls `requireAdminPage()`
  * itself (layouts don't re-render on client navigation), and every mutating
- * Server Action re-checks too (`src/lib/agency-admin/authorize.ts`). In
- * basic mode it still shows the old "Not authorized" notice; with the
- * sign-in page on it redirects to it, and mounts the in-place "Sign in
- * again" dialog for a session that ends mid-task.
+ * Server Action re-checks too (`src/lib/agency-admin/authorize.ts`).
+ * Signed out, it redirects to the sign-in page; it mounts the in-place
+ * "Sign in again" dialog for a session that ends mid-task.
  */
 export const metadata: Metadata = {
   title: "Agency Admin",
@@ -41,28 +39,15 @@ export const metadata: Metadata = {
 
 export const dynamic = "force-dynamic";
 
-function NotAuthorized() {
-  return (
-    <main className="flex min-h-screen items-center justify-center bg-canvas px-5 font-sans">
-      <div className="w-full max-w-sm rounded-xl border border-hairline bg-surface p-8 text-center shadow-sm">
-        <h1 className="text-xl text-ink">Not authorized</h1>
-        <p className="mt-2 text-sm text-ink-muted">Sign in with valid admin credentials to view this page.</p>
-      </div>
-    </main>
-  );
-}
-
 const FOOTER_LINK =
   "inline-flex items-center gap-2 rounded-lg px-3 py-2 text-on-dark-muted transition-colors hover:bg-white/5 hover:text-on-dark";
 
-function SidebarFooter({ identity, showAccount }: { identity: AgencyAdminIdentity; showAccount: boolean }) {
+function SidebarFooter({ identity }: { identity: AgencyAdminIdentity }) {
   return (
     <div className="flex flex-col gap-1 text-xs">
-      {showAccount ? (
-        <Link href="/admin/account" className={FOOTER_LINK}>
-          Account
-        </Link>
-      ) : null}
+      <Link href="/admin/account" className={FOOTER_LINK}>
+        Account
+      </Link>
       <Link
         href="/"
         target="_blank"
@@ -72,13 +57,11 @@ function SidebarFooter({ identity, showAccount }: { identity: AgencyAdminIdentit
         <ExternalIcon className="size-4" />
         View site
       </Link>
-      {identity.via === "session" ? (
-        <form action={signOutAction}>
-          <button type="submit" className={`${FOOTER_LINK} w-full text-left`}>
-            Sign out
-          </button>
-        </form>
-      ) : null}
+      <form action={signOutAction}>
+        <button type="submit" className={`${FOOTER_LINK} w-full text-left`}>
+          Sign out
+        </button>
+      </form>
       <p className="mt-2 px-3 text-on-dark-muted/80">
         Signed in as <span className="font-medium text-on-dark">{identity.actor}</span>
       </p>
@@ -87,12 +70,8 @@ function SidebarFooter({ identity, showAccount }: { identity: AgencyAdminIdentit
 }
 
 export default async function AgencyAdminLayout({ children }: { children: ReactNode }) {
-  const mode = getAdminAuthMode();
   const identity = await getAgencyAdminIdentity();
-  if (!identity) {
-    if (mode === "basic") return <NotAuthorized />;
-    redirect(adminLoginUrl((await headers()).get(ADMIN_PATH_HEADER)));
-  }
+  if (!identity) redirect(adminLoginUrl((await headers()).get(ADMIN_PATH_HEADER)));
 
   const logo = (
     <Link href="/admin" className="flex items-center gap-2.5" aria-label="Admin dashboard">
@@ -115,15 +94,15 @@ export default async function AgencyAdminLayout({ children }: { children: ReactN
             <AdminNav />
           </div>
           <div className="border-t border-white/10 pt-4">
-            <SidebarFooter identity={identity} showAccount={mode !== "basic"} />
+            <SidebarFooter identity={identity} />
           </div>
         </div>
       </aside>
 
-      <AdminMobileBar logo={logo} footer={<SidebarFooter identity={identity} showAccount={mode !== "basic"} />} />
+      <AdminMobileBar logo={logo} footer={<SidebarFooter identity={identity} />} />
 
       {/* Before the page, so its listener is in place before any page effect asks for it. */}
-      {mode === "basic" ? null : <SessionExpiredDialog />}
+      <SessionExpiredDialog />
       <div className="min-w-0">{children}</div>
     </div>
   );

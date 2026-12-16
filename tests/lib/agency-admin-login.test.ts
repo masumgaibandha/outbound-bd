@@ -33,7 +33,7 @@ import {
   TOO_MANY_ATTEMPTS_MESSAGE,
   attemptAdminSignIn,
 } from "@/lib/agency-admin/login";
-import { LOGIN_LIMITS } from "@/lib/agency-admin/login-throttle";
+import { hashLoginIp, LOGIN_LIMITS } from "@/lib/agency-admin/login-throttle";
 import { ORIGIN_REJECTED_MESSAGE } from "@/lib/agency-admin/messages";
 import { hashPassword } from "@/lib/agency-admin/password";
 import { adminSessionCookieName } from "@/lib/agency-admin/session-cookie";
@@ -104,7 +104,6 @@ beforeEach(async () => {
   sendMock.mockReset();
   sendMock.mockResolvedValue({ data: { id: "email_1" }, error: null });
   vi.unstubAllEnvs();
-  vi.stubEnv("ADMIN_AUTH_MODE", "both");
   vi.stubEnv("ADMIN_EMAIL", "Masum@Example.com");
   vi.stubEnv("ADMIN_PASSWORD_HASH", passwordHash);
   vi.stubEnv("ADMIN_SESSION_SECRET", "session-secret-for-tests-0123456789abcdef");
@@ -239,11 +238,19 @@ describe("attemptAdminSignIn", () => {
     await expect(attemptAdminSignIn(form())).resolves.toEqual({ ok: true });
   });
 
-  it("is unavailable in basic mode or without the sign-in env vars", async () => {
-    vi.stubEnv("ADMIN_AUTH_MODE", "");
-    await expect(attemptAdminSignIn(form())).resolves.toEqual({ ok: false, message: SIGN_IN_UNAVAILABLE_MESSAGE });
+  it("works whatever the retired ADMIN_AUTH_MODE says", async () => {
+    vi.stubEnv("ADMIN_AUTH_MODE", "basic");
+    await expect(attemptAdminSignIn(form())).resolves.toEqual({ ok: true });
+  });
 
-    vi.stubEnv("ADMIN_AUTH_MODE", "session");
+  it("keys the per-IP failure count with ADMIN_SESSION_SECRET, never the retired rate-limit secret", async () => {
+    vi.stubEnv("AGENCY_ADMIN_RATE_LIMIT_SECRET", "retired-rate-limit-secret");
+    await attemptAdminSignIn(form({ password: "wrong password here" }));
+    const failure = await AdminLoginFailure.findOne({ scope: "ip" }).lean();
+    expect(failure?.subjectHash).toBe(hashLoginIp("203.0.113.10", "session-secret-for-tests-0123456789abcdef"));
+  });
+
+  it("is unavailable without the sign-in env vars", async () => {
     vi.stubEnv("ADMIN_PASSWORD_HASH", "");
     await expect(attemptAdminSignIn(form())).resolves.toEqual({ ok: false, message: SIGN_IN_UNAVAILABLE_MESSAGE });
     expect(cookieJar.size).toBe(0);

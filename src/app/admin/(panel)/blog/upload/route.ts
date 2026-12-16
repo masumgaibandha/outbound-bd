@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { authorizeAgencyAdminAction } from "@/lib/agency-admin/authorize";
-import { NOT_AUTHORIZED_MESSAGE, SESSION_EXPIRED_MESSAGE } from "@/lib/agency-admin/messages";
+import { SESSION_EXPIRED_MESSAGE } from "@/lib/agency-admin/messages";
 import {
   BlogBlobNotConfiguredError,
   checkImageFile,
@@ -16,15 +16,14 @@ import { IMAGE_PURPOSES, ImageProcessingError, processBlogImage, type ImagePurpo
  * post editor's cover and OG uploads and its "Add image" button. A `cover`
  * or `og` upload is resized and compressed to JPEG first (see
  * `src/lib/blog/image-processing.ts`); `body`, the default, is stored as is.
- * Lives under `/admin` (not `/api`), so `src/proxy.ts` Basic Auth covers it,
- * and it re-checks auth plus the same-origin rule itself, like every
- * mutating Server Action here.
+ * Lives under `/admin` (not `/api`), so `src/proxy.ts` covers it too, and it
+ * re-checks the sign-in session plus the same-origin rule itself, like
+ * every mutating Server Action here.
  */
 export async function POST(request: Request): Promise<Response> {
   const authorized = await authorizeAgencyAdminAction();
   if (!authorized.ok) {
-    const status =
-      authorized.message === NOT_AUTHORIZED_MESSAGE || authorized.message === SESSION_EXPIRED_MESSAGE ? 401 : 403;
+    const status = authorized.message === SESSION_EXPIRED_MESSAGE ? 401 : 403;
     return NextResponse.json({ error: authorized.message }, { status });
   }
 

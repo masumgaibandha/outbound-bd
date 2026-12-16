@@ -1,36 +1,49 @@
 import type { Mock } from "vitest";
-import { vi } from "vitest";
 
 /**
- * Shared request-header fakes for blog admin tests (actions and the upload
- * route) — same values as the leads/clients/payments action tests.
+ * Shared request fakes for `/admin` action, route and layout tests.
+ *
+ * The admin's only sign-in is a session (`src/lib/agency-admin/session.ts`),
+ * which has its own tests with real cookies and records
+ * (`tests/lib/agency-admin-session-auth.test.ts`). Everywhere else a test
+ * swaps in this fake session module, so `signedIn` decides whether the
+ * request has a valid session:
+ *
+ *   vi.mock("@/lib/agency-admin/session", async (importOriginal) =>
+ *     (await import("../helpers/agency-admin-request")).withFakeAdminSession(importOriginal),
+ *   );
  */
-export const ADMIN_USER = "qa-agency-admin";
-export const ADMIN_PASSWORD = "qa-correct-horse-battery-staple";
+
+/** What every activity written while signed in records as its actor. */
+export const ADMIN_ACTOR = "Masum";
 const FORWARDED_HOST = "outbound-preview-abc123.vercel.app";
 export const MATCHING_ORIGIN = `https://${FORWARDED_HOST}`;
 
-export function basicAuthHeader(user: string, password: string): string {
-  return `Basic ${Buffer.from(`${user}:${password}`).toString("base64")}`;
-}
+/** Flipped by `mockAdminRequestHeaders()`; read by the fake `getCurrentAdminSession()`. */
+export const adminSession = { signedIn: true };
 
-export function stubAgencyAdminEnv() {
-  vi.stubEnv("AGENCY_ADMIN_USER", ADMIN_USER);
-  vi.stubEnv("AGENCY_ADMIN_PASSWORD", ADMIN_PASSWORD);
-  vi.stubEnv("AGENCY_ADMIN_RATE_LIMIT_SECRET", "qa-agency-rate-limit-secret");
+export const FAKE_ADMIN_SESSION = {
+  id: "64b000000000000000000001",
+  persistent: false,
+  createdAt: new Date("2026-12-01T00:00:00Z"),
+  expiresAt: new Date("2099-01-01T00:00:00Z"),
+};
+
+export async function withFakeAdminSession(importOriginal: () => Promise<unknown>) {
+  const actual = (await importOriginal()) as Record<string, unknown>;
+  return {
+    ...actual,
+    getCurrentAdminSession: async () => (adminSession.signedIn ? FAKE_ADMIN_SESSION : null),
+  };
 }
 
 export function mockAdminRequestHeaders(
   headersMock: Mock,
-  opts: { authorization?: string | null; origin?: string | null; ip?: string } = {},
+  opts: { signedIn?: boolean; origin?: string | null; ip?: string } = {},
 ) {
-  const {
-    authorization = basicAuthHeader(ADMIN_USER, ADMIN_PASSWORD),
-    origin = MATCHING_ORIGIN,
-    ip = "203.0.113.9",
-  } = opts;
+  const { signedIn = true, origin = MATCHING_ORIGIN, ip = "203.0.113.9" } = opts;
+  adminSession.signedIn = signedIn;
   const map = new Map<string, string>();
-  if (authorization !== null) map.set("authorization", authorization);
   if (origin !== null) map.set("origin", origin);
   map.set("sec-fetch-site", "same-origin");
   map.set("x-forwarded-host", FORWARDED_HOST);

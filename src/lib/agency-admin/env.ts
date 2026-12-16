@@ -3,47 +3,18 @@ import "server-only";
 import { parsePasswordHash } from "@/lib/agency-admin/password";
 
 /**
- * Server-only environment accessors for the agency leads admin at `/admin`
- * (Round 4A). Deliberately separate from `src/lib/masterclass/env.ts` — the
- * two admin surfaces (`/admin` and `/masterclass/admin`) are independently
- * gated, independently credentialed, and must never share a secret. See
- * CLAUDE.md's "Round 4A: agency leads admin" note for why this surface
- * exists and how it relates to the previously-removed general agency
- * dashboard. Every function reads `process.env` lazily, only when called.
+ * Server-only environment accessors for the agency admin at `/admin`.
+ * Deliberately separate from `src/lib/masterclass/env.ts`: the two admin
+ * surfaces (`/admin` and `/masterclass/admin`) are independently gated,
+ * independently credentialed, and must never share a secret. See
+ * CLAUDE.md's "Admin sign-in" note. Every function reads `process.env`
+ * lazily, only when called.
+ *
+ * The sign-in session is the only way into `/admin` (Phase 1c). The old
+ * HTTP Basic Auth (`AGENCY_ADMIN_USER`/`AGENCY_ADMIN_PASSWORD`), its rate
+ * limit secret (`AGENCY_ADMIN_RATE_LIMIT_SECRET`) and `ADMIN_AUTH_MODE`
+ * are not read anywhere any more.
  */
-
-export interface AgencyAdminAuthEnv {
-  username: string;
-  password: string;
-}
-
-/** `null` if either credential is missing — `/admin` fails closed, never with a default credential. */
-export function getAgencyAdminAuthEnv(): AgencyAdminAuthEnv | null {
-  const username = process.env.AGENCY_ADMIN_USER;
-  const password = process.env.AGENCY_ADMIN_PASSWORD;
-  if (!username || !password) return null;
-  return { username, password };
-}
-
-/** `null` if the rate-limit secret is missing — same fail-closed contract as the credentials above. */
-export function getAgencyAdminRateLimitSecret(): string | null {
-  const secret = process.env.AGENCY_ADMIN_RATE_LIMIT_SECRET;
-  return secret && secret.length > 0 ? secret : null;
-}
-
-/**
- * Which sign-in `/admin` uses. Unset, empty or anything unknown is
- * `"basic"`: exactly the original HTTP Basic Auth behaviour, so deploying
- * the sign-in page changes nothing until this is set on purpose.
- * - `"both"`: a sign-in session or the old Basic credentials.
- * - `"session"`: a sign-in session only.
- */
-export type AdminAuthMode = "basic" | "both" | "session";
-
-export function getAdminAuthMode(): AdminAuthMode {
-  const raw = process.env.ADMIN_AUTH_MODE?.trim().toLowerCase();
-  return raw === "both" || raw === "session" ? raw : "basic";
-}
 
 export interface AdminLoginEnv {
   /** Lower-cased. */

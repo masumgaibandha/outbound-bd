@@ -8,6 +8,10 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 
 const headersMock = vi.hoisted(() => vi.fn());
 vi.mock("next/headers", () => ({ headers: headersMock }));
+// The admin's session check, faked: `signedIn` in mockAdminRequestHeaders() decides it.
+vi.mock("@/lib/agency-admin/session", async (importOriginal) =>
+  (await import("../helpers/agency-admin-request")).withFakeAdminSession(importOriginal),
+);
 
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
@@ -16,27 +20,22 @@ import { Client } from "@/lib/models/client";
 import { Payment } from "@/lib/models/payment";
 import { RATE_LIMIT_COLLECTION } from "@/lib/masterclass/rate-limit";
 import { createPaymentAction, deletePaymentAction, updatePaymentAction } from "@/app/admin/(panel)/payments/actions";
-import { NOT_AUTHORIZED_MESSAGE, ORIGIN_REJECTED_MESSAGE } from "@/lib/agency-admin/messages";
+import { ORIGIN_REJECTED_MESSAGE, SESSION_EXPIRED_MESSAGE } from "@/lib/agency-admin/messages";
+import { adminSession } from "../helpers/agency-admin-request";
 
-const ADMIN_USER = "qa-agency-admin";
-const ADMIN_PASSWORD = "qa-correct-horse-battery-staple";
 const FORWARDED_HOST = "outbound-preview-abc123.vercel.app";
 const MATCHING_ORIGIN = `https://${FORWARDED_HOST}`;
 
-function basicAuthHeader(user: string, password: string): string {
-  return `Basic ${Buffer.from(`${user}:${password}`).toString("base64")}`;
-}
-
 function mockRequestHeaders(
-  opts: { authorization?: string | null; origin?: string | null; ip?: string } = {},
+  opts: { signedIn?: boolean; origin?: string | null; ip?: string } = {},
 ) {
   const {
-    authorization = basicAuthHeader(ADMIN_USER, ADMIN_PASSWORD),
+    signedIn = true,
     origin = MATCHING_ORIGIN,
     ip = "203.0.113.9",
   } = opts;
   const map = new Map<string, string>();
-  if (authorization !== null) map.set("authorization", authorization);
+  adminSession.signedIn = signedIn;
   if (origin !== null) map.set("origin", origin);
   map.set("sec-fetch-site", "same-origin");
   map.set("x-forwarded-host", FORWARDED_HOST);
@@ -85,9 +84,6 @@ beforeEach(async () => {
     connection.connection.db?.collection(RATE_LIMIT_COLLECTION).deleteMany({}),
   ]);
   vi.unstubAllEnvs();
-  vi.stubEnv("AGENCY_ADMIN_USER", ADMIN_USER);
-  vi.stubEnv("AGENCY_ADMIN_PASSWORD", ADMIN_PASSWORD);
-  vi.stubEnv("AGENCY_ADMIN_RATE_LIMIT_SECRET", "qa-agency-rate-limit-secret");
 });
 
 afterEach(() => {
@@ -114,10 +110,10 @@ describe("createPaymentAction", () => {
 
   it("rejects an unauthorized request and never creates a payment", async () => {
     const client = await createTestClient();
-    mockRequestHeaders({ authorization: null });
+    mockRequestHeaders({ signedIn: false });
     const result = await createPaymentAction(String(client._id), { ok: true, message: "" }, validPaymentFormData());
 
-    expect(result).toEqual({ ok: false, message: NOT_AUTHORIZED_MESSAGE });
+    expect(result).toEqual({ ok: false, message: SESSION_EXPIRED_MESSAGE });
     expect(await Payment.countDocuments({})).toBe(0);
   });
 
@@ -168,14 +164,14 @@ describe("updatePaymentAction", () => {
     await createPaymentAction(String(client._id), { ok: true, message: "" }, validPaymentFormData());
     const [payment] = await Payment.find({ clientId: client._id });
 
-    mockRequestHeaders({ authorization: null });
+    mockRequestHeaders({ signedIn: false });
     const result = await updatePaymentAction(
       String(payment._id),
       { ok: true, message: "" },
       validPaymentFormData({ amountCents: "999.00" }),
     );
 
-    expect(result).toEqual({ ok: false, message: NOT_AUTHORIZED_MESSAGE });
+    expect(result).toEqual({ ok: false, message: SESSION_EXPIRED_MESSAGE });
     const unchanged = await Payment.findById(payment._id);
     expect(unchanged?.amountCents).toBe(49900);
   });
@@ -209,10 +205,10 @@ describe("deletePaymentAction", () => {
     await createPaymentAction(String(client._id), { ok: true, message: "" }, validPaymentFormData());
     const [payment] = await Payment.find({ clientId: client._id });
 
-    mockRequestHeaders({ authorization: null });
+    mockRequestHeaders({ signedIn: false });
     const result = await deletePaymentAction(String(payment._id), { ok: true, message: "" }, new FormData());
 
-    expect(result).toEqual({ ok: false, message: NOT_AUTHORIZED_MESSAGE });
+    expect(result).toEqual({ ok: false, message: SESSION_EXPIRED_MESSAGE });
     expect(await Payment.findById(payment._id)).not.toBeNull();
   });
 

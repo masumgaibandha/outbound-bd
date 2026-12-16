@@ -1,12 +1,11 @@
 /**
  * Where to send the admin after signing in. Only a path inside `/admin`
- * is accepted (never another site, never `//host`, never the sign-in pages
- * themselves); anything else becomes `/admin`. Client-safe.
+ * is accepted (never another site, never `//host`, never the sign-in page
+ * itself); anything else becomes `/admin`. Client-safe.
  */
 
 export const ADMIN_HOME = "/admin";
 export const ADMIN_LOGIN_PATH = "/admin/login";
-export const ADMIN_BROWSER_SIGN_IN_PATH = "/admin/browser-sign-in";
 /** Set by `src/proxy.ts` on every `/admin` request it lets through, so a page can build its `?next=`. */
 export const ADMIN_PATH_HEADER = "x-obd-admin-path";
 
@@ -26,7 +25,7 @@ export function safeAdminNext(raw: string | null | undefined): string {
 
   const { pathname } = url;
   if (pathname !== ADMIN_HOME && !pathname.startsWith(`${ADMIN_HOME}/`)) return ADMIN_HOME;
-  if (pathname.startsWith(ADMIN_LOGIN_PATH) || pathname.startsWith(ADMIN_BROWSER_SIGN_IN_PATH)) return ADMIN_HOME;
+  if (pathname.startsWith(ADMIN_LOGIN_PATH)) return ADMIN_HOME;
 
   url.searchParams.delete("_rsc");
   return `${pathname}${url.search}`;

@@ -15,7 +15,7 @@ export const metadata: Metadata = {
 
 export const dynamic = "force-dynamic";
 
-/** The saved post (draft or not) in the real article layout. Behind `/admin` Basic Auth like every page here. */
+/** The saved post (draft or not) in the real article layout. Behind the `/admin` sign-in like every page here. */
 export default async function PreviewBlogPostPage({ params }: { params: Promise<{ id: string }> }) {
   await requireAdminPage();
   const { id } = await params;
