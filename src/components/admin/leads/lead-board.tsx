@@ -30,10 +30,12 @@ import type { BoardLead } from "@/lib/agency-admin/leads-repository";
 import type { InquiryStatus } from "@/lib/models/inquiry";
 
 /**
- * The pipeline board: one column per stage. A lead moves by dragging its
- * grip (mouse, touch after a short press, or keyboard: Space to lift,
- * Left/Right arrows to change column, Space to drop) or with its "Move to…" menu, which is the
- * quickest way on a phone. Moves show immediately and roll back with a
+ * The pipeline board: one column per stage from `md` up. A lead moves by
+ * dragging its grip (mouse, or keyboard: Space to lift, Left/Right arrows
+ * to change column, Space to drop) or with its "Move to…" menu. Below
+ * `md` the same columns stack into a stage list, full width with no
+ * sideways scrolling, and a lead moves with its "Move to…" menu only (the
+ * grip is hidden there). Moves show immediately and roll back with a
  * message if the server refuses.
  */
 type Move = { id: string; status: InquiryStatus };
@@ -148,7 +150,7 @@ export function LeadBoard({ leads }: { leads: BoardLead[] }) {
           },
         }}
       >
-        <div className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-4 sm:-mx-6 sm:px-6 lg:-mx-10 lg:px-10">
+        <div className="flex flex-col gap-3 pb-4 md:-mx-6 md:snap-x md:snap-mandatory md:flex-row md:overflow-x-auto md:px-6 lg:-mx-10 lg:px-10">
           {STATUS_VALUES.map((status) => (
             <BoardColumn
               key={status}
@@ -186,7 +188,7 @@ function BoardColumn({
       ref={setNodeRef}
       aria-label={`${STATUS_LABELS[status]}: ${leads.length} ${leads.length === 1 ? "lead" : "leads"}`}
       className={cx(
-        "flex w-[17rem] shrink-0 snap-start flex-col rounded-xl border bg-canvas-alt/60 transition-colors",
+        "flex w-full flex-col rounded-xl border bg-canvas-alt/60 transition-colors md:w-[17rem] md:shrink-0 md:snap-start",
         isOver ? "border-action/50 bg-action/5 ring-2 ring-action/15" : "border-hairline",
       )}
     >
@@ -199,10 +201,11 @@ function BoardColumn({
           {leads.length}
         </span>
       </header>
-      <ul className="flex min-h-28 flex-1 flex-col gap-2 px-2 pb-2">
+      <ul className="flex flex-1 flex-col gap-2 px-2 pb-2 md:min-h-28">
         {leads.length === 0 ? (
-          <li className="flex flex-1 items-center justify-center rounded-lg border border-dashed border-hairline px-3 py-6 text-center text-xs text-ink-muted">
-            Drop a lead here
+          <li className="flex flex-1 items-center justify-center rounded-lg border border-dashed border-hairline px-3 py-2 text-center text-xs text-ink-muted md:py-6">
+            <span className="md:hidden">No leads in this stage</span>
+            <span className="hidden md:inline">Drop a lead here</span>
           </li>
         ) : (
           leads.map((lead) => (
@@ -235,7 +238,7 @@ function BoardCard({
             {...attributes}
             {...listeners}
             aria-label={`Drag ${lead.name}`}
-            className="-mt-1 -mr-1.5 flex size-7 shrink-0 cursor-grab touch-none items-center justify-center rounded-md text-ink-muted/70 hover:bg-canvas-alt hover:text-ink focus-visible:outline-2 focus-visible:outline-action active:cursor-grabbing"
+            className="-mt-1 -mr-1.5 hidden size-7 shrink-0 cursor-grab touch-none items-center justify-center rounded-md text-ink-muted hover:bg-canvas-alt hover:text-ink focus-visible:outline-2 focus-visible:outline-action active:cursor-grabbing md:flex"
           >
             <GripIcon />
           </button>
@@ -245,7 +248,7 @@ function BoardCard({
             aria-label={`Move ${lead.name} to`}
             value=""
             onChange={(event) => onMove(lead.id, event.target.value as InquiryStatus)}
-            className="h-7 rounded-md border border-hairline bg-surface px-1.5 text-xs text-ink-muted hover:border-ink-muted/40 focus:border-action focus:outline-none"
+            className="h-9 rounded-md border border-hairline bg-surface px-2 text-sm text-ink hover:border-ink-muted/40 focus:border-action focus:outline-none focus-visible:ring-2 focus-visible:ring-action/30 md:h-7 md:px-1.5 md:text-xs md:text-ink-muted"
           >
             <option value="" disabled>
               Move to…
@@ -277,13 +280,13 @@ function CardBody({
   return (
     <div
       className={cx(
-        "rounded-lg border border-hairline bg-surface p-3 shadow-[0_1px_2px_rgba(26,24,21,0.05)]",
+        "rounded-lg border border-hairline bg-surface p-3",
         overlay && "rotate-1 shadow-xl ring-1 ring-action/30",
       )}
     >
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <Link href={`/admin/leads/${lead.id}`} className="block truncate text-sm font-semibold text-ink hover:text-action">
+          <Link href={`/admin/leads/${lead.id}`} className="block truncate text-sm font-semibold text-ink underline-offset-4 hover:underline">
             {lead.name}
           </Link>
           {subtitle ? <p className="truncate text-xs text-ink-muted">{subtitle}</p> : null}

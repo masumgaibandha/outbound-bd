@@ -83,7 +83,10 @@ export default async function AgencyAdminLayout({ children }: { children: ReactN
   );
 
   return (
-    <div className="min-h-screen bg-canvas font-sans text-ink tabular-nums lg:grid lg:grid-cols-[15rem_minmax(0,1fr)]">
+    <div
+      data-admin-shell=""
+      className="min-h-screen bg-canvas font-sans text-ink tabular-nums lg:grid lg:grid-cols-[15rem_minmax(0,1fr)]"
+    >
       {/* The column stretches with the grid row, so its rule runs the full page
           height; its contents stay pinned to the viewport (sticky, one
           screen tall, nav scrolls on its own). */}

@@ -61,7 +61,7 @@ export default async function AdminContentPage() {
                   </div>
                   <p className="mt-1 text-sm leading-relaxed text-ink-muted">{entry.description}</p>
                   {view.updatedAt ? (
-                    <p className="mt-1 text-xs text-ink-muted/80">Last saved {formatContentUpdatedAt(view.updatedAt)}</p>
+                    <p className="mt-1 text-xs text-ink-muted">Last saved {formatContentUpdatedAt(view.updatedAt)}</p>
                   ) : null}
                 </div>
                 <Link href={`/admin/content/${view.key}`} className={adminButtonClass({ variant: "secondary", size: "sm" })}>

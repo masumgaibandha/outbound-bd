@@ -10,7 +10,7 @@ import { cx } from "@/components/admin/ui/cx";
 
 const CONTROL =
   "w-full rounded-lg border border-hairline bg-surface px-3 text-sm text-ink shadow-[inset_0_1px_1px_rgba(26,24,21,0.03)] " +
-  "placeholder:text-ink-muted/70 transition-colors hover:border-ink-muted/40 " +
+  "placeholder:text-ink-muted transition-colors hover:border-ink-muted/40 " +
   "focus:border-action focus:outline-none focus:ring-2 focus:ring-action/20 " +
   "disabled:cursor-not-allowed disabled:bg-canvas-alt disabled:text-ink-muted " +
   "aria-[invalid=true]:border-error";

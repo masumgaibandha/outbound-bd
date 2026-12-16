@@ -471,3 +471,17 @@ h4 {
     font-weight: 600;
   }
 }
+
+/*
+ * The agency admin's keyboard focus ring: every link, button and field
+ * inside the shell (`data-admin-shell` on the `/admin` layout) shows a
+ * terracotta outline when reached by keyboard. In the base layer, so a
+ * component's own focus style (a field's ring, a menu item's fill) still
+ * wins where it sets one.
+ */
+@layer base {
+  [data-admin-shell] :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 2px solid var(--color-action);
+    outline-offset: 2px;
+  }
+}

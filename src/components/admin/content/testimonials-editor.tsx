@@ -107,7 +107,7 @@ export function TestimonialsEditor({ initialValues, initialVersion, initiallyEdi
                 <li
                   key={item.id}
                   aria-label={`Testimonial ${index + 1}`}
-                  className={`rounded-lg border bg-surface p-4 ${item.hidden ? "border-dashed border-ink-muted/30 opacity-70" : "border-hairline"}`}
+                  className={`rounded-lg border bg-surface p-4 ${item.hidden ? "border-dashed border-ink-muted/30 bg-canvas-alt" : "border-hairline"}`}
                 >
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-sans text-sm font-semibold text-ink">{index + 1}.</span>

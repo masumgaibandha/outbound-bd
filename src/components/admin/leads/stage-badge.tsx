@@ -53,7 +53,7 @@ const FOLLOW_UP_PREFIX = { overdue: "Overdue · ", today: "Today · ", upcoming:
 
 /** "Overdue · Dec 2" in terracotta, "Today · Dec 7" in bold ink, plain date otherwise. Words, not only color. */
 export function FollowUpDate({ at, closed = false, className }: { at?: Date | string; closed?: boolean; className?: string }) {
-  if (!at) return <span className={cx("text-ink-muted/70", className)}>None</span>;
+  if (!at) return <span className={cx("text-ink-muted", className)}>None</span>;
   const state = closed ? "upcoming" : followUpState(at);
   return (
     <span className={cx("inline-flex items-center gap-1 text-xs whitespace-nowrap", FOLLOW_UP_CLASSES[state], className)}>

@@ -163,10 +163,10 @@ function OrderSummaryTable({ details }: { details?: Record<string, string> }) {
       <tbody>
         {rows.map(([key, value]) => (
           <tr key={key} className="border-b border-hairline last:border-b-0">
-            <th scope="row" className="py-1.5 pr-4 text-left align-top font-normal whitespace-nowrap text-ink-muted">
+            <th scope="row" className="py-1.5 pr-4 text-left align-top font-normal text-ink-muted sm:whitespace-nowrap">
               {key}
             </th>
-            <td className="py-1.5 break-words whitespace-pre-wrap text-ink">{value}</td>
+            <td className="py-1.5 whitespace-pre-wrap text-ink [overflow-wrap:anywhere]">{value}</td>
           </tr>
         ))}
       </tbody>

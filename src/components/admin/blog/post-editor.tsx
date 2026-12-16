@@ -191,7 +191,7 @@ export function PostEditor({ postId, initialValues, categories: initialCategorie
             Preview
           </a>
         ) : (
-          <span className="inline-flex h-10 items-center rounded-lg border border-hairline px-4 text-sm text-ink-muted/60" title="Save the post first">
+          <span className="inline-flex h-10 items-center rounded-lg border border-hairline px-4 text-sm text-ink-muted" title="Save the post first">
             Preview
           </span>
         )}

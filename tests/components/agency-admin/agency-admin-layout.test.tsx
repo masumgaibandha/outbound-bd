@@ -85,11 +85,14 @@ describe("AgencyAdminLayout", () => {
     expect(screen.getAllByText("Masum").length).toBeGreaterThan(0);
   });
 
-  it("has a top bar with a disabled search slot and a + New menu of create pages", async () => {
+  it("has a top bar with global search and a + New menu of create pages", async () => {
     mockAdminRequestHeaders(headersMock);
     render(await AgencyAdminLayout({ children: <div>Page</div> }));
 
-    expect(screen.getByRole("searchbox", { name: "Search" })).toBeDisabled();
+    expect(document.querySelector("[data-admin-shell]")).not.toBeNull();
+    const search = screen.getByRole("button", { name: "Search" });
+    expect(search).toHaveAttribute("aria-keyshortcuts", "Control+K Meta+K");
+    expect(search).toHaveAttribute("aria-haspopup", "dialog");
     const newButton = screen.getByRole("button", { name: "New" });
     expect(newButton).toHaveAttribute("aria-expanded", "false");
     fireEvent.click(newButton);

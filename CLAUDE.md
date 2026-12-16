@@ -253,7 +253,8 @@ for good; "Team" will only ever be a public section on `/about`).
   into All; row checkboxes with bulk "Change stage", confirmed in place
   above one lead, and "Export CSV" of the selection via `?ids=`),
   `/admin/leads/board` (@dnd-kit board with a "Move to…" menu and
-  keyboard drag, one column per arrow press), `/admin/leads/new`,
+  keyboard drag, one column per arrow press; below `md` the columns stack
+  into a stage list with "Move to…" only, the grip hidden), `/admin/leads/new`,
   `/admin/leads/[id]` (stage, follow-up, details editor, timeline, convert
   Won to client), `/admin/leads/import`. Overdue follow-ups are on
   Today and `/admin/follow-ups`.
@@ -367,7 +368,8 @@ full at 1024px).
 briefing for running an outbound agency, not a store back office, and must
 not look like the kinboekhon admin. Editorial paper and ink: Canvas page,
 Canvas alt sidebar, Hairline rules instead of boxes and shadows, Ink text,
-Ink muted secondary; terracotta (`action`, `action-dark` on hover) only for
+Ink muted secondary; terracotta (`action`, `action-hover` on hover: white on
+`action-dark` fails AA) only for
 the primary action and anything overdue. Playfair for page titles and hero
 numbers, Poppins with tabular figures (set on the shell) for the rest.
 `src/components/admin/nav-config.ts` is the one nav definition (sidebar,
@@ -377,8 +379,8 @@ Growth (Free tools, Content, Blog, Reports); footer Account, View site,
 Sign out (a POST). Board and Import are not nav items: the Leads page has
 the Table/Board toggle and an Import button. The layout
 (`src/app/admin/(panel)/layout.tsx`) is a light sidebar from `lg`, a
-sticky top bar (`admin-top-bar.tsx`: a disabled search placeholder, no
-search logic yet, and `new-menu.tsx`), and a bottom tab bar below `lg`
+sticky top bar (`admin-top-bar.tsx`: global search and `new-menu.tsx`), and
+a bottom tab bar below `lg`
 (`admin-mobile-tabs.tsx`: Today, Leads, Orders, Clients, More). Sticky bars
 inside a page sit at `top-16` to clear the top bar. Follow-ups
 (`/admin/follow-ups`), Inbox orders (`/admin/inbox-orders`) and Free tools
@@ -386,6 +388,27 @@ inside a page sit at `top-16` to clear the top bar. Follow-ups
 `src/lib/agency-admin/lead-queues.ts`; `/admin/payments/new` picks a client
 then reuses `RecordPaymentForm`; `/admin/clients?billing=week` is active
 clients billed in the next 7 Dhaka days (`billingDaysWithin()`).
+
+**Search, mobile and accessibility (Phase 6).**
+
+- **Global search:** `command-palette.tsx` in the top bar. The Search
+  button or Ctrl+K / Cmd+K opens a native `<dialog>` with a combobox over a
+  grouped listbox (Leads, Clients, Inbox orders by MO- reference, Blog
+  posts, 5 each). It fetches `/admin/search?q=` (2 to 100 characters,
+  debounced), a route handler that calls `requireAgencyAdmin()` and answers
+  `no-store` JSON built by `src/lib/agency-admin/search.ts` (title, one
+  line, admin href only). Results are links with `role="option"`; Enter
+  clicks the active one, so no router is needed. Signed out it offers
+  "Sign in again".
+- **Mobile:** `DataTable` rows are cards below `md` (long values wrap
+  anywhere), `ListToolbar` filters open as a bottom sheet, `ViewTabs`
+  scroll inside their own strip, StatCard numbers shrink below `sm`.
+  Nothing may scroll the page sideways at 360px.
+- **Accessibility:** the layout root carries `data-admin-shell`; a base
+  layer rule in `globals.css` gives every link, button and field inside it
+  a terracotta `:focus-visible` outline. Icon-only buttons need an
+  `aria-label` or `sr-only` text. Secondary text is full `text-ink-muted`
+  (7:1), never an opacity of it: `/70` and `/80` fall under AA.
 
 **Today and Reports (Phase 3).** `/admin` is Today: the Dhaka date as
 eyebrow, "Good morning, Masum" by Dhaka hour (`greeting.ts`). Every

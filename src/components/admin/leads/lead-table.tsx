@@ -54,7 +54,7 @@ export const LEAD_COLUMNS: DataTableColumn<LeadListRow>[] = [
       <span className="text-ink-muted">
         {CHANNEL_LABELS[lead.channel] ?? lead.channel}
         {lead.channel === "website-form" ? (
-          <span className="block text-xs text-ink-muted/80">
+          <span className="block text-xs text-ink-muted">
             {SOURCE_LABELS[lead.source] ?? lead.source}
           </span>
         ) : null}

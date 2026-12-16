@@ -35,12 +35,12 @@ export function StatCard({
   const body = (
     <>
       <div className="flex items-center justify-between gap-2">
-        <span className="text-[0.68rem] font-semibold tracking-[0.16em] text-ink-muted uppercase">{label}</span>
+        <span className="min-w-0 text-[0.68rem] font-semibold tracking-[0.16em] text-ink-muted uppercase">{label}</span>
         {icon ? <span className={tone === "overdue" ? "text-action" : "text-ink-muted"}>{icon}</span> : null}
       </div>
       <div
         className={cx(
-          "mt-2 font-heading text-[2rem] leading-none tracking-tight tabular-nums",
+          "mt-2 font-heading text-[1.6rem] leading-none tracking-tight tabular-nums [overflow-wrap:anywhere] sm:text-[2rem]",
           tone === "overdue" ? "text-action" : "text-ink",
         )}
         data-testid={testId}

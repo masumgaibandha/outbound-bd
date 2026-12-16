@@ -109,7 +109,7 @@ export default async function AdminBlogPage({ searchParams }: AdminBlogPageProps
               View
             </a>
           ) : (
-            <span className="font-medium text-ink-muted/60" title="Not live yet">
+            <span className="font-medium text-ink-muted" title="Not live yet">
               View
             </span>
           )}

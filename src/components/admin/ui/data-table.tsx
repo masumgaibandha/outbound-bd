@@ -138,7 +138,7 @@ export function DataTable<T>({
                         ? "hidden"
                         : column.primary
                           ? "block pb-1.5 md:pb-3"
-                          : "flex min-w-0 items-baseline justify-between gap-4 py-1 text-right break-words md:text-left " +
+                          : "flex min-w-0 items-baseline justify-between gap-4 py-1 text-right max-md:[overflow-wrap:anywhere] md:text-left " +
                             "before:shrink-0 before:text-xs before:font-medium before:text-ink-muted before:content-[attr(data-label)] md:before:content-none",
                       column.numeric && "tabular-nums md:text-right",
                       column.className,
