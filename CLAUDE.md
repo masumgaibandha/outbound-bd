@@ -64,7 +64,7 @@ outside that group:
   routes
 - `src/app/admin/(panel)` — the agency admin (Round 4A: leads; Round 4B: clients,
   payments, revenue; CRM Phase 1: `leads/board`, `leads/new`,
-  `leads/import`, see CRM below): dashboard, `leads`, `clients` (+ `clients/new` for a
+  `leads/import`, see CRM below): Today (`/admin`), `reports`, `leads`, `clients` (+ `clients/new` for a
   standalone "Add client" not linked to a lead), `payments`, each with a
   list/detail/CSV-export shape (see the note at the end of this section),
   and `account` (signed-in browsers). The `(panel)` group holds the shell
@@ -251,8 +251,8 @@ for good; "Team" will only ever be a public section on `/about`).
   `/admin/leads/board` (@dnd-kit board with a "Move to…" menu and
   keyboard drag, one column per arrow press), `/admin/leads/new`,
   `/admin/leads/[id]` (stage, follow-up, details editor, timeline, convert
-  Won to client), `/admin/leads/import`. The dashboard shows today's
-  follow-ups.
+  Won to client), `/admin/leads/import`. Overdue follow-ups are on
+  Today and `/admin/follow-ups`.
 - **Form intake:** every public form goes through `recordFormLead()`
   (`src/lib/lead-intake.ts`). If an open (not Won/Lost) lead has the same
   email, the submission merges into it as a form-resubmitted activity: it
@@ -287,8 +287,8 @@ with a `waitlist-joined` activity). Public pages read it through
 `getPublicInfrastructure()` (cached, tags `site-content:infrastructure`
 and `workspace-capacity`), so they stay static; any Server Action that
 changes a client's workspace or the status of a client holding one calls
-`refreshWorkspaceCapacity()`. The dashboard and the infrastructure editor
-show "Workspaces used X of N" and "Active leads allocated X of N".
+`refreshWorkspaceCapacity()`. The infrastructure editor shows "Workspaces
+used X of N" and "Active leads allocated X of N"; Today shows the first.
 
 **Inbox orders (`/cold-email-inboxes`).** Anyone can request Google
 Workspace and Microsoft 365 inboxes and domains. No online payment: the
@@ -383,6 +383,28 @@ inside a page sit at `top-16` to clear the top bar. Follow-ups
 then reuses `RecordPaymentForm`; `/admin/clients?billing=week` is active
 clients billed in the next 7 Dhaka days (`billingDaysWithin()`).
 
+**Today and Reports (Phase 3).** `/admin` is Today: the Dhaka date as
+eyebrow, "Good morning, Masum" by Dhaka hour (`greeting.ts`). Every
+figure is a live query in `src/lib/agency-admin/today-repository.ts`,
+never a sample number, and every block has an empty state. Needs you
+today: overdue follow-ups, New leads not contacted after 24 hours, inbox
+orders waiting for an invoice, active clients billed in the next 7 days;
+each uses the same query as the list it links to. Pulse: MRR, collected
+this month against MRR as "due", new leads in the last 7 days against
+the 7 before (rolling, not calendar weeks), leads moved to Call booked in
+7 days (each lead once, from `status` activities), and the 90-day win
+rate (leads with a Won or Lost status activity in 90 days that are still
+Won or Lost). Charts (`src/components/admin/charts.tsx`, one hue, Ink,
+with a table view): pipeline by stage, new leads per day and by channel
+over 7 days, collected revenue over 6 months. Free tools: checks from
+`ToolDailyCount` (one document per tool per Dhaka day, a number only;
+`ToolCheck` expires after 24 hours so it can't be counted), PDF reports
+from `tool-report` activities, leads from `FREE_TOOL_LEAD_QUERY`, and
+workspaces used. `/api/tools/deliverability-check` adds one per check
+answered (a reused result too) through `recordToolCheck()`, which never
+throws. `/admin/reports` holds the date-range figures and the source,
+stage and UTM breakdowns the old dashboard had.
+
 **Admin UI kit (`src/components/admin/ui`).** Every `/admin` page is built
 from these, on brand tokens only (no Tailwind gray/blue palette):
 `AdminPage` (widths narrow/default/wide), `PageHeader` (`page-header.tsx`,
@@ -411,9 +433,9 @@ the one place a dollars-string form input becomes cents
 `19.99 * 100 === 1998.9999999999998` in JS) and the one place cents become a
 display string (`formatCents()`). Sums (collected revenue, MRR) are plain
 integer addition; an average (e.g. revenue per active client) is rounded
-exactly once, at display time (`averageCents()`), never earlier. The
-dashboard is careful to distinguish **collected** revenue (from actual
-`Payment` records within the selected date range) from **MRR** (the sum of
+exactly once, at display time (`averageCents()`), never earlier. Today
+and Reports are careful to distinguish **collected** revenue (from actual
+`Payment` records within the month or selected date range) from **MRR** (the sum of
 `Client.monthlyAmountCents` across `ACTIVE` clients right now — committed
 recurring revenue, not cash in hand) — the two are never the same number and
 the UI labels them accordingly.

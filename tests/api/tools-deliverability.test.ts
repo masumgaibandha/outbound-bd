@@ -26,6 +26,7 @@ import { POST as reportPOST } from "@/app/api/tools/deliverability-report/route"
 import { Inquiry } from "@/lib/models/inquiry";
 import { LeadActivity } from "@/lib/models/lead-activity";
 import { ToolCheck } from "@/lib/models/tool-check";
+import { ToolDailyCount } from "@/lib/models/tool-daily-count";
 import { connectToDatabase } from "@/lib/mongoose";
 import { SCORING_VERSION, type DeliverabilityResult } from "@/lib/tools/deliverability/result";
 
@@ -85,6 +86,7 @@ beforeEach(async () => {
     Inquiry.deleteMany({}),
     LeadActivity.deleteMany({}),
     ToolCheck.deleteMany({}),
+    ToolDailyCount.deleteMany({}),
     db.collection("masterclass_rate_limits").deleteMany({}),
   ]);
 });
@@ -164,6 +166,28 @@ describe("POST /api/tools/deliverability-check", () => {
     const { response } = await runCheck("acme.com");
     expect(response.status).toBe(503);
     expect(runCheckMock).not.toHaveBeenCalled();
+  });
+
+  it("counts every check answered, a reused result too, in today's counter and nothing else", async () => {
+    await runCheck("acme.com");
+    await runCheck("acme.com", "203.0.113.9");
+    await runCheck("localhost");
+    const counters = await ToolDailyCount.find().lean();
+    expect(counters).toHaveLength(1);
+    expect(counters[0]).toMatchObject({ tool: "deliverability-checker", checks: 2 });
+    expect(counters[0].day).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(Object.keys(counters[0]).sort()).toEqual(["_id", "checks", "day", "tool", "updatedAt"]);
+  });
+
+  it("still answers when the counter can't be written", async () => {
+    const spy = vi.spyOn(ToolDailyCount, "updateOne").mockRejectedValueOnce(new Error("db down"));
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    const { response, json } = await runCheck("acme.com");
+    expect(response.status).toBe(200);
+    expect(json.ok).toBe(true);
+    expect(errors).toHaveBeenCalledWith(expect.stringContaining("tool_daily_count_failed"));
+    spy.mockRestore();
+    errors.mockRestore();
   });
 
   it("stores results with a 24 hour TTL", async () => {

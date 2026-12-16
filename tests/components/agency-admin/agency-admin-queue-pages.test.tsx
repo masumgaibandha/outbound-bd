@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// Must be the first import — sets MONGODB_URI to an isolated in-memory
+// Must be the first import: it sets MONGODB_URI to an isolated in-memory
 // instance before mongoose.ts / the repositories are imported.
 import { mongod } from "../../helpers/mongodb-memory-server";
 

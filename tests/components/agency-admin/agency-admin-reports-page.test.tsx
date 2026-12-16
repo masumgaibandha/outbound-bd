@@ -18,7 +18,7 @@ import { connectToDatabase } from "@/lib/mongoose";
 import { Client } from "@/lib/models/client";
 import { Inquiry } from "@/lib/models/inquiry";
 import { Payment } from "@/lib/models/payment";
-import AdminDashboardPage from "@/app/admin/(panel)/page";
+import AdminReportsPage from "@/app/admin/(panel)/reports/page";
 
 afterEach(async () => {
   await Promise.all([Inquiry.deleteMany({}), Client.deleteMany({}), Payment.deleteMany({})]);
@@ -42,10 +42,10 @@ async function createLead(overrides: Partial<Record<string, unknown>> = {}) {
   });
 }
 
-describe("AdminDashboardPage", () => {
+describe("/admin/reports (moved from the old dashboard)", () => {
   it("shows real (zero) revenue figures, never a placeholder, when there are no clients or payments", async () => {
     await connectToDatabase();
-    const element = await AdminDashboardPage({ searchParams: Promise.resolve({}) });
+    const element = await AdminReportsPage({ searchParams: Promise.resolve({}) });
     render(element);
 
     expect(screen.queryByText("Coming soon")).not.toBeInTheDocument();
@@ -59,7 +59,7 @@ describe("AdminDashboardPage", () => {
     await createLead({ email: "a@example.com", status: "WON" });
     await createLead({ email: "b@example.com", source: "agencies-landing", need: "white-label", activeClients: "1-5" });
 
-    const element = await AdminDashboardPage({ searchParams: Promise.resolve({}) });
+    const element = await AdminReportsPage({ searchParams: Promise.resolve({}) });
     render(element);
 
     expect(screen.getByTestId("total-leads")).toHaveTextContent("2");
@@ -72,7 +72,7 @@ describe("AdminDashboardPage", () => {
     await createLead({ email: "inside@example.com", createdAt: new Date("2026-09-15T00:00:00Z") });
     await createLead({ email: "outside@example.com", createdAt: new Date("2026-01-01T00:00:00Z") });
 
-    const element = await AdminDashboardPage({
+    const element = await AdminReportsPage({
       searchParams: Promise.resolve({ from: "2026-09-01", to: "2026-09-30" }),
     });
     render(element);
@@ -95,7 +95,7 @@ describe("AdminDashboardPage", () => {
       status: "ACTIVE",
     });
     // Collected (a payment) and committed MRR (the client's monthly rate)
-    // are deliberately different amounts here, to prove the dashboard never
+    // are deliberately different amounts here, to prove the reports never
     // conflates the two.
     await Payment.create({
       clientId: client._id,
@@ -106,7 +106,7 @@ describe("AdminDashboardPage", () => {
       type: "SETUP",
     });
 
-    const element = await AdminDashboardPage({
+    const element = await AdminReportsPage({
       searchParams: Promise.resolve({ from: "2026-09-01", to: "2026-09-30" }),
     });
     render(element);
@@ -145,7 +145,7 @@ describe("AdminDashboardPage", () => {
       status: "ACTIVE",
     });
 
-    const element = await AdminDashboardPage({ searchParams: Promise.resolve({}) });
+    const element = await AdminReportsPage({ searchParams: Promise.resolve({}) });
     render(element);
 
     // (10000 + 10001) / 2 = 10000.5 -> rounds to 10001 cents = $100.01.

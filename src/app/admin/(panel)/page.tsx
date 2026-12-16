@@ -1,220 +1,299 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 
-import { FollowUpsCard } from "@/components/admin/follow-ups-card";
+import { BarList, ColumnChart, type ColumnDatum } from "@/components/admin/charts";
 import { PipelineStages } from "@/components/admin/pipeline-stages";
 import { RevenueChart } from "@/components/admin/revenue-chart";
-import { WorkspaceCapacityCard } from "@/components/admin/workspace-capacity-card";
-import { FilterBar } from "@/components/admin/ui/filter-bar";
-import { Field, inputClass } from "@/components/admin/ui/form";
+import { adminButtonClass } from "@/components/admin/ui/button";
+import { EmptyState } from "@/components/admin/ui/empty-state";
+import { LeadsIcon, ReportsIcon, ToolsIcon } from "@/components/admin/ui/icons";
 import { AdminPage, Card, CardBody, CardHeader, PageHeader } from "@/components/admin/ui/page";
+import { SectionHeading } from "@/components/admin/ui/section-heading";
 import { StatCard } from "@/components/admin/ui/stat-card";
-import { getClientCounts, getCurrentMrrCents } from "@/lib/agency-admin/clients-repository";
-import { getDashboardStats, getPipelineStageCounts, listDueFollowUps } from "@/lib/agency-admin/leads-repository";
-import { CLOSED_STATUSES, SOURCE_LABELS, STATUS_LABELS } from "@/lib/agency-admin/labels";
-import { averageCents, formatCents } from "@/lib/agency-admin/money";
-import { getMonthlyCollectedSeries, getRevenueByType } from "@/lib/agency-admin/payments-repository";
-import { defaultDhakaDateRange } from "@/lib/agency-admin/timezone";
-import { parseLeadFilters, type RawSearchParams } from "@/lib/agency-admin/validation";
-import { getAdminWorkspaceCapacity } from "@/lib/infrastructure/capacity-repository";
-import type { InquirySource, InquiryStatus } from "@/lib/models/inquiry";
+import { BILLING_SOON_DAYS } from "@/lib/agency-admin/billing";
+import { dhakaGreeting, formatDhakaLongDate } from "@/lib/agency-admin/greeting";
+import { CHANNEL_LABELS } from "@/lib/agency-admin/labels";
+import { getPipelineStageCounts } from "@/lib/agency-admin/leads-repository";
+import { formatCents } from "@/lib/agency-admin/money";
 import { requireAdminPage } from "@/lib/agency-admin/page-guard";
+import { getMonthlyCollectedSeries } from "@/lib/agency-admin/payments-repository";
+import { ADMIN_ACTOR_NAME } from "@/lib/agency-admin/session";
+import {
+  PULSE_DAYS,
+  WIN_RATE_DAYS,
+  getFreeToolsWeek,
+  getNeedsYouToday,
+  getPulse,
+  getRecentLeads,
+} from "@/lib/agency-admin/today-repository";
+import { getAdminWorkspaceCapacity } from "@/lib/infrastructure/capacity-repository";
+import { getToolCheckSeries } from "@/lib/tools/tool-daily-counts";
 
 export const metadata: Metadata = {
-  title: "Dashboard",
+  title: "Today",
   robots: { index: false, follow: false },
 };
 
 export const dynamic = "force-dynamic";
 
-interface AdminDashboardPageProps {
-  searchParams: Promise<RawSearchParams>;
+const WEEKDAY = new Intl.DateTimeFormat("en-US", { weekday: "short", timeZone: "UTC" });
+const DAY_LABEL = new Intl.DateTimeFormat("en-US", { weekday: "long", month: "short", day: "numeric", timeZone: "UTC" });
+
+function dayColumns(rows: { day: string; value: number }[], unit: [string, string]): ColumnDatum[] {
+  return rows.map((row) => {
+    const date = new Date(`${row.day}T00:00:00Z`);
+    return {
+      key: row.day,
+      axisLabel: WEEKDAY.format(date),
+      label: DAY_LABEL.format(date),
+      value: row.value,
+      display: `${row.value} ${row.value === 1 ? unit[0] : unit[1]}`,
+    };
+  });
 }
 
-function formatRate(count: number, total: number): string {
-  if (total === 0) return "0.0%";
-  return `${((count / total) * 100).toFixed(1)}%`;
+function weekOnWeek(current: number, previous: number): string {
+  if (current === previous) return `Same as the ${PULSE_DAYS} days before`;
+  const difference = Math.abs(current - previous);
+  return `${current > previous ? "Up" : "Down"} ${difference} on the ${PULSE_DAYS} days before (${previous})`;
 }
 
-export default async function AdminDashboardPage({ searchParams }: AdminDashboardPageProps) {
+/**
+ * Today: the daily briefing. What needs Masum today (each figure links to
+ * the list it counts), then the pulse of the business, the pipeline, new
+ * leads, revenue and the free tools. Every figure is a live query; Asia/Dhaka
+ * time throughout. The look back over any date range is /admin/reports.
+ */
+export default async function AdminTodayPage() {
   await requireAdminPage();
-  const resolvedSearchParams = await searchParams;
-  const parsed = parseLeadFilters(resolvedSearchParams);
-  const defaultRange = defaultDhakaDateRange();
-  const from = parsed.from ?? defaultRange.from;
-  const to = parsed.to ?? defaultRange.to;
+  const now = new Date();
 
-  const [stats, revenueByType, mrrCents, clientCounts, monthlySeries, stageCounts, followUps, workspaceCapacity] = await Promise.all([
-    getDashboardStats({ from, to }),
-    getRevenueByType({ from, to }),
-    getCurrentMrrCents(),
-    getClientCounts(),
-    getMonthlyCollectedSeries(6),
+  const [needs, pulse, recent, stageCounts, monthlySeries, toolsWeek, checkSeries, capacity] = await Promise.all([
+    getNeedsYouToday(now),
+    getPulse(now),
+    getRecentLeads(now),
     getPipelineStageCounts(),
-    listDueFollowUps(8),
+    getMonthlyCollectedSeries(6, now),
+    getFreeToolsWeek(now),
+    getToolCheckSeries("deliverability-checker", PULSE_DAYS, now),
     getAdminWorkspaceCapacity(),
   ]);
-  const averageRevenuePerActiveClientCents = averageCents(mrrCents, clientCounts.active);
-  const openLeads = Object.entries(stageCounts)
-    .filter(([status]) => !CLOSED_STATUSES.includes(status as InquiryStatus))
-    .reduce((sum, [, count]) => sum + count, 0);
+
+  const allClear =
+    needs.overdueFollowUps + needs.uncontactedLeads + needs.ordersAwaitingInvoice + needs.paymentsDueThisWeek.count === 0;
   const collectedThisMonthCents = monthlySeries.at(-1)?.collectedCents ?? 0;
+  const closedTotal = pulse.closed.won + pulse.closed.lost;
+  const totalLeads = Object.values(stageCounts).reduce((sum, count) => sum + (count ?? 0), 0);
+  const checksThisWeek = checkSeries.reduce((sum, row) => sum + row.checks, 0);
 
   return (
     <AdminPage>
       <PageHeader
-        title="Dashboard"
-        description="Pipeline, clients and revenue at a glance. All dates are Asia/Dhaka time."
+        eyebrow={formatDhakaLongDate(now)}
+        title={`${dhakaGreeting(now)}, ${ADMIN_ACTOR_NAME}`}
+        description="What needs you today, then how the business is doing."
+        actions={
+          <Link href="/admin/reports" className={adminButtonClass({ variant: "secondary" })}>
+            <ReportsIcon className="size-4" />
+            Reports
+          </Link>
+        }
       />
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
-        <StatCard label="Open leads" value={String(openLeads)} hint="Every stage except Won and Lost" testId="open-leads" />
-        <StatCard
-          label="Active clients"
-          value={String(clientCounts.active)}
-          testId="clients-active"
-          hint={
-            <>
-              <span data-testid="clients-paused">{clientCounts.paused}</span> paused ·{" "}
-              <span data-testid="clients-ended">{clientCounts.ended}</span> ended
-            </>
-          }
-        />
-        <StatCard
-          label="Current MRR"
-          value={formatCents(mrrCents)}
-          hint="Committed by active clients, not cash in hand"
-          testId="current-mrr"
-          emphasis
-        />
-        <StatCard
-          label="Collected this month"
-          value={formatCents(collectedThisMonthCents)}
-          hint="Real payments received"
-          testId="collected-this-month"
-        />
-      </div>
-
-      <div className="mt-4 grid gap-4 lg:mt-6 lg:grid-cols-5">
-        <div className="lg:col-span-3">
-          <FollowUpsCard leads={followUps.leads} totalCount={followUps.totalCount} />
-        </div>
-        <Card className="lg:col-span-2">
-          <CardHeader title="Leads by stage" description="Every lead, right now. Select a stage to see its leads." />
-          <CardBody className="px-3">
-            <PipelineStages counts={stageCounts} />
-          </CardBody>
-        </Card>
-        <div className="lg:col-span-5">
-          <WorkspaceCapacityCard capacity={workspaceCapacity} showEditLink />
-        </div>
-        <Card className="lg:col-span-5">
-          <CardHeader
-            title="Collected revenue, last 6 months"
-            description="Payments received per calendar month. Always the last 6 months, whatever range is picked below."
-          />
-          <CardBody>
-            <RevenueChart series={monthlySeries} />
-          </CardBody>
-        </Card>
-      </div>
-
-      <section aria-labelledby="range-heading" className="mt-10">
-        <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
-          <div>
-            <h2 id="range-heading" className="text-xl text-ink">
-              Selected range
-            </h2>
-            <p className="mt-1 text-sm text-ink-muted">Leads created and payments received between these dates.</p>
-          </div>
-        </div>
-
-        <FilterBar clearHref="/admin" className="lg:flex-nowrap">
-          <Field label="From" htmlFor="from" className="lg:w-44">
-            <input id="from" type="date" name="from" defaultValue={from} className={inputClass} />
-          </Field>
-          <Field label="To" htmlFor="to" className="lg:w-44">
-            <input id="to" type="date" name="to" defaultValue={to} className={inputClass} />
-          </Field>
-          <p className="self-center text-xs text-ink-muted sm:col-span-2 lg:mr-auto">Clear resets to the last 30 days.</p>
-        </FilterBar>
-
-        <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
-          <StatCard label="New leads" value={String(stats.totalLeads)} testId="total-leads" />
+      <section aria-labelledby="today-needs">
+        <SectionHeading id="today-needs" title="Needs you today" note={allClear ? "All clear" : undefined} />
+        <div className="mt-4 grid grid-cols-2 gap-x-6 gap-y-5 lg:grid-cols-4">
           <StatCard
-            label="Reached call booked"
-            value={String(stats.toCallBookedOrBeyond)}
-            hint={`${formatRate(stats.toCallBookedOrBeyond, stats.totalLeads)} of new leads`}
+            label="Overdue follow-ups"
+            value={String(needs.overdueFollowUps)}
+            testId="needs-overdue"
+            tone={needs.overdueFollowUps > 0 ? "overdue" : "default"}
+            href="/admin/follow-ups?view=overdue"
+            hint={needs.overdueFollowUps > 0 ? "Past their follow-up day" : "None overdue"}
           />
-          <StatCard label="Won" value={String(stats.toWon)} hint={`${formatRate(stats.toWon, stats.totalLeads)} of new leads`} />
-          <StatCard label="Average MRR per active client" value={formatCents(averageRevenuePerActiveClientCents)} />
-          <StatCard label="Collected: setup fees" value={formatCents(revenueByType.setupCents)} testId="collected-setup" />
-          <StatCard label="Collected: monthly fees" value={formatCents(revenueByType.monthlyCents)} testId="collected-monthly" />
-          <StatCard label="Collected: total" value={formatCents(revenueByType.totalCents)} testId="collected-total" />
+          <StatCard
+            label="New, not contacted"
+            value={String(needs.uncontactedLeads)}
+            testId="needs-uncontacted"
+            tone={needs.uncontactedLeads > 0 ? "overdue" : "default"}
+            href="/admin/follow-ups?view=uncontacted"
+            hint="Still New 24 hours after coming in"
+          />
+          <StatCard
+            label="Orders to invoice"
+            value={String(needs.ordersAwaitingInvoice)}
+            testId="needs-orders"
+            href="/admin/inbox-orders"
+            hint="Inbox orders not invoiced yet"
+          />
+          <StatCard
+            label="Payments due this week"
+            value={String(needs.paymentsDueThisWeek.count)}
+            testId="needs-payments"
+            href="/admin/clients?billing=week"
+            hint={
+              needs.paymentsDueThisWeek.count > 0
+                ? `${formatCents(needs.paymentsDueThisWeek.amountCents)} from active clients in the next ${BILLING_SOON_DAYS} days`
+                : `No active client bills in the next ${BILLING_SOON_DAYS} days`
+            }
+          />
         </div>
+      </section>
 
-        <div className="mt-4 grid gap-4 lg:grid-cols-2">
-          <BreakdownCard
-            title="Leads by source"
-            rows={stats.bySource.map((row) => ({
-              label: SOURCE_LABELS[row.source as InquirySource] ?? row.source,
-              count: row.count,
-            }))}
+      <section aria-labelledby="today-pulse" className="mt-10">
+        <SectionHeading id="today-pulse" title="Pulse" />
+        <div className="mt-4 grid grid-cols-2 gap-x-6 gap-y-5 lg:grid-cols-5">
+          <StatCard
+            label="MRR"
+            value={formatCents(pulse.mrrCents)}
+            testId="pulse-mrr"
+            emphasis
+            hint="Committed by active clients"
           />
-          <BreakdownCard
-            title="New leads in this range by stage"
-            rows={stats.byStatus.map((row) => ({
-              label: STATUS_LABELS[row.status as InquiryStatus] ?? row.status,
-              count: row.count,
-            }))}
+          <StatCard
+            label="Collected this month"
+            value={formatCents(collectedThisMonthCents)}
+            testId="pulse-collected"
+            hint={
+              pulse.mrrCents > 0
+                ? `of ${formatCents(pulse.mrrCents)} due in monthly fees`
+                : "No monthly fees due: no active clients"
+            }
           />
-          <BreakdownCard
-            title="Leads by UTM campaign"
-            rows={stats.byUtmCampaign.map((row) => ({ label: row.campaign, count: row.count }))}
-            emptyMessage="No UTM campaign data in this range."
+          <StatCard
+            label={`New leads, ${PULSE_DAYS} days`}
+            value={String(pulse.newLeads.current)}
+            testId="pulse-new-leads"
+            href="/admin/leads"
+            hint={weekOnWeek(pulse.newLeads.current, pulse.newLeads.previous)}
           />
-          <BreakdownCard
-            title="Leads by UTM content"
-            rows={stats.byUtmContent.map((row) => ({ label: row.content, count: row.count }))}
-            emptyMessage="No UTM content data in this range."
+          <StatCard
+            label={`Calls booked, ${PULSE_DAYS} days`}
+            value={String(pulse.callsBooked)}
+            testId="pulse-calls"
+            href="/admin/leads?status=CALL_BOOKED"
+            hint="Leads moved to Call booked"
+          />
+          <StatCard
+            label={`Win rate, ${WIN_RATE_DAYS} days`}
+            value={closedTotal > 0 ? `${Math.round((pulse.closed.won / closedTotal) * 100)}%` : "None"}
+            testId="pulse-win-rate"
+            hint={
+              closedTotal > 0
+                ? `${pulse.closed.won} won, ${pulse.closed.lost} lost`
+                : `No lead won or lost in ${WIN_RATE_DAYS} days`
+            }
+          />
+        </div>
+      </section>
+
+      <div className="mt-10 grid gap-4 lg:grid-cols-2">
+        <Card>
+          <CardHeader title="Pipeline by stage" description="Every lead, right now. Select a stage to see its leads." />
+          <CardBody>
+            {totalLeads === 0 ? (
+              <EmptyState
+                compact
+                icon={<LeadsIcon className="size-6" />}
+                title="No leads yet."
+                action={
+                  <Link href="/admin/leads/new" className={adminButtonClass({ size: "sm" })}>
+                    Add a lead
+                  </Link>
+                }
+              />
+            ) : (
+              <PipelineStages counts={stageCounts} />
+            )}
+          </CardBody>
+        </Card>
+
+        <Card>
+          <CardHeader title={`New leads, last ${PULSE_DAYS} days`} description="Per day, then by channel." />
+          <CardBody className="flex flex-col gap-5">
+            <ColumnChart
+              caption={`New leads per day, last ${PULSE_DAYS} days`}
+              data={dayColumns(
+                recent.perDay.map((row) => ({ day: row.day, value: row.count })),
+                ["lead", "leads"],
+              )}
+              empty={
+                <EmptyState
+                  compact
+                  icon={<LeadsIcon className="size-6" />}
+                  title={`No new leads in the last ${PULSE_DAYS} days.`}
+                />
+              }
+            />
+            {recent.byChannel.length > 0 ? (
+              <BarList
+                caption={`New leads by channel, last ${PULSE_DAYS} days`}
+                data={recent.byChannel.map((row) => ({
+                  key: row.channel,
+                  label: CHANNEL_LABELS[row.channel],
+                  value: row.count,
+                  href: `/admin/leads?channel=${row.channel}`,
+                }))}
+              />
+            ) : null}
+          </CardBody>
+        </Card>
+      </div>
+
+      <Card className="mt-4">
+        <CardHeader title="Collected revenue, last 6 months" description="Payments received per calendar month." />
+        <CardBody>
+          <RevenueChart series={monthlySeries} />
+        </CardBody>
+      </Card>
+
+      <section aria-labelledby="today-tools" className="mt-10">
+        <SectionHeading
+          id="today-tools"
+          title={`Free tools, last ${PULSE_DAYS} days`}
+          action={{ href: "/admin/free-tools", label: "Leads from the tools" }}
+        />
+        <div className="mt-4 grid grid-cols-2 gap-x-6 gap-y-5 lg:grid-cols-4">
+          <StatCard label="Checks run" value={String(checksThisWeek)} testId="tools-checks" hint="Email Deliverability Checker" />
+          <StatCard label="PDF reports" value={String(toolsWeek.reports)} testId="tools-reports" hint="Reports asked for by email" />
+          <StatCard
+            label="Leads from tools"
+            value={String(toolsWeek.leads)}
+            testId="tools-leads"
+            href="/admin/free-tools"
+            hint="New leads the tools brought in"
+          />
+          <StatCard
+            label="ReachInbox workspaces"
+            value={
+              <>
+                <span data-testid="workspaces-used">{capacity.workspacesUsed}</span>
+                <span className="text-lg text-ink-muted"> of {capacity.workspacesForClients}</span>
+              </>
+            }
+            href="/admin/content/infrastructure"
+            hint={capacity.addonAvailable ? "Add-on open on the site" : "Add-on closed: the site shows the waitlist"}
+          />
+        </div>
+        <div className="mt-6">
+          <ColumnChart
+            caption={`Checks per day, last ${PULSE_DAYS} days`}
+            heightClass="h-28"
+            data={dayColumns(
+              checkSeries.map((row) => ({ day: row.day, value: row.checks })),
+              ["check", "checks"],
+            )}
+            empty={
+              <EmptyState
+                compact
+                icon={<ToolsIcon className="size-6" />}
+                title={`No checks in the last ${PULSE_DAYS} days.`}
+                description="Checks are counted from the day this counter went live."
+              />
+            }
           />
         </div>
       </section>
     </AdminPage>
-  );
-}
-
-function BreakdownCard({
-  title,
-  rows,
-  emptyMessage = "No leads in this range.",
-}: {
-  title: string;
-  rows: { label: string; count: number }[];
-  emptyMessage?: string;
-}) {
-  const total = rows.reduce((sum, row) => sum + row.count, 0);
-  return (
-    <Card>
-      <CardHeader title={title} />
-      <CardBody>
-        {rows.length === 0 ? (
-          <p className="text-sm text-ink-muted">{emptyMessage}</p>
-        ) : (
-          <ul className="flex flex-col gap-2.5">
-            {rows.map((row) => (
-              <li key={row.label}>
-                <div className="flex items-baseline justify-between gap-3 text-sm">
-                  <span className="truncate text-ink">{row.label}</span>
-                  <span className="font-semibold tabular-nums">{row.count}</span>
-                </div>
-                <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-canvas-alt">
-                  <span className="block h-full rounded-full bg-action/60" style={{ width: `${(row.count / total) * 100}%` }} />
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </CardBody>
-    </Card>
   );
 }

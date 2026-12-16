@@ -23,10 +23,11 @@ describe("RevenueChart", () => {
   });
 });
 
-describe("dashboard breakdown titles", () => {
-  it("names the lower stage card for the selected range, distinct from the pipeline card", () => {
-    const source = readFileSync(path.resolve(__dirname, "../../../src/app/admin/(panel)/page.tsx"), "utf8");
+describe("reports breakdown titles", () => {
+  it("names the stage card for the selected range, distinct from Today's pipeline card", () => {
+    const source = readFileSync(path.resolve(__dirname, "../../../src/app/admin/(panel)/reports/page.tsx"), "utf8");
     expect(source).toContain('title="New leads in this range by stage"');
-    expect(source.match(/title="Leads by stage"/g)).toHaveLength(1);
+    const today = readFileSync(path.resolve(__dirname, "../../../src/app/admin/(panel)/page.tsx"), "utf8");
+    expect(today).toContain('title="Pipeline by stage"');
   });
 });

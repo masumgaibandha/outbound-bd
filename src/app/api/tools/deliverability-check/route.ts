@@ -6,12 +6,16 @@ import { runDeliverabilityCheck } from "@/lib/tools/deliverability/check";
 import { normalizeDomainInput } from "@/lib/tools/domain-input";
 import { getToolsRateLimitSecret } from "@/lib/tools/env";
 import { findCachedCheck, saveCheck } from "@/lib/tools/tool-checks-repository";
+import { recordToolCheck } from "@/lib/tools/tool-daily-counts";
 
 /**
  * The free Email Deliverability Checker: checks one domain by DNS only and
  * returns the result with its id (for the PDF report). No signup. Limited
  * to 10 checks per 10 minutes per IP; the same domain checked again within
  * 10 minutes gets the stored result. Results are kept for 24 hours.
+ *
+ * Every check answered (a stored result too) adds one to today's counter
+ * for the admin's Today page; the counter never blocks the answer.
  */
 
 const NO_STORE = { "Cache-Control": "no-store" };
@@ -47,10 +51,14 @@ export async function POST(request: Request) {
     }
 
     const cached = await findCachedCheck(domainInput.domain);
-    if (cached) return json({ ok: true, resultId: cached.publicId, result: cached.result, cached: true }, 200);
+    if (cached) {
+      await recordToolCheck("deliverability-checker");
+      return json({ ok: true, resultId: cached.publicId, result: cached.result, cached: true }, 200);
+    }
 
     const result = await runDeliverabilityCheck(domainInput.domain);
     const stored = await saveCheck(result);
+    await recordToolCheck("deliverability-checker");
     return json({ ok: true, resultId: stored.publicId, result, cached: false }, 200);
   } catch (error) {
     console.error(

@@ -86,3 +86,21 @@ export function lastNDhakaMonthKeys(count: number, now: Date = new Date()): stri
   }
   return keys;
 }
+
+/**
+ * The last `count` Asia/Dhaka calendar days as `"YYYY-MM-DD"` keys, oldest
+ * first, ending with `now`'s own Dhaka day (today included).
+ */
+export function lastNDhakaDayKeys(count: number, now: Date = new Date()): string[] {
+  const [year, month, day] = utcInstantToDhakaDateOnly(now).split("-").map(Number);
+  const keys: string[] = [];
+  for (let i = count - 1; i >= 0; i--) {
+    keys.push(new Date(Date.UTC(year, month - 1, day - i)).toISOString().slice(0, 10));
+  }
+  return keys;
+}
+
+/** The hour of the day (0-23) in Asia/Dhaka. */
+export function dhakaHour(now: Date = new Date()): number {
+  return new Date(now.getTime() + DHAKA_OFFSET_MS).getUTCHours();
+}
