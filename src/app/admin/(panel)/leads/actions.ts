@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { authorizeAgencyAdminAction } from "@/lib/agency-admin/authorize";
+import { deleteLeads } from "@/lib/agency-admin/lead-delete";
 import {
   addLeadNote,
   bulkChangeLeadStatus,
@@ -145,6 +146,70 @@ export async function bulkChangeStageAction(ids: string[], status: string): Prom
   revalidatePath("/admin/inbox-orders");
   revalidatePath("/admin/free-tools");
   return { ok: true, message: `${changed} ${changed === 1 ? "lead" : "leads"} moved to ${STATUS_LABELS[statusResult.data as InquiryStatus]}.` };
+}
+
+const leadsWord = (count: number) => (count === 1 ? "lead" : "leads");
+
+/** Shown in the dialog and returned by the actions for a lead a client was made from. */
+const CONVERTED_MESSAGE = "This lead was converted to a client, so it can't be deleted.";
+
+function revalidateAfterDelete() {
+  revalidateLead();
+  revalidatePath("/admin/follow-ups");
+  revalidatePath("/admin/inbox-orders");
+  revalidatePath("/admin/free-tools");
+  revalidatePath("/admin/reports");
+}
+
+/**
+ * "Delete lead" on the lead page, after the dialog's confirmation: removes
+ * the lead with its timeline (see `lead-delete.ts`), then opens the Leads
+ * list with a short success message. A lead a client was made from is
+ * refused. The dialog is only the UI's step; this checks the session and
+ * the id itself.
+ */
+export async function deleteLeadAction(id: string): Promise<LeadActionResult> {
+  const authorized = await authorizeAgencyAdminAction();
+  if (!authorized.ok) return authorized;
+
+  const idResult = leadIdSchema.safeParse(id);
+  if (!idResult.success) return { ok: false, message: "Invalid lead." };
+
+  const result = await deleteLeads([idResult.data]);
+  if (result.converted.length > 0) return { ok: false, message: CONVERTED_MESSAGE };
+  if (result.deleted === 0) return { ok: false, message: "Lead not found. It may already be deleted." };
+
+  revalidatePath(`/admin/leads/${idResult.data}`);
+  revalidateAfterDelete();
+  redirect("/admin/leads?deleted=1");
+}
+
+/**
+ * The Leads table's bulk "Delete", after the dialog's confirmation: the
+ * current page's selection, at most `MAX_BULK_LEADS` like every bulk
+ * action. Leads a client was made from are skipped and counted in the
+ * message.
+ */
+export async function bulkDeleteLeadsAction(ids: string[]): Promise<LeadActionResult> {
+  const authorized = await authorizeAgencyAdminAction();
+  if (!authorized.ok) return authorized;
+
+  const idsResult = leadIdListSchema.safeParse(ids);
+  if (!idsResult.success) return { ok: false, message: idsResult.error.issues[0]?.message ?? "Invalid selection." };
+
+  const { deleted, converted } = await deleteLeads(idsResult.data);
+  const skipped = converted.length;
+  const skippedNote = skipped > 0 ? ` ${skipped} skipped: converted to a client.` : "";
+
+  if (deleted === 0) {
+    return {
+      ok: false,
+      message: skipped > 0 ? `No leads deleted.${skippedNote}` : "None of the selected leads exist any more.",
+    };
+  }
+
+  revalidateAfterDelete();
+  return { ok: true, message: `${deleted} ${leadsWord(deleted)} deleted.${skippedNote}` };
 }
 
 /** Sets the next follow-up from the `followUp` date field, or clears it when the field is empty or `clear` is submitted. */

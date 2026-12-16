@@ -238,6 +238,15 @@ for good; "Team" will only ever be a public section on `/about`).
 - **Stages:** New, Contacted, Replied, Call booked, Proposal sent, Won,
   Lost (`STATUS_VALUES` / `CLOSED_STATUSES` in `labels.ts`). Won and Lost
   are closed.
+- **Deleting leads:** "Delete lead" in the lead page header's More menu
+  (`PageHeader` `moreActions`, a menu at every width) and "Delete" in the
+  Leads table's bulk actions (current page selection, at most 100). Both
+  confirm in `ConfirmDialog` (`ui/confirm-dialog.tsx`) first.
+  `deleteLeads()` (`lead-delete.ts`) removes the lead, its `LeadActivity`
+  entries and its `filled` entries in import batches. A lead with a
+  `Client` (`sourceInquiryId`) is never deleted: the dialog says why, bulk
+  skips and counts it. The lead page delete redirects to
+  `/admin/leads?deleted=1`.
 - **Fields:** `channel` (website-form, cold-email, linkedin, upwork,
   fiverr, referral, other; `MANUAL_CHANNEL_VALUES` are the ones staff can
   pick), `source` (which form, or `manual` / `import`), `domain` (from the

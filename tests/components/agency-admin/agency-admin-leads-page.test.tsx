@@ -198,4 +198,16 @@ describe("AdminLeadsPage", () => {
     expect(within(header as HTMLElement).getByRole("navigation", { name: "Lead views" })).toBeInTheDocument();
     expect(within(header as HTMLElement).getByRole("link", { name: "Import" })).toHaveAttribute("href", "/admin/leads/import");
   });
+
+  it("says the lead was deleted after a delete from the lead page, and only then", async () => {
+    await connectToDatabase();
+    render(await AdminLeadsPage({ searchParams: Promise.resolve({ deleted: "1" }) }));
+    expect(screen.getByRole("status")).toHaveTextContent("Lead deleted.");
+  });
+
+  it("shows no delete message on a normal visit", async () => {
+    await connectToDatabase();
+    render(await AdminLeadsPage({ searchParams: Promise.resolve({}) }));
+    expect(screen.queryByText("Lead deleted.")).toBeNull();
+  });
 });

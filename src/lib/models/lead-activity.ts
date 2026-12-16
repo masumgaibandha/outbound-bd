@@ -12,7 +12,8 @@ import type { InquiryStatus } from "@/lib/models/inquiry";
  * arrays on the lead, so history can grow without bound and the dashboard
  * can query across leads. Append-only: nothing edits or deletes an entry,
  * except undoing a CSV import, which removes the leads it created along
- * with their history.
+ * with their history, and deleting a lead, which removes its history with
+ * it (`src/lib/agency-admin/lead-delete.ts`).
  *
  * Replaces `Inquiry.statusHistory`/`Inquiry.notes`, which migration 0003
  * copied here (each copy carries a `migrationKey`, so re-running it never

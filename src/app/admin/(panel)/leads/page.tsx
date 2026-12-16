@@ -23,6 +23,7 @@ import {
   STATUS_VALUES,
   tagLabel,
 } from "@/lib/agency-admin/labels";
+import { findConvertedLeadIds } from "@/lib/agency-admin/lead-delete";
 import { countLeadsByView, listLeadsPage } from "@/lib/agency-admin/leads-repository";
 import { requireAdminPage } from "@/lib/agency-admin/page-guard";
 import { leadsQueryString } from "@/lib/agency-admin/query";
@@ -112,6 +113,7 @@ export default async function AdminLeadsPage({ searchParams }: AdminLeadsPagePro
     listLeadsPage({ ...filters, view }, page, LEADS_PAGE_SIZE),
     countLeadsByView({ ...filters, status: undefined }),
   ]);
+  const convertedIds = await findConvertedLeadIds(leads.map((lead) => lead.id));
   const totalPages = Math.max(1, Math.ceil(totalCount / LEADS_PAGE_SIZE));
   const chips = activeFilters(filters);
   const hasFilters = chips.length > 0 || viewCounts.all > 0;
@@ -143,6 +145,12 @@ export default async function AdminLeadsPage({ searchParams }: AdminLeadsPagePro
           </Link>
         }
       />
+
+      {resolvedSearchParams.deleted === "1" ? (
+        <p role="status" className="mb-4 rounded-lg border border-success/25 bg-success/5 px-4 py-3 text-sm text-success">
+          Lead deleted.
+        </p>
+      ) : null}
 
       <ViewTabs
         label="Saved views"
@@ -232,7 +240,7 @@ export default async function AdminLeadsPage({ searchParams }: AdminLeadsPagePro
       </ListToolbar>
 
       <Card className="mt-4 overflow-hidden" as="div">
-        <LeadBulkBar formId={BULK_FORM_ID} totalCount={totalCount} />
+        <LeadBulkBar formId={BULK_FORM_ID} totalCount={totalCount} convertedIds={convertedIds} />
         <DataTable
           columns={LEAD_COLUMNS}
           rows={leads}

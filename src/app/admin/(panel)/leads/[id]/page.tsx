@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { ClientLinkOrCreateForm } from "@/components/admin/client-link-or-create-form";
+import { DeleteLeadButton } from "@/components/admin/leads/delete-lead-button";
 import { LeadDetailsEditor } from "@/components/admin/leads/lead-details-editor";
 import { LeadFollowUpForm } from "@/components/admin/leads/lead-follow-up-form";
 import { LeadQuickActions } from "@/components/admin/leads/lead-quick-actions";
@@ -218,6 +219,7 @@ export default async function AdminLeadDetailPage({ params }: AdminLeadDetailPag
       <PageHeader
         title={lead.name}
         back={{ href: "/admin/leads", label: "Leads" }}
+        moreActions={<DeleteLeadButton id={lead.id} clientId={existingClient?.id ?? null} />}
         meta={
           <>
             <Badge tone="muted">{CHANNEL_LABELS[channel] ?? channel}</Badge>

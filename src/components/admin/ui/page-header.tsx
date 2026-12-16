@@ -25,6 +25,10 @@ export const PAGE_TITLE_SLOT_ID = "admin-page-title-slot";
  * wraps into three: the secondary ones move into a "More" menu. Each
  * action is in the page once, restyled by CSS, never a second copy.
  *
+ * `moreActions` are rare or destructive actions (Delete lead) that should
+ * never sit on the row: they live in the "More" menu at every width, and
+ * any `secondaryActions` join them there.
+ *
  * Once the title scrolls under the sticky top bar, a compact copy (eyebrow,
  * title, actions) shows inside the top bar, so the page's actions stay one
  * click away. The full header is never duplicated while it is on screen,
@@ -37,6 +41,7 @@ export function PageHeader({
   back,
   views,
   secondaryActions,
+  moreActions,
   actions,
   meta,
 }: {
@@ -49,6 +54,8 @@ export function PageHeader({
   views?: ReactNode;
   /** Links and buttons that fold into "More" below `sm`. */
   secondaryActions?: ReactNode;
+  /** Rare or destructive actions, always inside the "More" menu. */
+  moreActions?: ReactNode;
   /** The page's primary action, always on the row. */
   actions?: ReactNode;
   /** Shown first on the meta line, e.g. a stage or a timestamp. */
@@ -100,10 +107,15 @@ export function PageHeader({
             </div>
           ) : null}
         </div>
-        {views || secondaryActions || actions ? (
+        {views || secondaryActions || moreActions || actions ? (
           <div className="flex items-center gap-2 max-sm:w-full sm:flex-wrap">
             {views}
-            {secondaryActions ? <HeaderMoreMenu>{secondaryActions}</HeaderMoreMenu> : null}
+            {secondaryActions || moreActions ? (
+              <HeaderMoreMenu always={Boolean(moreActions)}>
+                {secondaryActions}
+                {moreActions}
+              </HeaderMoreMenu>
+            ) : null}
             {actions}
           </div>
         ) : null}
@@ -137,9 +149,10 @@ export function PageHeader({
  * The secondary actions: inline from `sm` up (the wrappers are
  * `display: contents`, so each action is a flex item of the header row),
  * and below `sm` a "More" button that opens them as a menu at the end of
- * the row. Escape, a click outside and choosing an action close it.
+ * the row. Escape, a click outside and choosing an action close it. With
+ * `always` it is a menu at every width, at the end of the row.
  */
-function HeaderMoreMenu({ children }: { children: ReactNode }) {
+function HeaderMoreMenu({ children, always = false }: { children: ReactNode; always?: boolean }) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -165,14 +178,14 @@ function HeaderMoreMenu({ children }: { children: ReactNode }) {
   }, [open]);
 
   return (
-    <div ref={rootRef} className="relative max-sm:order-last max-sm:ml-auto sm:contents">
+    <div ref={rootRef} className={cx("relative max-sm:order-last max-sm:ml-auto", always ? "sm:order-last" : "sm:contents")}>
       <button
         ref={buttonRef}
         type="button"
         aria-expanded={open}
         aria-controls={menuId}
         onClick={() => setOpen((value) => !value)}
-        className={adminButtonClass({ variant: "secondary", className: "size-10 px-0 sm:hidden" })}
+        className={adminButtonClass({ variant: "secondary", className: cx("size-10 px-0", !always && "sm:hidden") })}
       >
         <MoreIcon className="size-5" strokeWidth={2.75} />
         <span className="sr-only">More actions</span>
@@ -182,13 +195,22 @@ function HeaderMoreMenu({ children }: { children: ReactNode }) {
         onClick={(event) => {
           if ((event.target as HTMLElement).closest("a, button")) setOpen(false);
         }}
-        className={cx(
-          open ? "max-sm:flex" : "max-sm:hidden",
-          "max-sm:absolute max-sm:top-full max-sm:right-0 max-sm:z-40 max-sm:mt-2 max-sm:w-56 max-sm:flex-col max-sm:gap-0.5",
-          "max-sm:rounded-lg max-sm:border max-sm:border-hairline max-sm:bg-surface max-sm:p-1.5 max-sm:shadow-[0_8px_24px_rgba(26,24,21,0.12)]",
-          "max-sm:*:h-11 max-sm:*:w-full max-sm:*:justify-start max-sm:*:border-transparent max-sm:*:bg-transparent max-sm:*:px-3",
-          "sm:contents",
-        )}
+        className={
+          always
+            ? cx(
+                open ? "flex" : "hidden",
+                "absolute top-full right-0 z-40 mt-2 w-56 flex-col gap-0.5",
+                "rounded-lg border border-hairline bg-surface p-1.5 shadow-[0_8px_24px_rgba(26,24,21,0.12)]",
+                "*:h-11 *:w-full *:justify-start *:border-transparent *:bg-transparent *:px-3",
+              )
+            : cx(
+                open ? "max-sm:flex" : "max-sm:hidden",
+                "max-sm:absolute max-sm:top-full max-sm:right-0 max-sm:z-40 max-sm:mt-2 max-sm:w-56 max-sm:flex-col max-sm:gap-0.5",
+                "max-sm:rounded-lg max-sm:border max-sm:border-hairline max-sm:bg-surface max-sm:p-1.5 max-sm:shadow-[0_8px_24px_rgba(26,24,21,0.12)]",
+                "max-sm:*:h-11 max-sm:*:w-full max-sm:*:justify-start max-sm:*:border-transparent max-sm:*:bg-transparent max-sm:*:px-3",
+                "sm:contents",
+              )
+        }
       >
         {children}
       </div>
