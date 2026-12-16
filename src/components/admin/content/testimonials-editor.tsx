@@ -76,16 +76,8 @@ export function TestimonialsEditor({ initialValues, initialVersion, initiallyEdi
 
   return (
     <div>
-      <ContentEditorBar
-        formId="testimonials-form"
-        isPending={editor.isPending}
-        edited={editor.edited}
-        version={editor.version}
-        result={editor.result}
-        onReset={editor.reset}
-      />
 
-      <div className="mt-6 grid gap-8 lg:grid-cols-[1fr_18rem]">
+      <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_18rem]">
         <form id="testimonials-form" onSubmit={submit} noValidate>
           <p className="rounded-lg border border-accent-ink/15 bg-accent px-4 py-3 text-sm text-accent-ink">
             Quotes must be verbatim: copy them word for word from the Upwork or Fiverr review, typos included. Never
@@ -96,7 +88,7 @@ export function TestimonialsEditor({ initialValues, initialVersion, initiallyEdi
             {visibleCount} of {items.length} shown on the site, in this order.
           </p>
 
-          <ol className="mt-3 space-y-4">
+          <ol className="mt-3 space-y-6">
             {items.map((item, index) => {
               const prefix = `items.${index}`;
               const quoteError = fieldErrors[`${prefix}.quote`];
@@ -107,7 +99,7 @@ export function TestimonialsEditor({ initialValues, initialVersion, initiallyEdi
                 <li
                   key={item.id}
                   aria-label={`Testimonial ${index + 1}`}
-                  className={`rounded-lg border bg-surface p-4 ${item.hidden ? "border-dashed border-ink-muted/30 bg-canvas-alt" : "border-hairline"}`}
+                  className={`border-t pt-4 ${item.hidden ? "border-dashed border-ink-muted/40" : "border-hairline"}`}
                 >
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-sans text-sm font-semibold text-ink">{index + 1}.</span>
@@ -227,6 +219,14 @@ export function TestimonialsEditor({ initialValues, initialVersion, initiallyEdi
           </p>
         </aside>
       </div>
+      <ContentEditorBar
+        formId="testimonials-form"
+        isPending={editor.isPending}
+        edited={editor.edited}
+        version={editor.version}
+        result={editor.result}
+        onReset={editor.reset}
+      />
     </div>
   );
 }

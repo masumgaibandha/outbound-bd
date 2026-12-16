@@ -4,14 +4,17 @@ import { notFound } from "next/navigation";
 import { ClientLinkOrCreateForm } from "@/components/admin/client-link-or-create-form";
 import { LeadDetailsEditor } from "@/components/admin/leads/lead-details-editor";
 import { LeadFollowUpForm } from "@/components/admin/leads/lead-follow-up-form";
-import { FollowUpDate, StageBadge } from "@/components/admin/leads/stage-badge";
+import { LeadQuickActions } from "@/components/admin/leads/lead-quick-actions";
+import { LeadStageStepper } from "@/components/admin/leads/lead-stage-stepper";
+import { FollowUpDate } from "@/components/admin/leads/stage-badge";
 import { LeadNoteForm } from "@/components/admin/lead-note-form";
-import { LeadStatusForm } from "@/components/admin/lead-status-form";
 import { LeadTimeline } from "@/components/admin/lead-timeline";
 import { Badge } from "@/components/admin/ui/badge";
-import { AdminPage, Card, CardBody, CardHeader, DetailItem, DetailList, PageHeader } from "@/components/admin/ui/page";
+import { DetailLayout, MainSection } from "@/components/admin/ui/detail-layout";
+import { AdminPage, DetailItem, DetailList, PageHeader } from "@/components/admin/ui/page";
+import { RailSection } from "@/components/admin/ui/rail-section";
 import { findClientBySourceInquiryId } from "@/lib/agency-admin/clients-repository";
-import { formatDhakaDateTime } from "@/lib/agency-admin/format-date";
+import { formatDhakaDateTime, formatDhakaShortDate } from "@/lib/agency-admin/format-date";
 import {
   CHANNEL_LABELS,
   tagLabel,
@@ -89,159 +92,164 @@ export default async function AdminLeadDetailPage({ params }: AdminLeadDetailPag
       ].filter((item): item is { label: string; value: string } => Boolean(item.value))
     : [];
 
+  const noteFieldId = `note-${lead.id}`;
+  const followUpFieldId = `follow-up-${lead.id}`;
+  const tags = lead.tags ?? [];
+  const closed = isClosedStatus(lead.status);
+
+  const rail = (
+    <>
+      <RailSection title="Quick actions" defaultOpen>
+        <LeadQuickActions
+          noteFieldId={noteFieldId}
+          followUpFieldId={followUpFieldId}
+          clientId={existingClient?.id ?? null}
+          won={lead.status === "WON"}
+        />
+      </RailSection>
+
+      <RailSection title="Contact" summary={`${lead.company ?? lead.name} · ${lead.email}`}>
+        <DetailList columns={1}>
+          <DetailItem label="Email">
+            <a href={`mailto:${lead.email}`} className="text-action hover:underline">
+              {lead.email}
+            </a>
+          </DetailItem>
+          {lead.company ? <DetailItem label="Company">{lead.company}</DetailItem> : null}
+          {lead.website ? (
+            <DetailItem label="Website">
+              <a href={lead.website} target="_blank" rel="noopener noreferrer" className="text-action hover:underline">
+                {lead.website}
+              </a>
+            </DetailItem>
+          ) : null}
+        </DetailList>
+        <div className="mt-4">
+          <LeadDetailsEditor
+            id={lead.id}
+            values={{
+              name: lead.name,
+              email: lead.email,
+              company: lead.company,
+              website: lead.website,
+              channel,
+            }}
+          />
+        </div>
+      </RailSection>
+
+      <RailSection
+        title="Follow-up"
+        id="follow-up"
+        summary={lead.nextFollowUpAt ? formatDhakaShortDate(lead.nextFollowUpAt) : "None planned"}
+      >
+        <div className="mb-3 flex items-center justify-between gap-2 text-sm">
+          <span className="text-ink-muted">Next follow-up</span>
+          {lead.nextFollowUpAt ? (
+            <FollowUpDate at={lead.nextFollowUpAt} closed={closed} className="text-sm" />
+          ) : (
+            <span className="text-ink-muted">None planned</span>
+          )}
+        </div>
+        <LeadFollowUpForm
+          id={lead.id}
+          current={lead.nextFollowUpAt ? utcInstantToDhakaDateOnly(new Date(lead.nextFollowUpAt)) : ""}
+        />
+      </RailSection>
+
+      <RailSection title="Source and channel" summary={CHANNEL_LABELS[channel] ?? channel}>
+        <DetailList columns={1}>
+          <DetailItem label="Channel">{CHANNEL_LABELS[channel] ?? channel}</DetailItem>
+          <DetailItem label="Source">{SOURCE_LABELS[lead.source] ?? lead.source}</DetailItem>
+          {lead.domain && !lead.tool ? <DetailItem label="Domain">{lead.domain}</DetailItem> : null}
+          {lead.tool ? <DetailItem label="Free tool">{toolLabel(lead.tool)}</DetailItem> : null}
+          {lead.tool && lead.domain ? <DetailItem label="Domain checked">{lead.domain}</DetailItem> : null}
+          {lead.toolResultId ? (
+            <DetailItem label="Latest result id">
+              <code className="text-xs break-all">{lead.toolResultId}</code>
+            </DetailItem>
+          ) : null}
+          {lead.tool || lead.toolResultId || lead.marketingConsent !== undefined ? (
+            <DetailItem label="Marketing emails">
+              {lead.marketingConsent
+                ? `Agreed${lead.marketingConsentAt ? ` on ${formatDhakaDateTime(lead.marketingConsentAt)}` : ""}`
+                : "Not agreed"}
+            </DetailItem>
+          ) : null}
+          {attribution.map((item) => (
+            <DetailItem key={item.label} label={item.label}>
+              {item.value}
+            </DetailItem>
+          ))}
+        </DetailList>
+      </RailSection>
+
+      <RailSection title="Tags" summary={tags.length > 0 ? tags.map(tagLabel).join(", ") : "None"}>
+        {tags.length > 0 ? (
+          <ul className="flex flex-wrap gap-2">
+            {tags.map((tag) => (
+              <li key={tag}>
+                <Badge tone="accent">{tagLabel(tag)}</Badge>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-sm text-ink-muted">No tags. Forms and imports add them.</p>
+        )}
+      </RailSection>
+
+      <RailSection title="Client" id="client" defaultOpen={lead.status === "WON" && !existingClient}>
+        <ClientLinkOrCreateForm
+          leadId={lead.id}
+          leadStatus={lead.status}
+          existingClientId={existingClient?.id ?? null}
+          defaultName={lead.name}
+          defaultCompany={lead.company ?? ""}
+          defaultEmail={lead.email}
+          defaultWebsite={lead.website ?? ""}
+          suggestedMonthlyCents={suggestedMonthlyCentsByPlan(managedPlans)}
+        />
+      </RailSection>
+    </>
+  );
+
   return (
-    <AdminPage>
+    <AdminPage width="wide">
       <PageHeader
         title={lead.name}
         back={{ href: "/admin/leads", label: "Leads" }}
         meta={
           <>
-            <StageBadge status={lead.status} />
             <Badge tone="muted">{CHANNEL_LABELS[channel] ?? channel}</Badge>
-            {(lead.tags ?? []).map((tag) => (
-              <Badge key={tag} tone="accent">
-                {tagLabel(tag)}
-              </Badge>
-            ))}
             <span>
-              {formatDhakaDateTime(lead.createdAt)} · {SOURCE_LABELS[lead.source] ?? lead.source}
+              Added {formatDhakaDateTime(lead.createdAt)} · {SOURCE_LABELS[lead.source] ?? lead.source}
             </span>
           </>
         }
       />
 
-      <div className="grid items-start gap-4 lg:grid-cols-3 lg:gap-6">
-        <div className="flex flex-col gap-4 lg:order-2 lg:gap-6">
-          <Card>
-            <CardHeader title="Stage and follow-up" />
-            <CardBody className="flex flex-col gap-5">
-              <div>
-                <p className="mb-2 text-xs font-medium text-ink-muted">Stage</p>
-                <LeadStatusForm id={lead.id} currentStatus={lead.status} />
-              </div>
-              <div>
-                <div className="mb-2 flex items-center justify-between gap-2">
-                  <p className="text-xs font-medium text-ink-muted">Next follow-up</p>
-                  {lead.nextFollowUpAt ? <FollowUpDate at={lead.nextFollowUpAt} closed={isClosedStatus(lead.status)} /> : null}
-                </div>
-                <LeadFollowUpForm
-                  id={lead.id}
-                  current={lead.nextFollowUpAt ? utcInstantToDhakaDateOnly(new Date(lead.nextFollowUpAt)) : ""}
-                />
-              </div>
-            </CardBody>
-          </Card>
+      <LeadStageStepper id={lead.id} currentStatus={lead.status} />
 
-          <Card>
-            <CardHeader title="Contact" />
-            <CardBody className="flex flex-col gap-5">
-              <DetailList columns={1}>
-                <DetailItem label="Email">
-                  <a href={`mailto:${lead.email}`} className="text-action hover:underline">
-                    {lead.email}
-                  </a>
+      <DetailLayout rail={rail} railLabel="Lead details">
+        {inquiryDetails.length > 0 ? (
+          <MainSection title="What they told us" id="told-us" note="From the form they sent">
+            <DetailList>
+              {inquiryDetails.map((item) => (
+                <DetailItem key={item.label} label={item.label}>
+                  {item.value}
                 </DetailItem>
-                {lead.company ? <DetailItem label="Company">{lead.company}</DetailItem> : null}
-                {lead.website ? (
-                  <DetailItem label="Website">
-                    <a href={lead.website} target="_blank" rel="noopener noreferrer" className="text-action hover:underline">
-                      {lead.website}
-                    </a>
-                  </DetailItem>
-                ) : null}
-              </DetailList>
-              <LeadDetailsEditor
-                id={lead.id}
-                values={{
-                  name: lead.name,
-                  email: lead.email,
-                  company: lead.company,
-                  website: lead.website,
-                  channel,
-                }}
-              />
-            </CardBody>
-          </Card>
+              ))}
+            </DetailList>
+          </MainSection>
+        ) : null}
 
-          <Card id="client">
-            <CardHeader title="Client" />
-            <CardBody>
-              <ClientLinkOrCreateForm
-                leadId={lead.id}
-                leadStatus={lead.status}
-                existingClientId={existingClient?.id ?? null}
-                defaultName={lead.name}
-                defaultCompany={lead.company ?? ""}
-                defaultEmail={lead.email}
-                defaultWebsite={lead.website ?? ""}
-                suggestedMonthlyCents={suggestedMonthlyCentsByPlan(managedPlans)}
-              />
-            </CardBody>
-          </Card>
-        </div>
-
-        <div className="flex flex-col gap-4 lg:order-1 lg:col-span-2 lg:gap-6">
-          <Card>
-            <CardHeader title="Activity" description="Notes, stage changes and follow-ups, newest first." />
-            <CardBody className="flex flex-col gap-6">
-              <LeadNoteForm id={lead.id} />
-              <LeadTimeline activities={activities} createdAt={lead.createdAt} source={lead.source} channel={channel} />
-            </CardBody>
-          </Card>
-
-          {inquiryDetails.length > 0 ? (
-            <Card>
-              <CardHeader title="What they told us" description="From the form they submitted." />
-              <CardBody>
-                <DetailList>
-                  {inquiryDetails.map((item) => (
-                    <DetailItem key={item.label} label={item.label}>
-                      {item.value}
-                    </DetailItem>
-                  ))}
-                </DetailList>
-              </CardBody>
-            </Card>
-          ) : null}
-
-          {lead.tool || lead.toolResultId || lead.marketingConsent !== undefined ? (
-            <Card>
-              <CardHeader title="Free tool" description="From a free tool report request." />
-              <CardBody>
-                <DetailList>
-                  {lead.tool ? <DetailItem label="Tool">{toolLabel(lead.tool)}</DetailItem> : null}
-                  {lead.domain ? <DetailItem label="Domain checked">{lead.domain}</DetailItem> : null}
-                  {lead.toolResultId ? (
-                    <DetailItem label="Latest result id">
-                      <code className="text-xs break-all">{lead.toolResultId}</code>
-                    </DetailItem>
-                  ) : null}
-                  <DetailItem label="Marketing emails">
-                    {lead.marketingConsent
-                      ? `Agreed${lead.marketingConsentAt ? ` on ${formatDhakaDateTime(lead.marketingConsentAt)}` : ""}`
-                      : "Not agreed"}
-                  </DetailItem>
-                </DetailList>
-              </CardBody>
-            </Card>
-          ) : null}
-
-          {attribution.length > 0 ? (
-            <Card>
-              <CardHeader title="Attribution" description="First-touch campaign data captured on the landing page." />
-              <CardBody>
-                <DetailList>
-                  {attribution.map((item) => (
-                    <DetailItem key={item.label} label={item.label}>
-                      {item.value}
-                    </DetailItem>
-                  ))}
-                </DetailList>
-              </CardBody>
-            </Card>
-          ) : null}
-        </div>
-      </div>
+        <MainSection title="Activity" id="activity" note="Newest first">
+          <div className="flex flex-col gap-8">
+            <LeadNoteForm id={lead.id} />
+            <LeadTimeline activities={activities} createdAt={lead.createdAt} source={lead.source} channel={channel} />
+          </div>
+        </MainSection>
+      </DetailLayout>
     </AdminPage>
   );
 }

@@ -2,8 +2,11 @@
 
 import { useActionState, useId, useState } from "react";
 
+import type { PaymentActionResult } from "@/app/admin/(panel)/payments/actions";
+
 import { deletePaymentAction, updatePaymentAction } from "@/app/admin/(panel)/payments/actions";
 import { adminButtonClass } from "@/components/admin/ui/button";
+import { useSubmitKeepingValues } from "@/components/admin/ui/use-submit-keeping-values";
 import { Field, FormMessage, inputClass, selectClass } from "@/components/admin/ui/form";
 import { PAYMENT_METHOD_LABELS, PAYMENT_TYPE_LABELS } from "@/lib/agency-admin/clients-labels";
 import { formatCents } from "@/lib/agency-admin/money";
@@ -11,34 +14,45 @@ import { PAYMENT_METHOD_VALUES, PAYMENT_TYPE_VALUES } from "@/lib/agency-admin/p
 import type { PaymentListRow } from "@/lib/agency-admin/payments-repository";
 import { utcInstantToDhakaDateOnly } from "@/lib/agency-admin/timezone";
 
-const initialState = { ok: true, message: "" };
+const initialState: PaymentActionResult = { ok: true, message: "" };
 
 /** One payment, rendered as a row with inline edit and a confirmed delete — used on both `/admin/payments` and a client's own payment list. `showClient` controls whether the client's company name is shown (redundant on a single client's own page). */
-export function PaymentRow({ payment, showClient = true }: { payment: PaymentListRow; showClient?: boolean }) {
+export function PaymentRow({
+  payment,
+  showClient = true,
+  flush = false,
+}: {
+  payment: PaymentListRow;
+  showClient?: boolean;
+  /** No side padding: the row sits on the page's own column, not inside a card. */
+  flush?: boolean;
+}) {
   const [editing, setEditing] = useState(false);
   const fid = `payment-${payment.id}${useId().replace(/:/g, "")}`;
-  const [updateState, updateAction, isUpdating] = useActionState(
-    updatePaymentAction.bind(null, payment.id),
-    initialState,
-  );
+  const [updateState, updateAction] = useActionState(updatePaymentAction.bind(null, payment.id), initialState);
+  const { onSubmit: onUpdate, isPending: isUpdating } = useSubmitKeepingValues(updateAction);
+  const errors = updateState.fieldErrors ?? {};
+  const inset = flush ? "px-0" : "px-5";
   const [deleteState, deleteAction, isDeleting] = useActionState(
     deletePaymentAction.bind(null, payment.id),
     initialState,
   );
 
   if (deleteState.ok && deleteState.message) {
-    return <p className="px-5 py-3 text-sm text-ink-muted">{deleteState.message}</p>;
+    return <p className={`${inset} py-3 text-sm text-ink-muted`}>{deleteState.message}</p>;
   }
 
   if (editing) {
     return (
-      <form action={updateAction} className="bg-canvas px-5 py-4">
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <Field label="Amount (USD)" htmlFor={`${fid}-amount-usd`}>
+      <form onSubmit={onUpdate} className={`${flush ? "border-l-2 border-ink pl-4" : "bg-canvas px-5"} py-4`}>
+        <p className="mb-4 text-[0.7rem] font-semibold tracking-[0.16em] text-ink uppercase">Edit payment</p>
+        <div className="flex max-w-xl flex-col gap-4">
+          <Field label="Amount (USD)" htmlFor={`${fid}-amount-usd`} error={errors.amountCents}>
             <input
               id={`${fid}-amount-usd`}
               type="number"
               name="amountCents"
+          aria-invalid={errors.amountCents ? true : undefined}
               required
               min="0.01"
               step="0.01"
@@ -46,20 +60,22 @@ export function PaymentRow({ payment, showClient = true }: { payment: PaymentLis
               className={inputClass}
             />
           </Field>
-          <Field label="Date paid" htmlFor={`${fid}-date-paid`}>
+          <Field label="Date paid" htmlFor={`${fid}-date-paid`} error={errors.paidAt}>
             <input
               id={`${fid}-date-paid`}
               type="date"
               name="paidAt"
+          aria-invalid={errors.paidAt ? true : undefined}
               required
               defaultValue={utcInstantToDhakaDateOnly(payment.paidAt)}
               className={inputClass}
             />
           </Field>
-          <Field label="Method" htmlFor={`${fid}-method`}>
+          <Field label="Method" htmlFor={`${fid}-method`} error={errors.method}>
             <select
               id={`${fid}-method`}
               name="method"
+          aria-invalid={errors.method ? true : undefined}
               required
               defaultValue={payment.method}
               className={selectClass}
@@ -71,10 +87,11 @@ export function PaymentRow({ payment, showClient = true }: { payment: PaymentLis
               ))}
             </select>
           </Field>
-          <Field label="Type" htmlFor={`${fid}-type`}>
+          <Field label="Type" htmlFor={`${fid}-type`} error={errors.type}>
             <select
               id={`${fid}-type`}
               name="type"
+          aria-invalid={errors.type ? true : undefined}
               required
               defaultValue={payment.type}
               className={selectClass}
@@ -86,20 +103,22 @@ export function PaymentRow({ payment, showClient = true }: { payment: PaymentLis
               ))}
             </select>
           </Field>
-          <Field label="Reference (optional)" htmlFor={`${fid}-reference-optional`}>
+          <Field label="Reference (optional)" htmlFor={`${fid}-reference-optional`} error={errors.reference}>
             <input
               id={`${fid}-reference-optional`}
               type="text"
               name="reference"
+          aria-invalid={errors.reference ? true : undefined}
               defaultValue={payment.reference ?? ""}
               className={inputClass}
             />
           </Field>
-          <Field label="Note (optional)" htmlFor={`${fid}-note-optional`}>
+          <Field label="Note (optional)" htmlFor={`${fid}-note-optional`} error={errors.note}>
             <input
               id={`${fid}-note-optional`}
               type="text"
               name="note"
+          aria-invalid={errors.note ? true : undefined}
               defaultValue={payment.note ?? ""}
               className={inputClass}
             />
@@ -121,7 +140,7 @@ export function PaymentRow({ payment, showClient = true }: { payment: PaymentLis
   return (
     <div
       data-testid="payment-row"
-      className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 py-3 text-sm transition-colors hover:bg-canvas"
+      className={`flex flex-wrap items-center justify-between gap-x-4 gap-y-2 ${inset} py-3 text-sm transition-colors hover:bg-canvas`}
     >
       <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-1">
         <span className="w-24 shrink-0 text-ink-muted tabular-nums">{utcInstantToDhakaDateOnly(payment.paidAt)}</span>

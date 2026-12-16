@@ -2,7 +2,7 @@
 // instance before anything that imports mongoose.ts.
 import { mongod } from "../helpers/mongodb-memory-server";
 
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import mongoose from "mongoose";
 import type { ReactNode } from "react";
@@ -58,6 +58,7 @@ import { Client } from "@/lib/models/client";
 import { Inquiry } from "@/lib/models/inquiry";
 import { LeadActivity } from "@/lib/models/lead-activity";
 import { Payment } from "@/lib/models/payment";
+import { BlogPost } from "@/lib/models/blog-post";
 import { PAYMENT_METHOD_VALUES, PAYMENT_TYPE_VALUES } from "@/lib/agency-admin/payments-validation";
 
 const projectRoot = path.resolve(__dirname, "../..");
@@ -96,6 +97,11 @@ const ROUTES: AdminRoute[] = [
   { path: "/admin/clients/[id]", load: () => import("@/app/admin/(panel)/clients/[id]/page"), props: params(() => ids.client) },
   { path: "/admin/payments", load: () => import("@/app/admin/(panel)/payments/page"), props: search() },
   { path: "/admin/payments/new", load: () => import("@/app/admin/(panel)/payments/new/page"), props: search({ client: "" }) },
+  {
+    path: "/admin/payments/new?client",
+    load: () => import("@/app/admin/(panel)/payments/new/page"),
+    props: () => ({ searchParams: Promise.resolve({ client: ids.client }) }),
+  },
   { path: "/admin/reports", load: () => import("@/app/admin/(panel)/reports/page"), props: search() },
   { path: "/admin/content", load: () => import("@/app/admin/(panel)/content/page"), props: search() },
   { path: "/admin/content/founder-stats", load: () => import("@/app/admin/(panel)/content/founder-stats/page"), props: search() },
@@ -104,6 +110,12 @@ const ROUTES: AdminRoute[] = [
   { path: "/admin/content/infrastructure", load: () => import("@/app/admin/(panel)/content/infrastructure/page"), props: search() },
   { path: "/admin/blog", load: () => import("@/app/admin/(panel)/blog/page"), props: search() },
   { path: "/admin/blog/new", load: () => import("@/app/admin/(panel)/blog/new/page"), props: search() },
+  {
+    path: "/admin/blog/[id]",
+    load: () => import("@/app/admin/(panel)/blog/[id]/page"),
+    props: () => ({ params: Promise.resolve({ id: ids.post }), searchParams: Promise.resolve({}) }),
+  },
+  { path: "/admin/blog/[id]/preview", load: () => import("@/app/admin/(panel)/blog/[id]/preview/page"), props: params(() => ids.post) },
   { path: "/admin/account", load: () => import("@/app/admin/(panel)/account/page"), props: search() },
 ];
 
@@ -177,6 +189,16 @@ async function seed() {
     notes: [{ text: "Prefers invoices on the 10th.", createdAt: new Date("2026-10-01") }],
   });
   ids.client = String(client._id);
+  const post = await BlogPost.create({
+    title: "How we book 20 meetings a month with cold email",
+    slug: "how-we-book-20-meetings",
+    summary: "The exact sequence, list and follow-up rhythm.",
+    categorySlug: "cold-email",
+    status: "DRAFT",
+    publishedAt: new Date("2026-12-01"),
+    body: "## The list\n\nStart with a list you trust.",
+  });
+  ids.post = String(post._id);
   await Payment.create({
     clientId: client._id,
     amountCents: 249900,
@@ -188,7 +210,7 @@ async function seed() {
 }
 
 async function render(route: AdminRoute): Promise<string> {
-  routeState.pathname = route.path.replace(/\[.*\]/, "x");
+  routeState.pathname = route.path.replace(/\[[^\]]*\]/g, "x").replace(/\?.*/, "");
   const { default: Page } = await route.load();
   const page = await Page((route.props?.() ?? {}) as never);
   const shell = await AgencyAdminLayout({ children: page });
@@ -207,8 +229,10 @@ function measure() {
     let parent = element.parentElement;
     let scrolled = false;
     while (parent && parent !== document.body) {
-      const overflow = getComputedStyle(parent).overflowX;
-      if (overflow === "auto" || overflow === "scroll" || overflow === "hidden" || overflow === "clip") {
+      const style = getComputedStyle(parent);
+      const overflow = style.overflowX;
+      // A fixed bar is as wide as the viewport, which a wide page stretches: not a culprit itself.
+      if (overflow === "auto" || overflow === "scroll" || overflow === "hidden" || overflow === "clip" || style.position === "fixed") {
         scrolled = true;
         break;
       }
@@ -224,6 +248,17 @@ function measure() {
     const box = element.getBoundingClientRect();
     return box.left >= 0 && box.right <= width;
   };
+  // When the page is wider but no single culprit stands out (it hides in a
+  // clipped box), name the elements reaching furthest right instead.
+  if (offenders.length === 0 && document.documentElement.scrollWidth > width) {
+    const widest = Array.from(document.querySelectorAll<HTMLElement>("main *"))
+      .map((element) => ({ element, right: element.getBoundingClientRect().right }))
+      .sort((a, b) => b.right - a.right)
+      .slice(0, 6);
+    for (const { element, right } of widest) {
+      offenders.push(`widest: ${element.tagName.toLowerCase()}.${String(element.className).slice(0, 80)} [right ${Math.round(right)}]`);
+    }
+  }
   return {
     width,
     scrollWidth: document.documentElement.scrollWidth,
@@ -273,6 +308,7 @@ describe.skipIf(!chromiumAvailable)("/admin fits the screen", () => {
         if (shots) {
           const name = route.path.replace(/^\/admin\/?/, "").replace(/[^a-z0-9]+/gi, "-") || "today";
           await page.screenshot({ path: path.join(shots, `${name}-${viewport.width}.png`), fullPage: true });
+          writeFileSync(path.join(shots, `${name}.html`), html);
         }
         await context.close();
         // A desktop scrollbar takes its width from the layout: compare with what is left.

@@ -10,6 +10,10 @@ import type { InquirySource, LeadChannel } from "@/lib/models/inquiry";
 /**
  * A lead's history, newest first: every stored activity, then the lead's
  * creation (drawn from the lead itself, which is always the oldest event).
+ * One hairline rule down the left with a dot per entry: notes in olive,
+ * stage changes in ink, a conversion in green, everything else muted.
+ * Details (a form's answers, an inbox order) sit under a rule, never in a
+ * box; an inbox order is a compact two-column table.
  */
 const FIELD_LABELS: Record<string, string> = {
   name: "name",
@@ -158,15 +162,15 @@ function OrderSummaryTable({ details }: { details?: Record<string, string> }) {
   );
   if (rows.length === 0) return null;
   return (
-    <table className="w-full text-sm" data-testid="mailbox-order-summary">
+    <table className="w-full max-w-xl text-sm" data-testid="mailbox-order-summary">
       <caption className="sr-only">Inbox order {details?.Reference ?? ""}</caption>
       <tbody>
         {rows.map(([key, value]) => (
           <tr key={key} className="border-b border-hairline last:border-b-0">
-            <th scope="row" className="py-1.5 pr-4 text-left align-top font-normal text-ink-muted sm:whitespace-nowrap">
+            <th scope="row" className="w-2/5 py-1.5 pr-4 text-left align-top text-xs font-medium text-ink-muted sm:w-auto sm:whitespace-nowrap">
               {key}
             </th>
-            <td className="py-1.5 whitespace-pre-wrap text-ink [overflow-wrap:anywhere]">{value}</td>
+            <td className="py-1.5 whitespace-pre-wrap text-ink tabular-nums [overflow-wrap:anywhere]">{value}</td>
           </tr>
         ))}
       </tbody>
@@ -190,6 +194,12 @@ function DetailLines({ details, skip = [] }: { details?: Record<string, string>;
   );
 }
 
+const MARKER_CLASSES: Partial<Record<LeadActivityView["type"], string>> = {
+  note: "bg-accent-ink",
+  status: "bg-ink",
+  converted: "bg-success",
+};
+
 export function LeadTimeline({
   activities,
   createdAt,
@@ -202,27 +212,27 @@ export function LeadTimeline({
   channel: LeadChannel;
 }) {
   return (
-    <ol className="relative flex flex-col gap-5 before:absolute before:top-2 before:bottom-2 before:left-[0.4375rem] before:w-px before:bg-hairline">
+    <ol className="relative flex flex-col gap-6 before:absolute before:top-2 before:bottom-2 before:left-[0.3125rem] before:w-px before:bg-hairline">
       {activities.map((entry) => {
         const { title, body } = describe(entry);
         return (
           <li key={entry.id} className="relative pl-7">
             <span
-              className={`absolute top-1.5 left-0 size-3.5 rounded-full border-2 border-surface ${
-                entry.type === "note" ? "bg-accent-ink" : entry.type === "converted" ? "bg-success" : "bg-action"
-              }`}
+              className={`absolute top-1.5 left-0 size-[0.6875rem] rounded-full ring-4 ring-canvas ${MARKER_CLASSES[entry.type] ?? "bg-ink-muted"}`}
               aria-hidden="true"
             />
-            <p className="text-sm text-ink">{title}</p>
-            {body ? <div className="mt-2 rounded-lg bg-canvas px-3 py-2.5">{body}</div> : null}
-            <p className="mt-1 text-xs text-ink-muted">
-              {formatDhakaDateTime(entry.createdAt)} · {entry.actor}
-            </p>
+            <div className="flex flex-col gap-x-4 sm:flex-row sm:items-baseline sm:justify-between">
+              <p className="text-sm text-ink">{title}</p>
+              <p className="shrink-0 text-xs text-ink-muted">
+                {formatDhakaDateTime(entry.createdAt)} · {entry.actor}
+              </p>
+            </div>
+            {body ? <div className="mt-2 border-l-2 border-hairline pl-3">{body}</div> : null}
           </li>
         );
       })}
       <li className="relative pl-7">
-        <span className="absolute top-1.5 left-0 size-3.5 rounded-full border-2 border-surface bg-ink" aria-hidden="true" />
+        <span className="absolute top-1.5 left-0 size-[0.6875rem] rounded-full bg-ink ring-4 ring-canvas" aria-hidden="true" />
         <p className="text-sm text-ink">
           Lead created · {SOURCE_LABELS[source] ?? source}
           {channel !== "website-form" ? ` · ${CHANNEL_LABELS[channel] ?? channel}` : ""}

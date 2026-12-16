@@ -135,6 +135,8 @@ describe("createPaymentAction", () => {
       validPaymentFormData({ amountCents: "0" }),
     );
     expect(result.ok).toBe(false);
+    // Named by input, so the form shows it under the amount field.
+    expect(Object.keys(result.fieldErrors ?? {})).toEqual(["amountCents"]);
     expect(await Payment.countDocuments({})).toBe(0);
   });
 });

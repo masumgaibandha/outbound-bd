@@ -59,7 +59,7 @@ export function ViewTabs({ tabs, label, className }: { tabs: ViewTab[]; label: s
       <div
         ref={scrollerRef}
         data-view-tabs-scroller=""
-        className="overflow-x-auto overscroll-x-contain px-4 [scrollbar-width:none] sm:px-0 [&::-webkit-scrollbar]:hidden"
+        className="relative overflow-x-auto overscroll-x-contain px-4 [scrollbar-width:none] sm:px-0 [&::-webkit-scrollbar]:hidden"
       >
         <ul className="flex min-w-max gap-5 border-b border-hairline">
           {tabs.map((tab) => (

@@ -257,3 +257,21 @@ export function AlertIcon(props: IconProps) {
     </Icon>
   );
 }
+
+export function CheckIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="m5 12.5 4.5 4.5L19 7.5" />
+    </Icon>
+  );
+}
+
+export function NoteIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M5 4.5h10l4 4V19.5H5z" />
+      <path d="M14.5 4.5V9H19" />
+      <path d="M8.5 13h7M8.5 16.5h4.5" />
+    </Icon>
+  );
+}

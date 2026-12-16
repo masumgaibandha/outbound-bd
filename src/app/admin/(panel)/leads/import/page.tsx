@@ -6,12 +6,8 @@ import { LeadImportWizard } from "@/components/admin/leads/lead-import-wizard";
 import { Badge } from "@/components/admin/ui/badge";
 import { EmptyState } from "@/components/admin/ui/empty-state";
 import { ImportIcon } from "@/components/admin/ui/icons";
-import {
-  AdminPage,
-  Card,
-  CardHeader,
-  PageHeader,
-} from "@/components/admin/ui/page";
+import { AdminPage, PageHeader } from "@/components/admin/ui/page";
+import { SectionHeading } from "@/components/admin/ui/section-heading";
 import { formatDhakaDateTime } from "@/lib/agency-admin/format-date";
 import { CHANNEL_LABELS } from "@/lib/agency-admin/labels";
 import { listImportBatches } from "@/lib/agency-admin/lead-import-repository";
@@ -39,11 +35,11 @@ export default async function AdminLeadImportPage() {
 
       <LeadImportWizard />
 
-      <Card className="mt-4 lg:mt-6">
-        <CardHeader
-          title="Recent imports"
-          description="The last 10. Undo removes the leads an import added, except any you've worked on since."
-        />
+      <section aria-labelledby="recent-imports" className="mt-12">
+        <SectionHeading title="Recent imports" id="recent-imports" note="The last 10" />
+        <p className="mt-3 text-sm text-ink-muted">
+          Undo removes the leads an import added, except any you&apos;ve worked on since.
+        </p>
         {batches.length === 0 ? (
           <EmptyState compact icon={<ImportIcon />} title="No imports yet." />
         ) : (
@@ -51,7 +47,7 @@ export default async function AdminLeadImportPage() {
             {batches.map((batch) => (
               <li
                 key={batch.id}
-                className="flex flex-wrap items-start justify-between gap-3 px-5 py-4"
+                className="flex flex-wrap items-start justify-between gap-3 py-4"
               >
                 <div className="min-w-0">
                   <p className="truncate text-sm font-semibold text-ink">
@@ -99,7 +95,7 @@ export default async function AdminLeadImportPage() {
             ))}
           </ul>
         )}
-      </Card>
+      </section>
     </AdminPage>
   );
 }

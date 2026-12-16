@@ -61,7 +61,7 @@ const GROUPS = [...new Set(FOUNDER_STATS_FIELDS.map((field) => field.group))];
 
 /**
  * Editor for the founder-stats block. Same shell as the blog post editor:
- * a sticky bar with Save, a status message, then the form. Each save sends
+ * the form, then a save bar stuck to the bottom of the screen. Each save sends
  * the version it was based on; the server refuses it if another tab saved
  * first. Reset deletes the saved values (after a confirm) so the site goes
  * back to the defaults built into the code.
@@ -86,14 +86,6 @@ export function FounderStatsEditor({ initialValues, defaults, initialVersion, in
 
   return (
     <div>
-      <ContentEditorBar
-        formId="founder-stats-form"
-        isPending={editor.isPending}
-        edited={editor.edited}
-        version={editor.version}
-        result={editor.result}
-        onReset={editor.reset}
-      />
 
       {/* Keyed on the saved version: a save or reset starts the form from the values the server returned. */}
       <FounderStatsForm
@@ -104,6 +96,14 @@ export function FounderStatsEditor({ initialValues, defaults, initialVersion, in
         fieldErrors={editor.fieldErrors}
         onSubmit={submit}
         paths={paths}
+      />
+      <ContentEditorBar
+        formId="founder-stats-form"
+        isPending={editor.isPending}
+        edited={editor.edited}
+        version={editor.version}
+        result={editor.result}
+        onReset={editor.reset}
       />
     </div>
   );
@@ -206,7 +206,7 @@ function FounderStatsForm({
       </form>
 
       <aside className="space-y-4 text-sm">
-        <div className="rounded-xl border border-hairline bg-surface p-5 shadow-[0_1px_2px_rgba(26,24,21,0.04)]">
+        <div className="border-t border-hairline pt-5">
           <h2 className="font-sans text-xs font-semibold tracking-wide text-ink-muted uppercase">Preview</h2>
           <dl className="mt-3 space-y-3">
             <div>

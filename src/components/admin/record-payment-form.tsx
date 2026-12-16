@@ -1,52 +1,69 @@
 "use client";
 
-import { useActionState, useId, useRef } from "react";
+import Link from "next/link";
+import { useActionState, useEffect, useId, useRef } from "react";
 
-import { createPaymentAction } from "@/app/admin/(panel)/payments/actions";
+import { createPaymentAction, type PaymentActionResult } from "@/app/admin/(panel)/payments/actions";
 import { adminButtonClass } from "@/components/admin/ui/button";
-import { Field, FormMessage, inputClass, selectClass } from "@/components/admin/ui/form";
+import { Field, FormMessage, SaveBar, inputClass, selectClass } from "@/components/admin/ui/form";
+import { useSubmitKeepingValues } from "@/components/admin/ui/use-submit-keeping-values";
 import { PAYMENT_METHOD_LABELS, PAYMENT_TYPE_LABELS } from "@/lib/agency-admin/clients-labels";
 import { PAYMENT_METHOD_VALUES, PAYMENT_TYPE_VALUES } from "@/lib/agency-admin/payments-validation";
 
-const initialState = { ok: true, message: "" };
+const initialState: PaymentActionResult = { ok: true, message: "" };
 
-export function RecordPaymentForm({ clientId }: { clientId: string }) {
-  const [state, formAction, isPending] = useActionState(createPaymentAction.bind(null, clientId), initialState);
+/**
+ * Records one payment for a client: one column. After a payment is
+ * recorded the form clears for the next one; a refused save keeps what
+ * was typed and shows each problem under its field. `page` (the
+ * `/admin/payments/new` page) puts Save in the sticky save bar; inline (a
+ * client's page) it sits under the fields.
+ */
+export function RecordPaymentForm({ clientId, page = false }: { clientId: string; page?: boolean }) {
+  const [state, formAction] = useActionState(createPaymentAction.bind(null, clientId), initialState);
+  const { onSubmit, isPending } = useSubmitKeepingValues(formAction);
+  const errors = state.fieldErrors ?? {};
   const formRef = useRef<HTMLFormElement>(null);
   const fid = `payment-new${useId().replace(/:/g, "")}`;
 
+  useEffect(() => {
+    if (state.ok && state.message) formRef.current?.reset();
+  }, [state]);
+
+  const submit = (
+    <button type="submit" disabled={isPending} className={adminButtonClass()}>
+      {isPending ? "Recording…" : "Record payment"}
+    </button>
+  );
+
   return (
-    <form
-      ref={formRef}
-      action={async (formData) => {
-        await formAction(formData);
-        formRef.current?.reset();
-      }}
-      className="grid grid-cols-1 gap-4 sm:grid-cols-2"
-    >
-      <Field label="Amount (USD)" htmlFor={`${fid}-amount-usd`}>
+    <form ref={formRef} onSubmit={onSubmit} className="flex max-w-xl flex-col gap-4">
+      <Field label="Amount (USD)" htmlFor={`${fid}-amount-usd`} error={errors.amountCents}>
         <input
           id={`${fid}-amount-usd`}
           type="number"
           name="amountCents"
+          aria-invalid={errors.amountCents ? true : undefined}
           required
           min="0.01"
           step="0.01"
           className={inputClass}
         />
       </Field>
-      <Field label="Date paid" htmlFor={`${fid}-date-paid`}>
+      <Field label="Date paid" htmlFor={`${fid}-date-paid`} error={errors.paidAt}>
         <input
           id={`${fid}-date-paid`}
           type="date"
           name="paidAt"
+          aria-invalid={errors.paidAt ? true : undefined}
           required
           defaultValue={new Date().toISOString().slice(0, 10)}
           className={inputClass}
         />
       </Field>
-      <Field label="Method" htmlFor={`${fid}-method`}>
-        <select id={`${fid}-method`} name="method" required defaultValue="" className={selectClass}>
+      <Field label="Method" htmlFor={`${fid}-method`} error={errors.method}>
+        <select id={`${fid}-method`} name="method"
+          aria-invalid={errors.method ? true : undefined} required defaultValue="" className={selectClass}>
           <option value="" disabled>
             Select a method
           </option>
@@ -57,8 +74,9 @@ export function RecordPaymentForm({ clientId }: { clientId: string }) {
           ))}
         </select>
       </Field>
-      <Field label="Type" htmlFor={`${fid}-type`}>
-        <select id={`${fid}-type`} name="type" required defaultValue="" className={selectClass}>
+      <Field label="Type" htmlFor={`${fid}-type`} error={errors.type}>
+        <select id={`${fid}-type`} name="type"
+          aria-invalid={errors.type ? true : undefined} required defaultValue="" className={selectClass}>
           <option value="" disabled>
             Select a type
           </option>
@@ -69,19 +87,28 @@ export function RecordPaymentForm({ clientId }: { clientId: string }) {
           ))}
         </select>
       </Field>
-      <Field label="Reference or invoice number (optional)" htmlFor={`${fid}-reference-or-invoice-number-optional`}>
-        <input id={`${fid}-reference-or-invoice-number-optional`} type="text" name="reference" className={inputClass} />
+      <Field label="Reference or invoice number (optional)" htmlFor={`${fid}-reference-or-invoice-number-optional`} error={errors.reference}>
+        <input id={`${fid}-reference-or-invoice-number-optional`} type="text" name="reference"
+          aria-invalid={errors.reference ? true : undefined} className={inputClass} />
       </Field>
-      <Field label="Note (optional)" htmlFor={`${fid}-note-optional`}>
-        <input id={`${fid}-note-optional`} type="text" name="note" className={inputClass} />
+      <Field label="Note (optional)" htmlFor={`${fid}-note-optional`} error={errors.note}>
+        <input id={`${fid}-note-optional`} type="text" name="note"
+          aria-invalid={errors.note ? true : undefined} className={inputClass} />
       </Field>
 
-      <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
-        <button type="submit" disabled={isPending} className={adminButtonClass()}>
-          {isPending ? "Recording…" : "Record payment"}
-        </button>
-        <FormMessage ok={state.ok} message={state.message} />
-      </div>
+      {page ? (
+        <SaveBar message={<FormMessage ok={state.ok} message={state.message} />}>
+          <Link href="/admin/payments" className={adminButtonClass({ variant: "ghost" })}>
+            Cancel
+          </Link>
+          {submit}
+        </SaveBar>
+      ) : (
+        <div className="flex flex-wrap items-center gap-3">
+          {submit}
+          <FormMessage ok={state.ok} message={state.message} />
+        </div>
+      )}
     </form>
   );
 }

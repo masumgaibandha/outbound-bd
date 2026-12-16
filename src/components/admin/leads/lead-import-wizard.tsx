@@ -8,6 +8,7 @@ import {
   useState,
   useTransition,
   type ChangeEvent,
+  type ReactNode,
 } from "react";
 
 import {
@@ -27,7 +28,75 @@ import {
   checkboxClass,
   selectClass,
 } from "@/components/admin/ui/form";
-import { Card, CardBody, CardHeader } from "@/components/admin/ui/page";
+import { cx } from "@/components/admin/ui/cx";
+import { CheckIcon } from "@/components/admin/ui/icons";
+
+const STEP_NAMES = ["Upload", "Map columns", "Review and import"] as const;
+
+/**
+ * Where the import is: three steps, done ones ticked, the current one in
+ * ink. Plain text, not links: each step opens once the one before is done.
+ */
+function ImportProgress({ current }: { current: 1 | 2 | 3 }) {
+  return (
+    <ol aria-label="Import steps" className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm sm:gap-x-2">
+      {STEP_NAMES.map((name, index) => {
+        const number = index + 1;
+        const done = number < current;
+        const active = number === current;
+        return (
+          <li key={name} aria-current={active ? "step" : undefined} className="flex items-center gap-2">
+            {index > 0 ? <span aria-hidden="true" className={cx("h-px w-8 max-sm:hidden", done || active ? "bg-ink" : "bg-hairline")} /> : null}
+            <span
+              aria-hidden="true"
+              className={cx(
+                "flex size-6 items-center justify-center rounded-full text-xs font-semibold",
+                active ? "bg-ink text-on-dark" : done ? "bg-ink text-on-dark" : "border border-hairline bg-surface text-ink-muted",
+              )}
+            >
+              {done ? <CheckIcon className="size-3.5" strokeWidth={2.5} /> : number}
+            </span>
+            <span className={cx(active ? "font-semibold text-ink" : done ? "text-ink" : "text-ink-muted")}>
+              {name}
+              {done ? <span className="sr-only"> (done)</span> : null}
+            </span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+/** One step of the import: its number and title on a hairline rule, then its content. */
+function ImportStep({
+  number,
+  title,
+  description,
+  children,
+}: {
+  number: number;
+  title: string;
+  description?: ReactNode;
+  children: ReactNode;
+}) {
+  const headingId = `import-step-${number}`;
+  return (
+    <section aria-labelledby={headingId} className="border-t border-hairline pt-6">
+      <div className="flex items-start gap-3">
+        <span aria-hidden="true" className="mt-0.5 font-heading text-2xl leading-none text-ink-muted tabular-nums">
+          {number}
+        </span>
+        <div className="min-w-0">
+          <h2 id={headingId} className="font-heading text-xl leading-tight text-ink">
+            {title}
+          </h2>
+          {description ? <p className="mt-1 text-sm leading-relaxed text-ink-muted">{description}</p> : null}
+        </div>
+      </div>
+      <div className="mt-5 flex flex-col gap-6">{children}</div>
+    </section>
+  );
+}
 import { parseCsv } from "@/lib/agency-admin/csv-parse";
 import {
   CHANNEL_LABELS,
@@ -208,9 +277,8 @@ export function LeadImportWizard() {
 
   if (result) {
     return (
-      <Card>
-        <CardHeader title="Import finished" />
-        <CardBody className="flex flex-col gap-4">
+      <ImportStep number={3} title="Import finished">
+        <div className="flex flex-col gap-4">
           <p className="text-sm text-ink" role="status">
             Added <strong>{result.createdCount}</strong> new lead
             {result.createdCount === 1 ? "" : "s"}
@@ -237,8 +305,8 @@ export function LeadImportWizard() {
               Import another file
             </button>
           </div>
-        </CardBody>
-      </Card>
+        </div>
+      </ImportStep>
     );
   }
 
@@ -298,13 +366,15 @@ export function LeadImportWizard() {
   ];
 
   return (
-    <div className="flex flex-col gap-4 lg:gap-6">
-      <Card>
-        <CardHeader
-          title="1. Choose a CSV file"
-          description={`Up to ${MAX_IMPORT_ROWS.toLocaleString()} rows and 1 MB. The first row must be the column names. Save a spreadsheet as CSV first.`}
-        />
-        <CardBody className="flex flex-col gap-3">
+    <div className="flex flex-col gap-8">
+      <ImportProgress current={preview ? 3 : file ? 2 : 1} />
+
+      <ImportStep
+        number={1}
+        title="Upload a CSV file"
+        description={`Up to ${MAX_IMPORT_ROWS.toLocaleString()} rows and 1 MB. The first row must be the column names. Save a spreadsheet as CSV first.`}
+      >
+        <div className="flex flex-col gap-3">
           <label htmlFor={`${idPrefix}-file`} className="sr-only">
             CSV file
           </label>
@@ -324,16 +394,15 @@ export function LeadImportWizard() {
               columns.
             </p>
           ) : null}
-        </CardBody>
-      </Card>
+        </div>
+      </ImportStep>
 
       {file ? (
-        <Card>
-          <CardHeader
-            title="2. Match the columns"
-            description="We guessed from the column names. Change any that are wrong."
-          />
-          <CardBody className="flex flex-col gap-6">
+        <ImportStep
+          number={2}
+          title="Map the columns"
+          description="We guessed from the column names. Change any that are wrong."
+        >
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {IMPORT_FIELDS.map((field) => (
                 <Field
@@ -473,21 +542,19 @@ export function LeadImportWizard() {
             {message && !preview ? (
               <FormMessage ok={false} message={message} />
             ) : null}
-          </CardBody>
-        </Card>
+        </ImportStep>
       ) : null}
 
       {preview ? (
-        <Card>
-          <CardHeader
-            title="3. Check and import"
-            description={
-              preview.rows.length < preview.totalRows
-                ? `Every row is counted; the list shows the first ${preview.rows.length}, skipped and adjusted rows first.`
-                : "Skipped and adjusted rows are listed first."
-            }
-          />
-          <CardBody className="flex flex-col gap-5">
+        <ImportStep
+          number={3}
+          title="Review and import"
+          description={
+            preview.rows.length < preview.totalRows
+              ? `Every row is counted. The list shows the first ${preview.rows.length}, skipped and adjusted rows first.`
+              : "Skipped and adjusted rows are listed first."
+          }
+        >
             <ul className="flex flex-wrap gap-2" aria-label="Summary">
               {(Object.keys(IMPORT_OUTCOME_LABELS) as ImportRowOutcome[])
                 .filter((outcome) => preview.counts[outcome] > 0)
@@ -500,7 +567,7 @@ export function LeadImportWizard() {
                   </li>
                 ))}
             </ul>
-            <div className="-mx-5 border-t border-hairline">
+            <div className="border-y border-hairline">
               <DataTable
                 columns={previewColumns}
                 rows={preview.rows}
@@ -524,8 +591,7 @@ export function LeadImportWizard() {
               </button>
               {message ? <FormMessage ok={false} message={message} /> : null}
             </div>
-          </CardBody>
-        </Card>
+        </ImportStep>
       ) : null}
     </div>
   );

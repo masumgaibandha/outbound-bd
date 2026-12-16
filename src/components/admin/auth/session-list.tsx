@@ -28,11 +28,11 @@ function SessionItem({ session }: { session: SessionRow }) {
   const [state, action, pending] = useActionState(signOutSessionAction, INITIAL);
 
   return (
-    <li className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between" data-testid="admin-session">
+    <li className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between" data-testid="admin-session">
       <div className="min-w-0">
         <p className="flex flex-wrap items-center gap-2 text-sm font-medium text-ink">
           {session.device}
-          {session.current ? <Badge tone="action">This browser</Badge> : null}
+          {session.current ? <Badge tone="dark">This browser</Badge> : null}
           <Badge tone="muted">{session.persistent ? "Kept signed in" : "Ends when the browser closes"}</Badge>
         </p>
         <p className="mt-1 text-xs text-ink-muted">
@@ -56,21 +56,21 @@ export function SessionList({ sessions }: { sessions: SessionRow[] }) {
 
   return (
     <div>
-      <ul className="divide-y divide-hairline">
+      <ul className="divide-y divide-hairline border-b border-hairline">
         {sessions.map((session) => (
           <SessionItem key={session.id} session={session} />
         ))}
       </ul>
       <form
         action={action}
-        className="flex flex-col gap-2 border-t border-hairline px-5 py-4 sm:flex-row sm:items-center sm:justify-between"
+        className="flex flex-col gap-2 py-4 sm:flex-row sm:items-center sm:justify-between"
       >
         <p className="text-xs text-ink-muted">Signs out every browser, this one included.</p>
         <button type="submit" disabled={pending} className={adminButtonClass({ variant: "danger", size: "sm" })}>
           {pending ? "Signing out..." : "Sign out everywhere"}
         </button>
       </form>
-      <FormMessage ok={state.ok} message={state.message} className="px-5 pb-4" />
+      <FormMessage ok={state.ok} message={state.message} className="pb-4" />
     </div>
   );
 }

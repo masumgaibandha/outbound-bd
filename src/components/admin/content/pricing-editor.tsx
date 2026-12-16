@@ -132,15 +132,7 @@ export function PricingEditor({ initialValues, initialVersion, initiallyEdited, 
 
   return (
     <div>
-      <ContentEditorBar
-        formId="pricing-form"
-        isPending={editor.isPending}
-        edited={editor.edited}
-        version={editor.version}
-        result={editor.result}
-        onReset={editor.reset}
-      />
-      <div className="mt-6 grid gap-8 xl:grid-cols-[1fr_16rem]">
+      <div className="mt-6 grid grid-cols-1 gap-8 xl:grid-cols-[minmax(0,1fr)_16rem]">
         {/* Remounts after every save or reset, so the inputs show the stored values. */}
         <PricingForm
           key={editor.version}
@@ -157,6 +149,14 @@ export function PricingEditor({ initialValues, initialVersion, initiallyEdited, 
           <ShownOnPaths paths={paths} />
         </aside>
       </div>
+      <ContentEditorBar
+        formId="pricing-form"
+        isPending={editor.isPending}
+        edited={editor.edited}
+        version={editor.version}
+        result={editor.result}
+        onReset={editor.reset}
+      />
     </div>
   );
 }
@@ -217,7 +217,7 @@ function PricingForm({
           {draft.plans.map((plan, index) => {
             const prefix = `plans.${index}`;
             return (
-              <fieldset key={plan.id} className="rounded-xl border border-hairline bg-surface p-5 shadow-[0_1px_2px_rgba(26,24,21,0.04)]">
+              <fieldset key={plan.id} className="border-t border-hairline pt-5">
                 <legend className="px-1 text-xs text-ink-muted">
                   Plan <code>{plan.id}</code>
                 </legend>
@@ -297,7 +297,7 @@ function PricingForm({
           {draft.oneTimeOffers.map((offer, index) => {
             const prefix = `oneTimeOffers.${index}`;
             return (
-              <fieldset key={offer.id} className="space-y-3 rounded-xl border border-hairline bg-surface p-5 shadow-[0_1px_2px_rgba(26,24,21,0.04)]">
+              <fieldset key={offer.id} className="space-y-3 border-t border-hairline pt-5">
                 <legend className="px-1 text-xs text-ink-muted">
                   Service <code>{offer.id}</code>
                 </legend>

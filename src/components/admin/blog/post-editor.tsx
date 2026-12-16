@@ -15,7 +15,8 @@ import {
 import { SessionExpiredNotice, isSessionExpiredMessage } from "@/components/admin/auth/session-expired-notice";
 import { createCategoryAction, savePostAction } from "@/app/admin/(panel)/blog/actions";
 import { DeletePostButton } from "@/components/admin/blog/delete-post-button";
-import { textareaClass } from "@/components/admin/ui/form";
+import { adminButtonClass } from "@/components/admin/ui/button";
+import { SaveBar, textareaClass } from "@/components/admin/ui/form";
 import { renderMarkdown } from "@/lib/blog/markdown";
 import type { BlogCategoryRecord } from "@/lib/blog/posts-repository";
 import { slugify } from "@/lib/blog/slug";
@@ -172,41 +173,7 @@ export function PostEditor({ postId, initialValues, categories: initialCategorie
 
   return (
     <div>
-      <div className="sticky top-16 z-10 flex flex-wrap items-center gap-3 rounded-xl border border-hairline bg-surface/95 px-4 py-3 shadow-[0_4px_16px_rgba(26,24,21,0.06)] backdrop-blur">
-        <button
-          type="submit"
-          form="post-form"
-          disabled={isSaving}
-          className="inline-flex h-10 items-center justify-center rounded-lg bg-action px-4 text-sm font-medium text-white shadow-sm transition-colors hover:bg-action-hover disabled:opacity-55"
-        >
-          {isSaving ? "Saving..." : "Save"}
-        </button>
-        {postId ? (
-          <a
-            href={`/admin/blog/${postId}/preview`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex h-10 items-center justify-center rounded-lg border border-hairline bg-surface px-4 text-sm font-medium text-ink shadow-sm transition-colors hover:bg-canvas-alt disabled:opacity-55"
-          >
-            Preview
-          </a>
-        ) : (
-          <span className="inline-flex h-10 items-center rounded-lg border border-hairline px-4 text-sm text-ink-muted" title="Save the post first">
-            Preview
-          </span>
-        )}
-        {postId ? <DeletePostButton postId={postId} /> : null}
-        {isSessionExpiredMessage(message) ? (
-          <SessionExpiredNotice />
-        ) : message ? (
-          <span role="status" className={`text-sm ${messageOk ? "text-success" : "text-error"}`}>
-            {message}
-          </span>
-        ) : null}
-        {postId ? <span className="ml-auto text-xs text-ink-muted">Preview shows the last saved version.</span> : null}
-      </div>
-
-      <form id="post-form" onSubmit={submit} className="mt-6 space-y-8">
+      <form id="post-form" onSubmit={submit} className="space-y-8">
         <div className="grid gap-4 lg:grid-cols-2">
           <Field label="Title" htmlFor="title">
             <input
@@ -288,7 +255,7 @@ export function PostEditor({ postId, initialValues, categories: initialCategorie
                 type="button"
                 onClick={addCategory}
                 disabled={isAddingCategory || !newCategory.trim()}
-                className="inline-flex h-8 items-center justify-center rounded-lg border border-hairline bg-surface px-3 text-xs font-medium text-ink shadow-sm transition-colors hover:bg-canvas-alt disabled:opacity-55"
+                className={adminButtonClass({ variant: "secondary", size: "sm" })}
               >
                 {isAddingCategory ? "Adding..." : "Add category"}
               </button>
@@ -326,7 +293,7 @@ export function PostEditor({ postId, initialValues, categories: initialCategorie
           </div>
         </div>
 
-        <fieldset className="rounded-xl border border-hairline bg-surface p-5 shadow-[0_1px_2px_rgba(26,24,21,0.04)]">
+        <fieldset className="border-t border-hairline pt-5">
           <legend className="px-1 text-sm font-semibold">Cover image</legend>
           <input type="hidden" name="coverImageUrl" value={coverImageUrl} />
           <div className="flex flex-wrap items-start gap-4">
@@ -355,7 +322,7 @@ export function PostEditor({ postId, initialValues, categories: initialCategorie
                   <button
                     type="button"
                     onClick={() => setCoverImageUrl("")}
-                    className="inline-flex h-10 items-center justify-center rounded-lg border border-hairline bg-surface px-4 text-sm font-medium text-ink shadow-sm transition-colors hover:bg-canvas-alt disabled:opacity-55"
+                    className={adminButtonClass({ variant: "secondary" })}
                   >
                     Remove
                   </button>
@@ -386,7 +353,7 @@ export function PostEditor({ postId, initialValues, categories: initialCategorie
                 type="button"
                 onClick={() => bodyImageInputRef.current?.click()}
                 disabled={uploading === "body"}
-                className="inline-flex h-10 items-center justify-center rounded-lg border border-hairline bg-surface px-4 text-sm font-medium text-ink shadow-sm transition-colors hover:bg-canvas-alt disabled:opacity-55"
+                className={adminButtonClass({ variant: "secondary" })}
               >
                 {uploading === "body" ? "Uploading..." : "Add image"}
               </button>
@@ -428,7 +395,7 @@ export function PostEditor({ postId, initialValues, categories: initialCategorie
           </div>
         </div>
 
-        <fieldset className="rounded-xl border border-hairline bg-surface p-5 shadow-[0_1px_2px_rgba(26,24,21,0.04)]">
+        <fieldset className="border-t border-hairline pt-5">
           <legend className="px-1 text-sm font-semibold">SEO (optional)</legend>
           <div className="grid gap-4 lg:grid-cols-2">
             <Field
@@ -462,6 +429,40 @@ export function PostEditor({ postId, initialValues, categories: initialCategorie
           </div>
         </fieldset>
       </form>
+      <SaveBar
+        sticky="always"
+        message={
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            {isSessionExpiredMessage(message) ? (
+              <SessionExpiredNotice />
+            ) : message ? (
+              <span role="status" className={`text-sm font-medium ${messageOk ? "text-success" : "text-error"}`}>
+                {message}
+              </span>
+            ) : null}
+            {postId ? <span className="text-xs text-ink-muted">Preview shows the last saved version.</span> : null}
+          </div>
+        }
+      >
+        {postId ? <DeletePostButton postId={postId} /> : null}
+        {postId ? (
+          <a
+            href={`/admin/blog/${postId}/preview`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={adminButtonClass({ variant: "secondary" })}
+          >
+            Preview
+          </a>
+        ) : (
+          <span className={adminButtonClass({ variant: "secondary", className: "text-ink-muted" })} title="Save the post first">
+            Preview
+          </span>
+        )}
+        <button type="submit" form="post-form" disabled={isSaving} className={adminButtonClass()}>
+          {isSaving ? "Saving..." : "Save"}
+        </button>
+      </SaveBar>
     </div>
   );
 }
@@ -474,7 +475,7 @@ function UploadButton({ label, busy, onFile }: { label: string; busy: boolean; o
         type="button"
         disabled={busy}
         onClick={() => inputRef.current?.click()}
-        className="shrink-0 inline-flex h-10 items-center justify-center rounded-lg border border-hairline bg-surface px-4 text-sm font-medium text-ink shadow-sm transition-colors hover:bg-canvas-alt disabled:opacity-55"
+        className={adminButtonClass({ variant: "secondary", className: "shrink-0" })}
       >
         {busy ? "Uploading..." : label}
       </button>

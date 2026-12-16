@@ -470,6 +470,37 @@ Playfair number, `tone="overdue"`, optional `href`), `Badge`,
 `defaultValue` is keyed on its values, because React resets an uncontrolled
 form after its action.
 
+**Detail pages, forms and editors (Phase 5).**
+
+- **Detail pages** (lead, client): `DetailLayout` (`ui/detail-layout.tsx`)
+  puts the record in a main column and a right rail from `lg`. Below `lg`
+  the rail comes first, as `RailSection`s (`ui/rail-section.tsx`) that fold
+  to their title and a one-line summary; a quick action linking to a
+  section's `id` unfolds it. A summary must never repeat a field's exact
+  text (tests find values by text). `MainSection` is the main column's
+  small-caps heading on a rule. The lead page opens with
+  `LeadStageStepper` (click a stage to move; Won and Lost ask in place
+  first), then quick actions, contact, follow-up, source and channel,
+  tags and client in the rail, and the timeline as the main column. The
+  client page has plan and billing, contact (edit in a `<details>`) and
+  workspace in the rail, and payments, notes and a history built from
+  existing dates in the main column.
+- **Forms:** one column, `FormSection` (small caps on a rule) for groups,
+  errors under each field from the action's `fieldErrors`, and `SaveBar`
+  last. `SaveBar` sticks above the bottom tabs on phones; `sticky="phone"`
+  (forms) lets it sit inline from `lg`, `sticky="always"` (content and blog
+  editors) keeps it at the bottom of the screen everywhere. Put it after
+  the form in the DOM so focus order follows the page. A form whose fields
+  are uncontrolled and must survive a refused save submits through
+  `useSubmitKeepingValues()` (no React form reset).
+- **Import** is three steps (`ImportProgress`, `ImportStep` in
+  `lead-import-wizard.tsx`): upload, map columns, review and import.
+- **Loading:** `loading.tsx` in `(panel)` shows `ListPageSkeleton`; lead and
+  client detail show `DetailPageSkeleton` (`ui/skeleton.tsx`).
+- **Trap:** an `sr-only` element is absolutely positioned. Inside a
+  sideways scroll strip with no positioned ancestor it escapes the strip
+  and widens the page, so every `overflow-x-auto` strip is `relative`.
+
 **Money.** Every amount anywhere under `/admin` is stored and handled as an
 integer number of cents — never a float. `src/lib/agency-admin/money.ts` is
 the one place a dollars-string form input becomes cents

@@ -20,7 +20,7 @@ import {
 } from "@/lib/agency-admin/clients-validation";
 import { refreshWorkspaceCapacity } from "@/lib/infrastructure/refresh-workspace-capacity";
 import { dollarsStringToCents } from "@/lib/agency-admin/money";
-import { leadIdSchema } from "@/lib/agency-admin/validation";
+import { fieldErrorsFrom, leadIdSchema } from "@/lib/agency-admin/validation";
 
 /**
  * `monthlyAmountCents`/`setupAmountCents` arrive from the form as dollars
@@ -47,6 +47,8 @@ export interface ClientActionResult {
   ok: boolean;
   message: string;
   clientId?: string;
+  /** The first problem per field, keyed by input name, shown beside each field. */
+  fieldErrors?: Record<string, string>;
   /** `true` when `createClientAction` found (rather than created) the client — see `createClient()`'s own doc comment. */
   alreadyExisted?: boolean;
 }
@@ -88,7 +90,7 @@ export async function createClientAction(
 
   const parsed = readCreateClientForm(formData);
   if (!parsed.success) {
-    return { ok: false, message: parsed.error.issues[0]?.message ?? "Please fix the errors below." };
+    return { ok: false, message: parsed.error.issues[0]?.message ?? "Please fix the errors below.", fieldErrors: fieldErrorsFrom(parsed.error) };
   }
 
   const { client, alreadyExisted } = await createClient(parsed.data, sourceInquiryId);
@@ -141,7 +143,7 @@ export async function updateClientAction(
     status: formData.get("status"),
   });
   if (!parsed.success) {
-    return { ok: false, message: parsed.error.issues[0]?.message ?? "Please fix the errors below." };
+    return { ok: false, message: parsed.error.issues[0]?.message ?? "Please fix the errors below.", fieldErrors: fieldErrorsFrom(parsed.error) };
   }
 
   const updated = await updateClient(idResult.data, parsed.data);

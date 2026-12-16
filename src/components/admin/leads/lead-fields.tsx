@@ -10,7 +10,8 @@ import type { LeadChannel } from "@/lib/models/inquiry";
 
 /**
  * The contact fields shared by "Add lead" and "Edit details": name, email,
- * company, website, channel. Uncontrolled inputs; each shows its own error.
+ * company, website, channel. One column; uncontrolled inputs, each with
+ * its own error under it.
  */
 export interface LeadFieldValues {
   name?: string;
@@ -40,9 +41,8 @@ export function LeadContactFields({
   const invalid = (name: string) => (errors[name] ? true : undefined);
 
   return (
-    // Container query: two columns only when the card itself is wide enough (the lead page's sidebar isn't).
-    <div className="@container">
-      <div className="grid gap-4 @md:grid-cols-2">
+    <div>
+      <div className="flex flex-col gap-4">
         <Field label="Name" htmlFor={id("name")} error={errors.name}>
           <input
             id={id("name")}
@@ -126,7 +126,6 @@ export function LeadContactFields({
           label="Channel"
           htmlFor={id("channel")}
           error={errors.channel}
-          className="@md:col-span-2"
         >
           <select
             id={id("channel")}

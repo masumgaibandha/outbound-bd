@@ -9,9 +9,11 @@ import {
   type ClientActionResult,
 } from "@/app/admin/(panel)/clients/actions";
 import { adminButtonClass } from "@/components/admin/ui/button";
+import { useSubmitKeepingValues } from "@/components/admin/ui/use-submit-keeping-values";
 import {
   Field,
   FormMessage,
+  SaveBar,
   inputClass,
   selectClass,
 } from "@/components/admin/ui/form";
@@ -56,10 +58,13 @@ export function CreateClientForm({
   defaultWebsite = "",
   navigateOnSuccess = false,
 }: CreateClientFormProps) {
-  const [state, formAction, isPending] = useActionState(
+  const [state, formAction] = useActionState(
     createClientAction.bind(null, sourceInquiryId),
     initialState,
   );
+  // A refused save keeps what was typed and shows each problem under its field.
+  const { onSubmit, isPending } = useSubmitKeepingValues(formAction);
+  const errors = state.fieldErrors ?? {};
   const router = useRouter();
   const [monthlyAmount, setMonthlyAmount] = useState("");
   const formRef = useRef<HTMLFormElement>(null);
@@ -87,58 +92,63 @@ export function CreateClientForm({
 
   const id = (name: string) => `${idPrefix}-${name}`;
 
-  // Container query: two columns only when the card is wide enough (the lead page's sidebar isn't).
+  // One column everywhere: the standalone page and the lead page's rail.
   return (
-    <div className="@container">
+    <div>
       <form
         ref={formRef}
-        action={formAction}
-        className="grid grid-cols-1 gap-4 @lg:grid-cols-2"
+        onSubmit={onSubmit}
+        className="flex flex-col gap-4"
       >
-        <Field label="Name" htmlFor={id("name")}>
+        <Field label="Name" htmlFor={id("name")} error={errors.name}>
           <input
             id={id("name")}
             type="text"
             name="name"
+          aria-invalid={errors.name ? true : undefined}
             required
             defaultValue={defaultName}
             className={inputClass}
           />
         </Field>
-        <Field label="Company or agency name" htmlFor={id("company")}>
+        <Field label="Company or agency name" htmlFor={id("company")} error={errors.company}>
           <input
             id={id("company")}
             type="text"
             name="company"
+          aria-invalid={errors.company ? true : undefined}
             required
             defaultValue={defaultCompany}
             className={inputClass}
           />
         </Field>
-        <Field label="Email" htmlFor={id("email")}>
+        <Field label="Email" htmlFor={id("email")} error={errors.email}>
           <input
             id={id("email")}
             type="email"
             name="email"
+          aria-invalid={errors.email ? true : undefined}
             required
             defaultValue={defaultEmail}
             className={inputClass}
           />
         </Field>
-        <Field label="Website" htmlFor={id("website")}>
+        <Field label="Website" htmlFor={id("website")} error={errors.website}>
           <input
             id={id("website")}
             type="text"
             name="website"
+          aria-invalid={errors.website ? true : undefined}
             required
             defaultValue={defaultWebsite}
             className={inputClass}
           />
         </Field>
-        <Field label="Plan" htmlFor={id("plan")}>
+        <Field label="Plan" htmlFor={id("plan")} error={errors.plan}>
           <select
             id={id("plan")}
             name="plan"
+          aria-invalid={errors.plan ? true : undefined}
             required
             defaultValue=""
             onChange={(event) =>
@@ -165,11 +175,12 @@ export function CreateClientForm({
           label="Monthly amount (USD)"
           htmlFor={id("monthly")}
           hint="Filled from the plan's price; type the agreed amount."
-        >
+         error={errors.monthlyAmountCents}>
           <input
             id={id("monthly")}
             type="number"
             name="monthlyAmountCents"
+          aria-invalid={errors.monthlyAmountCents ? true : undefined}
             required
             min="0.01"
             step="0.01"
@@ -178,11 +189,12 @@ export function CreateClientForm({
             className={inputClass}
           />
         </Field>
-        <Field label="Setup amount (USD, optional)" htmlFor={id("setup")}>
+        <Field label="Setup amount (USD, optional)" htmlFor={id("setup")} error={errors.setupAmountCents}>
           <input
             id={id("setup")}
             type="number"
             name="setupAmountCents"
+          aria-invalid={errors.setupAmountCents ? true : undefined}
             min="0"
             step="0.01"
             className={inputClass}
@@ -191,11 +203,12 @@ export function CreateClientForm({
         <Field
           label="Billing day of month (1 to 28)"
           htmlFor={id("billing-day")}
-        >
+         error={errors.billingDayOfMonth}>
           <input
             id={id("billing-day")}
             type="number"
             name="billingDayOfMonth"
+          aria-invalid={errors.billingDayOfMonth ? true : undefined}
             required
             min="1"
             max="28"
@@ -204,29 +217,35 @@ export function CreateClientForm({
             className={inputClass}
           />
         </Field>
-        <Field label="Start date" htmlFor={id("start")}>
+        <Field label="Start date" htmlFor={id("start")} error={errors.startDate}>
           <input
             id={id("start")}
             type="date"
             name="startDate"
+          aria-invalid={errors.startDate ? true : undefined}
             required
             defaultValue={new Date().toISOString().slice(0, 10)}
             className={inputClass}
           />
         </Field>
 
-        <div className="flex flex-wrap items-center gap-3 @lg:col-span-2">
-          <button
-            type="submit"
-            disabled={isPending}
-            className={adminButtonClass()}
-          >
-            {isPending ? "Creating…" : "Create client"}
-          </button>
-          {!state.ok ? (
-            <FormMessage ok={false} message={state.message} />
-          ) : null}
-        </div>
+        {navigateOnSuccess ? (
+          <SaveBar message={!state.ok ? <FormMessage ok={false} message={state.message} /> : null}>
+            <Link href="/admin/clients" className={adminButtonClass({ variant: "ghost" })}>
+              Cancel
+            </Link>
+            <button type="submit" disabled={isPending} className={adminButtonClass()}>
+              {isPending ? "Creating…" : "Create client"}
+            </button>
+          </SaveBar>
+        ) : (
+          <div className="flex flex-wrap items-center gap-3 border-t border-hairline pt-4">
+            <button type="submit" disabled={isPending} className={adminButtonClass()}>
+              {isPending ? "Creating…" : "Create client"}
+            </button>
+            {!state.ok ? <FormMessage ok={false} message={state.message} /> : null}
+          </div>
+        )}
       </form>
     </div>
   );

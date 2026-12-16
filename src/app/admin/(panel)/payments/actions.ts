@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { authorizeAgencyAdminAction } from "@/lib/agency-admin/authorize";
 import { clientIdSchema } from "@/lib/agency-admin/clients-validation";
 import { dollarsStringToCents } from "@/lib/agency-admin/money";
+import { fieldErrorsFrom } from "@/lib/agency-admin/validation";
 import { createPayment, deletePayment, findPaymentById, updatePayment } from "@/lib/agency-admin/payments-repository";
 import {
   createPaymentInputSchema,
@@ -25,6 +26,8 @@ import {
 export interface PaymentActionResult {
   ok: boolean;
   message: string;
+  /** The first problem per field, keyed by input name, shown beside each field. */
+  fieldErrors?: Record<string, string>;
 }
 
 /** `amountCents` arrives as a dollars string — see `dollarsStringToCents`'s own doc comment for why this must never be `Number(dollars) * 100`. */
@@ -56,7 +59,7 @@ export async function createPaymentAction(
 
   const parsed = createPaymentInputSchema.safeParse(readPaymentForm(formData));
   if (!parsed.success) {
-    return { ok: false, message: parsed.error.issues[0]?.message ?? "Please fix the errors below." };
+    return { ok: false, message: parsed.error.issues[0]?.message ?? "Please fix the errors below.", fieldErrors: fieldErrorsFrom(parsed.error) };
   }
 
   await createPayment(clientIdResult.data, parsed.data);
@@ -82,7 +85,7 @@ export async function updatePaymentAction(
 
   const parsed = updatePaymentInputSchema.safeParse(readPaymentForm(formData));
   if (!parsed.success) {
-    return { ok: false, message: parsed.error.issues[0]?.message ?? "Please fix the errors below." };
+    return { ok: false, message: parsed.error.issues[0]?.message ?? "Please fix the errors below.", fieldErrors: fieldErrorsFrom(parsed.error) };
   }
 
   const existing = await findPaymentById(idResult.data);

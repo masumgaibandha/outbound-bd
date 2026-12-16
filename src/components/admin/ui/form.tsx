@@ -65,3 +65,70 @@ export function FormMessage({ ok, message, className }: { ok: boolean; message: 
     </p>
   );
 }
+
+/**
+ * One part of a long form: a small-caps title on a hairline rule, an
+ * optional line of help, then its fields in one column. Forms are a single
+ * column of these, never boxes.
+ */
+export function FormSection({
+  title,
+  description,
+  children,
+  className,
+}: {
+  title: ReactNode;
+  description?: ReactNode;
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    // No rule of its own when it opens the form or follows the page header, which has one.
+    <section className={cx("border-t border-hairline pt-5 first:border-t-0 first:pt-0 [header+&]:border-t-0 [header+&]:pt-0", className)}>
+      <h2 className="font-sans text-[0.7rem] font-semibold tracking-[0.18em] text-ink uppercase">{title}</h2>
+      {description ? <p className="mt-1 text-sm leading-relaxed text-ink-muted">{description}</p> : null}
+      <div className="mt-4 flex flex-col gap-4">{children}</div>
+    </section>
+  );
+}
+
+/**
+ * The row that saves a form: the result message on the left, the buttons
+ * on the right. Below `lg` it sticks to the bottom of the screen, just
+ * above the tab bar, so Save is always one tap away while scrolling a long
+ * form. From `lg` it sits under the form (`sticky="phone"`) or stays stuck
+ * to the bottom (`sticky="always"`, for the long content editors).
+ *
+ * It spans the page's side padding on phones, so place it directly in
+ * `AdminPage` (or a form that is).
+ */
+export function SaveBar({
+  children,
+  message,
+  sticky = "phone",
+  className,
+}: {
+  /** The buttons, primary last. */
+  children: ReactNode;
+  /** Usually a `FormMessage`, or a quiet status line. */
+  message?: ReactNode;
+  sticky?: "phone" | "always";
+  className?: string;
+}) {
+  return (
+    <div
+      data-save-bar=""
+      className={cx(
+        "sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-20 -mx-4 mt-8 flex flex-wrap items-center justify-end gap-x-3 gap-y-2",
+        "border-t border-hairline bg-canvas/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6",
+        sticky === "always"
+          ? "lg:bottom-0 lg:-mx-10 lg:px-10"
+          : "lg:static lg:mx-0 lg:bg-transparent lg:px-0 lg:pt-5 lg:pb-0 lg:backdrop-blur-none",
+        className,
+      )}
+    >
+      {message ? <div className="mr-auto min-w-0">{message}</div> : null}
+      <div className="flex items-center gap-3">{children}</div>
+    </div>
+  );
+}

@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 
 import { SessionList, type SessionRow } from "@/components/admin/auth/session-list";
-import { AdminPage, Card, CardBody, CardHeader, PageHeader } from "@/components/admin/ui/page";
+import { MainSection } from "@/components/admin/ui/detail-layout";
+import { EmptyState } from "@/components/admin/ui/empty-state";
+import { AccountIcon } from "@/components/admin/ui/icons";
+import { AdminPage, PageHeader } from "@/components/admin/ui/page";
 import { requireAdminPage } from "@/lib/agency-admin/page-guard";
 import { getCurrentAdminSession, listActiveAdminSessions } from "@/lib/agency-admin/session";
 import { describeUserAgent } from "@/lib/agency-admin/user-agent";
@@ -41,19 +44,16 @@ export default async function AdminAccountPage() {
         title="Account"
         description={`Signed in as ${identity.actor}. Times are Dhaka time.`}
       />
-      <Card>
-        <CardHeader
-          title="Signed-in browsers"
-          description="Sign out any browser you don't recognize. A new password (a new ADMIN_PASSWORD_HASH) signs out all of them."
-        />
+      <MainSection title="Signed-in browsers" id="browsers" note={`${rows.length} signed in`}>
+        <p className="-mt-1 mb-2 text-sm text-ink-muted">
+          Sign out any browser you don&apos;t recognize. A new password (a new ADMIN_PASSWORD_HASH) signs out all of them.
+        </p>
         {rows.length > 0 ? (
           <SessionList sessions={rows} />
         ) : (
-          <CardBody>
-            <p className="text-sm text-ink-muted">No browser is signed in.</p>
-          </CardBody>
+          <EmptyState compact icon={<AccountIcon className="size-6" />} title="No browser is signed in." />
         )}
-      </Card>
+      </MainSection>
     </AdminPage>
   );
 }

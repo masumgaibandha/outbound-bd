@@ -177,6 +177,8 @@ describe("createClientAction", () => {
       validClientFormData({ billingDayOfMonth: "31" }),
     );
     expect(result.ok).toBe(false);
+    // Named by input, so the form shows it under the billing day field.
+    expect(Object.keys(result.fieldErrors ?? {})).toEqual(["billingDayOfMonth"]);
   });
 });
 

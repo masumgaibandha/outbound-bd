@@ -116,15 +116,7 @@ export function InfrastructureEditor({ initialValues, initialVersion, initiallyE
 
   return (
     <div>
-      <ContentEditorBar
-        formId="infrastructure-form"
-        isPending={editor.isPending}
-        edited={editor.edited}
-        version={editor.version}
-        result={editor.result}
-        onReset={editor.reset}
-      />
-      <div className="mt-6 grid gap-8 xl:grid-cols-[1fr_16rem]">
+      <div className="mt-6 grid grid-cols-1 gap-8 xl:grid-cols-[minmax(0,1fr)_16rem]">
         <InfrastructureForm
           key={`${editor.version}:${editor.edited}`}
           values={editor.values}
@@ -140,6 +132,14 @@ export function InfrastructureEditor({ initialValues, initialVersion, initiallyE
           <ShownOnPaths paths={paths} />
         </aside>
       </div>
+      <ContentEditorBar
+        formId="infrastructure-form"
+        isPending={editor.isPending}
+        edited={editor.edited}
+        version={editor.version}
+        result={editor.result}
+        onReset={editor.reset}
+      />
     </div>
   );
 }
@@ -203,7 +203,7 @@ function InfrastructureForm({
         </p>
       ) : null}
 
-      <fieldset className="rounded-xl border border-hairline bg-surface p-5 shadow-[0_1px_2px_rgba(26,24,21,0.04)]">
+      <fieldset className="border-t border-hairline pt-5">
         <legend className="px-1 text-xs text-ink-muted">Prices and limits</legend>
         <div className="grid gap-4 sm:grid-cols-2">{fields.map(renderField)}</div>
         <p className="mt-5 text-sm text-ink" data-testid="infrastructure-example">
@@ -211,7 +211,7 @@ function InfrastructureForm({
         </p>
       </fieldset>
 
-      <fieldset className="rounded-xl border border-hairline bg-surface p-5 shadow-[0_1px_2px_rgba(26,24,21,0.04)]">
+      <fieldset className="border-t border-hairline pt-5">
         <legend className="px-1 text-xs text-ink-muted">Workspace capacity (admin only, never shown on the site)</legend>
         <div className="grid gap-4 sm:grid-cols-3">{capacityFields.map(renderField)}</div>
         <label className="mt-5 flex items-start gap-2.5 text-sm text-ink">

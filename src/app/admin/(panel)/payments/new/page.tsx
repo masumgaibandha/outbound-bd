@@ -4,9 +4,9 @@ import Link from "next/link";
 import { RecordPaymentForm } from "@/components/admin/record-payment-form";
 import { adminButtonClass } from "@/components/admin/ui/button";
 import { EmptyState } from "@/components/admin/ui/empty-state";
-import { Field, selectClass } from "@/components/admin/ui/form";
+import { Field, FormSection, selectClass } from "@/components/admin/ui/form";
 import { ClientsIcon } from "@/components/admin/ui/icons";
-import { AdminPage, Card, CardBody, CardHeader, PageHeader } from "@/components/admin/ui/page";
+import { AdminPage, PageHeader } from "@/components/admin/ui/page";
 import { findClientById, listClientOptions } from "@/lib/agency-admin/clients-repository";
 import { clientIdSchema, type RawSearchParams } from "@/lib/agency-admin/clients-validation";
 import { requireAdminPage } from "@/lib/agency-admin/page-guard";
@@ -40,7 +40,7 @@ export default async function NewPaymentPage({ searchParams }: { searchParams: P
       />
 
       {options.length === 0 ? (
-        <Card>
+        <div className="border-y border-hairline">
           <EmptyState
             icon={<ClientsIcon className="size-6" />}
             title="Add a client before recording a payment."
@@ -50,12 +50,10 @@ export default async function NewPaymentPage({ searchParams }: { searchParams: P
               </Link>
             }
           />
-        </Card>
+        </div>
       ) : (
-        <div className="flex flex-col gap-5">
-          <Card>
-            <CardHeader title="Client" />
-            <CardBody>
+        <div className="flex flex-col gap-8">
+          <FormSection title="Client" description="Pick who paid. The form below records it against that client.">
               <form method="GET" className="flex flex-wrap items-end gap-3">
                 <Field label="Paid by" htmlFor="new-payment-client" className="min-w-0 flex-1">
                   <select
@@ -79,23 +77,19 @@ export default async function NewPaymentPage({ searchParams }: { searchParams: P
                   {client ? "Change" : "Continue"}
                 </button>
               </form>
-            </CardBody>
-          </Card>
+          </FormSection>
 
           {client ? (
-            <Card>
-              <CardHeader
-                title={`Payment from ${client.company}`}
-                actions={
-                  <Link href={`/admin/clients/${client.id}`} className="text-xs text-ink-muted underline-offset-4 hover:text-ink hover:underline">
-                    Open client
-                  </Link>
-                }
-              />
-              <CardBody>
-                <RecordPaymentForm clientId={client.id} />
-              </CardBody>
-            </Card>
+            <FormSection
+              title={`Payment from ${client.company}`}
+              description={
+                <Link href={`/admin/clients/${client.id}`} className="underline-offset-4 hover:text-ink hover:underline">
+                  Open client
+                </Link>
+              }
+            >
+              <RecordPaymentForm clientId={client.id} page />
+            </FormSection>
           ) : clientId ? (
             <p role="alert" className="text-sm text-error">
               That client could not be found. Choose another.
