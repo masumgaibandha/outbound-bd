@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useActionState } from "react";
 
-import { createLeadAction, type LeadFormState } from "@/app/admin/leads/actions";
+import { createLeadAction, type LeadFormState } from "@/app/admin/(panel)/leads/actions";
 import { LeadContactFields, type LeadFieldValues } from "@/components/admin/leads/lead-fields";
 import { adminButtonClass } from "@/components/admin/ui/button";
 import { Field, FormMessage, inputClass, selectClass, textareaClass } from "@/components/admin/ui/form";

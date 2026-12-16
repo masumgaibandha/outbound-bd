@@ -12,7 +12,8 @@ import {
   type ReactNode,
 } from "react";
 
-import { createCategoryAction, savePostAction } from "@/app/admin/blog/actions";
+import { SessionExpiredNotice, isSessionExpiredMessage } from "@/components/admin/auth/session-expired-notice";
+import { createCategoryAction, savePostAction } from "@/app/admin/(panel)/blog/actions";
 import { DeletePostButton } from "@/components/admin/blog/delete-post-button";
 import { textareaClass } from "@/components/admin/ui/form";
 import { renderMarkdown } from "@/lib/blog/markdown";
@@ -195,7 +196,9 @@ export function PostEditor({ postId, initialValues, categories: initialCategorie
           </span>
         )}
         {postId ? <DeletePostButton postId={postId} /> : null}
-        {message ? (
+        {isSessionExpiredMessage(message) ? (
+          <SessionExpiredNotice />
+        ) : message ? (
           <span role="status" className={`text-sm ${messageOk ? "text-success" : "text-error"}`}>
             {message}
           </span>
@@ -289,7 +292,11 @@ export function PostEditor({ postId, initialValues, categories: initialCategorie
               >
                 {isAddingCategory ? "Adding..." : "Add category"}
               </button>
-              {categoryMessage ? <span className="text-xs text-ink-muted">{categoryMessage}</span> : null}
+              {isSessionExpiredMessage(categoryMessage) ? (
+                <SessionExpiredNotice className="text-xs" />
+              ) : categoryMessage ? (
+                <span className="text-xs text-ink-muted">{categoryMessage}</span>
+              ) : null}
             </div>
           </Field>
           <div className="grid grid-cols-2 gap-4">
@@ -395,7 +402,11 @@ export function PostEditor({ postId, initialValues, categories: initialCategorie
               />
             </div>
           </div>
-          {uploadMessage ? <p className="mt-2 text-sm text-error">{uploadMessage}</p> : null}
+          {isSessionExpiredMessage(uploadMessage) ? (
+            <SessionExpiredNotice className="mt-2" />
+          ) : uploadMessage ? (
+            <p className="mt-2 text-sm text-error">{uploadMessage}</p>
+          ) : null}
           <div className="mt-2 grid gap-4 lg:grid-cols-2">
             <textarea
               ref={bodyRef}

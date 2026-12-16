@@ -2,7 +2,7 @@
 
 import type { FormEvent } from "react";
 
-import { saveTestimonialsAction } from "@/app/admin/content/actions";
+import { saveTestimonialsAction } from "@/app/admin/(panel)/content/actions";
 import {
   ContentEditorBar,
   ShownOnPaths,

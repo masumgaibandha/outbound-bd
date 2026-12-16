@@ -6,13 +6,18 @@ import { mongod } from "../../helpers/mongodb-memory-server";
 
 import { render, screen } from "@testing-library/react";
 import mongoose from "mongoose";
-import { afterAll, afterEach, describe, expect, it } from "vitest";
+import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
+
+// Every admin page checks the session first (requireAdminPage); that check has its own tests.
+vi.mock("@/lib/agency-admin/page-guard", () => ({
+  requireAdminPage: async () => ({ actor: "qa-admin", via: "basic" }),
+}));
 
 import { connectToDatabase } from "@/lib/mongoose";
 import { Client } from "@/lib/models/client";
 import { Inquiry } from "@/lib/models/inquiry";
 import { Payment } from "@/lib/models/payment";
-import AdminClientDetailPage from "@/app/admin/clients/[id]/page";
+import AdminClientDetailPage from "@/app/admin/(panel)/clients/[id]/page";
 
 afterEach(async () => {
   await Promise.all([Client.deleteMany({}), Payment.deleteMany({}), Inquiry.deleteMany({})]);

@@ -8,14 +8,19 @@ import mongoose from "mongoose";
 import type { ComponentProps } from "react";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
+// Every admin page checks the session first (requireAdminPage); that check has its own tests.
+vi.mock("@/lib/agency-admin/page-guard", () => ({
+  requireAdminPage: async () => ({ actor: "qa-admin", via: "basic" }),
+}));
+
 const headersMock = vi.hoisted(() => vi.fn());
 vi.mock("next/headers", () => ({ headers: headersMock }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
 /** Wraps the real Server Action so a test can either spy on it or replace it. */
 const saveMock = vi.hoisted(() => vi.fn());
-vi.mock("@/app/admin/blog/actions", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/app/admin/blog/actions")>()),
+vi.mock("@/app/admin/(panel)/blog/actions", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/app/admin/(panel)/blog/actions")>()),
   savePostAction: saveMock,
 }));
 
@@ -26,7 +31,7 @@ vi.mock("next/image", () => ({
   ),
 }));
 
-import EditBlogPostPage from "@/app/admin/blog/[id]/page";
+import EditBlogPostPage from "@/app/admin/(panel)/blog/[id]/page";
 import { PostEditor, type PostEditorValues } from "@/components/admin/blog/post-editor";
 import { dhakaDateOnlyToUtcStart } from "@/lib/agency-admin/timezone";
 import { BlogCategory } from "@/lib/models/blog-category";
@@ -120,7 +125,7 @@ describe("PostEditor", () => {
 
 describe("Edit post page", () => {
   it("opening a published post and saving it without changes keeps status, category and publish date", async () => {
-    const { savePostAction } = await vi.importActual<typeof import("@/app/admin/blog/actions")>("@/app/admin/blog/actions");
+    const { savePostAction } = await vi.importActual<typeof import("@/app/admin/(panel)/blog/actions")>("@/app/admin/(panel)/blog/actions");
     saveMock.mockImplementation(savePostAction);
     mockAdminRequestHeaders(headersMock);
     const publishedAt = dhakaDateOnlyToUtcStart("2026-11-20");

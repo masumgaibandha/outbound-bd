@@ -12,7 +12,7 @@ import { connectToDatabase } from "@/lib/mongoose";
 import { Client } from "@/lib/models/client";
 import { Payment } from "@/lib/models/payment";
 import { RATE_LIMIT_COLLECTION } from "@/lib/masterclass/rate-limit";
-import { GET } from "@/app/admin/payments/export/route";
+import { GET } from "@/app/admin/(panel)/payments/export/route";
 
 const ADMIN_USER = "qa-agency-admin";
 const ADMIN_PASSWORD = "qa-correct-horse-battery-staple";

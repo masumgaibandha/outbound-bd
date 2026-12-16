@@ -1,6 +1,14 @@
 import { NextResponse, type NextRequest } from "next/server";
 
-import { getAgencyAdminAuthEnv } from "@/lib/agency-admin/env";
+import { verifyBasicAuth } from "@/lib/agency-admin/basic-auth";
+import { getAdminAuthMode, getAdminLoginEnv, getAgencyAdminAuthEnv } from "@/lib/agency-admin/env";
+import {
+  ADMIN_BROWSER_SIGN_IN_PATH,
+  ADMIN_LOGIN_PATH,
+  ADMIN_PATH_HEADER,
+  adminLoginUrl,
+} from "@/lib/agency-admin/safe-next";
+import { adminSessionCookieName, verifySessionCookie } from "@/lib/agency-admin/session-cookie";
 import { getAdminAuthEnv } from "@/lib/masterclass/env";
 import { timingSafeStringEqual } from "@/lib/masterclass/timing-safe-equal";
 import { AGENCY_REGION_COOKIE, regionFromCountryCode } from "@/lib/tracking/consent";
@@ -18,13 +26,15 @@ import { AGENCY_REGION_COOKIE, regionFromCountryCode } from "@/lib/tracking/cons
  *    deliberately removed — it protects only this one, small,
  *    masterclass-specific admin surface.
  *
- * 2. HTTP Basic Auth for `/admin/**` — the Round 4A agency leads admin (see
- *    `handleAgencyAdminAuth` below and CLAUDE.md's "Round 4A" note). Same
- *    category as job 1 (an internal, Basic-Auth-gated staff tool, not a
- *    client-facing account/dashboard system), but with its own env vars
- *    (`AGENCY_ADMIN_USER`/`AGENCY_ADMIN_PASSWORD`) and completely
- *    independent from job 1 — neither admin surface's credentials work for
- *    the other.
+ * 2. The agency admin at `/admin/**` (see `handleAgencyAdmin` below and
+ *    CLAUDE.md's "Admin sign-in" note). Same category as job 1 (an
+ *    internal staff tool, not a client-facing account/dashboard system),
+ *    with its own credentials, completely independent from job 1. What it
+ *    checks follows `ADMIN_AUTH_MODE`: unset is the original HTTP Basic
+ *    Auth (`AGENCY_ADMIN_USER`/`AGENCY_ADMIN_PASSWORD`), unchanged; "both"
+ *    and "session" check the signed sign-in cookie instead (and in "both",
+ *    the Basic credentials too) and send signed-out page loads to
+ *    `/admin/login?next=...`.
  *
  * 3. A first-party `obd_region` cookie ("eea" | "other") on every other
  *    public agency page (see `handleAgencyRegionCookie`), read by the
@@ -109,6 +119,54 @@ function handleAgencyAdminAuth(request: NextRequest): NextResponse {
   return checkBasicAuth(request, adminAuthEnv.username, adminAuthEnv.password, "Agency Admin");
 }
 
+function hasValidAdminSessionCookie(request: NextRequest): boolean {
+  const loginEnv = getAdminLoginEnv();
+  if (!loginEnv) return false;
+  return verifySessionCookie(request.cookies.get(adminSessionCookieName())?.value, loginEnv.sessionSecret) !== null;
+}
+
+/** The request's own path (minus Next's `_rsc` cache-buster), for `?next=`. */
+function adminRequestPath(request: NextRequest): string {
+  const url = request.nextUrl.clone();
+  url.searchParams.delete("_rsc");
+  return `${url.pathname}${url.search}`;
+}
+
+/**
+ * Job 2. Basic mode is the original check, untouched. With the sign-in page
+ * on, this is a cheap pre-filter only (a signed, unexpired cookie, checked
+ * without a database read); every page, action and route handler checks the
+ * session record itself. So:
+ * - the sign-in page and the browser sign-in route always pass;
+ * - a valid cookie (or, in "both", valid Basic credentials) passes;
+ * - any other method than GET/HEAD passes, so a Server Action or upload can
+ *   answer "session ended" itself and the page can show the sign-in dialog
+ *   in place instead of losing what was typed;
+ * - any other GET/HEAD is redirected to `/admin/login?next=<path>`.
+ * Every request it lets through carries `ADMIN_PATH_HEADER` for that `next`.
+ */
+function handleAgencyAdmin(request: NextRequest): NextResponse {
+  const mode = getAdminAuthMode();
+  if (mode === "basic") return handleAgencyAdminAuth(request);
+
+  const path = adminRequestPath(request);
+  const pass = () => {
+    const requestHeaders = new Headers(request.headers);
+    requestHeaders.set(ADMIN_PATH_HEADER, path);
+    return NextResponse.next({ request: { headers: requestHeaders } });
+  };
+
+  const { pathname } = request.nextUrl;
+  if (pathname === ADMIN_LOGIN_PATH || pathname === ADMIN_BROWSER_SIGN_IN_PATH) return pass();
+  if (hasValidAdminSessionCookie(request)) return pass();
+  if (mode === "both" && verifyBasicAuth(request.headers.get("authorization"), getAgencyAdminAuthEnv())) {
+    return pass();
+  }
+  if (request.method !== "GET" && request.method !== "HEAD") return pass();
+
+  return NextResponse.redirect(new URL(adminLoginUrl(path), request.url));
+}
+
 const REGION_COOKIE_MAX_AGE_SECONDS = 60 * 60 * 24 * 180;
 
 /** Only writes `Set-Cookie` when the region actually changed (or was never set) — every other request is a pure passthrough, so a cached static page's response is left otherwise untouched. */
@@ -135,7 +193,7 @@ export function proxy(request: NextRequest): NextResponse {
     return handleMasterclassAdminAuth(request);
   }
   if (request.nextUrl.pathname.startsWith("/admin")) {
-    return handleAgencyAdminAuth(request);
+    return handleAgencyAdmin(request);
   }
   return handleAgencyRegionCookie(request);
 }

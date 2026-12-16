@@ -2,7 +2,7 @@
 
 import { useActionState } from "react";
 
-import { updateLeadDetailsAction, type LeadFormState } from "@/app/admin/leads/actions";
+import { updateLeadDetailsAction, type LeadFormState } from "@/app/admin/(panel)/leads/actions";
 import { LeadContactFields, type LeadFieldValues } from "@/components/admin/leads/lead-fields";
 import { adminButtonClass } from "@/components/admin/ui/button";
 import { FormMessage } from "@/components/admin/ui/form";

@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent, type ReactNode } from "react";
 
-import { savePricingAction } from "@/app/admin/content/actions";
+import { savePricingAction } from "@/app/admin/(panel)/content/actions";
 import {
   ContentEditorBar,
   ShownOnPaths,

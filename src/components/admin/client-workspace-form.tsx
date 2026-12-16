@@ -2,7 +2,7 @@
 
 import { useActionState, useId } from "react";
 
-import { updateClientWorkspaceAction } from "@/app/admin/clients/actions";
+import { updateClientWorkspaceAction } from "@/app/admin/(panel)/clients/actions";
 import { adminButtonClass } from "@/components/admin/ui/button";
 import { checkboxClass, Field, FormMessage, inputClass } from "@/components/admin/ui/form";
 import type { ClientSendingWorkspace } from "@/lib/models/client";

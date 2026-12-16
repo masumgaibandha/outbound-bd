@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const saveMock = vi.hoisted(() => vi.fn());
-vi.mock("@/app/admin/content/actions", () => ({
+vi.mock("@/app/admin/(panel)/content/actions", () => ({
   savePricingAction: saveMock,
   resetSiteContentAction: vi.fn(),
 }));

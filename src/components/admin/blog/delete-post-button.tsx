@@ -2,7 +2,8 @@
 
 import { useActionState } from "react";
 
-import { deletePostAction } from "@/app/admin/blog/actions";
+import { SessionExpiredNotice, isSessionExpiredMessage } from "@/components/admin/auth/session-expired-notice";
+import { deletePostAction } from "@/app/admin/(panel)/blog/actions";
 
 const initialState = { ok: true, message: "" };
 
@@ -26,7 +27,11 @@ export function DeletePostButton({ postId, size = "md" }: { postId: string; size
       >
         {isDeleting ? "Deleting..." : "Delete"}
       </button>
-      {!state.ok && state.message ? <span className="text-xs text-error">{state.message}</span> : null}
+      {isSessionExpiredMessage(state.message) ? (
+        <SessionExpiredNotice className="text-xs" />
+      ) : !state.ok && state.message ? (
+        <span className="text-xs text-error">{state.message}</span>
+      ) : null}
     </form>
   );
 }

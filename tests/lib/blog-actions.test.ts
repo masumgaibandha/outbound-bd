@@ -26,7 +26,7 @@ import {
   deleteCategoryAction,
   deletePostAction,
   savePostAction,
-} from "@/app/admin/blog/actions";
+} from "@/app/admin/(panel)/blog/actions";
 import { NOT_AUTHORIZED_MESSAGE, ORIGIN_REJECTED_MESSAGE } from "@/lib/agency-admin/messages";
 import { RATE_LIMIT_COLLECTION } from "@/lib/masterclass/rate-limit";
 import { BlogCategory } from "@/lib/models/blog-category";

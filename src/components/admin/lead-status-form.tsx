@@ -2,7 +2,7 @@
 
 import { useActionState } from "react";
 
-import { changeStatusAction } from "@/app/admin/leads/actions";
+import { changeStatusAction } from "@/app/admin/(panel)/leads/actions";
 import { adminButtonClass } from "@/components/admin/ui/button";
 import { FormMessage, selectClass } from "@/components/admin/ui/form";
 import { STATUS_LABELS, STATUS_VALUES } from "@/lib/agency-admin/labels";

@@ -16,7 +16,7 @@ vi.mock("next/cache", () => ({
   unstable_cache: (fn: () => Promise<unknown>) => fn,
 }));
 
-import { updateClientAction, updateClientWorkspaceAction } from "@/app/admin/clients/actions";
+import { updateClientAction, updateClientWorkspaceAction } from "@/app/admin/(panel)/clients/actions";
 import { NOT_AUTHORIZED_MESSAGE, ORIGIN_REJECTED_MESSAGE } from "@/lib/agency-admin/messages";
 import { computeWorkspaceCapacity } from "@/lib/infrastructure/capacity";
 import { getAdminWorkspaceCapacity, getWorkspaceUsage } from "@/lib/infrastructure/capacity-repository";

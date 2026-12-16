@@ -20,7 +20,7 @@ vi.mock("@/components/public/logo", () => ({
 
 import { connectToDatabase } from "@/lib/mongoose";
 import { RATE_LIMIT_COLLECTION } from "@/lib/masterclass/rate-limit";
-import AgencyAdminLayout from "@/app/admin/layout";
+import AgencyAdminLayout from "@/app/admin/(panel)/layout";
 
 const ADMIN_USER = "qa-agency-admin";
 const ADMIN_PASSWORD = "qa-correct-horse-battery-staple";

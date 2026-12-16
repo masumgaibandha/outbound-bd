@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 
-import { resetSiteContentAction, type SiteContentActionResult } from "@/app/admin/content/actions";
+import { resetSiteContentAction, type SiteContentActionResult } from "@/app/admin/(panel)/content/actions";
 import { adminButtonClass } from "@/components/admin/ui/button";
 import { FormMessage, textareaClass } from "@/components/admin/ui/form";
 import type { SiteContentKey } from "@/lib/site-content/registry";

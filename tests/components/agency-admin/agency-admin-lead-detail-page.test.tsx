@@ -8,6 +8,11 @@ import { render, screen } from "@testing-library/react";
 import mongoose from "mongoose";
 import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
 
+// Every admin page checks the session first (requireAdminPage); that check has its own tests.
+vi.mock("@/lib/agency-admin/page-guard", () => ({
+  requireAdminPage: async () => ({ actor: "qa-admin", via: "basic" }),
+}));
+
 // `CreateClientForm` (rendered here for a WON lead with no client yet)
 // calls `useRouter()` — real in the app's actual router context, but RTL
 // renders outside of one, so it needs a stub. `notFound` (used by the page
@@ -28,7 +33,7 @@ import { connectToDatabase } from "@/lib/mongoose";
 import { Client } from "@/lib/models/client";
 import { Inquiry } from "@/lib/models/inquiry";
 import { LeadActivity } from "@/lib/models/lead-activity";
-import AdminLeadDetailPage from "@/app/admin/leads/[id]/page";
+import AdminLeadDetailPage from "@/app/admin/(panel)/leads/[id]/page";
 
 afterEach(async () => {
   await Promise.all([Inquiry.deleteMany({}), Client.deleteMany({}), LeadActivity.deleteMany({})]);

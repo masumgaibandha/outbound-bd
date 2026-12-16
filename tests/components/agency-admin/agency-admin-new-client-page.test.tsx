@@ -2,6 +2,11 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+// Every admin page checks the session first (requireAdminPage); that check has its own tests.
+vi.mock("@/lib/agency-admin/page-guard", () => ({
+  requireAdminPage: async () => ({ actor: "qa-admin", via: "basic" }),
+}));
+
 // `CreateClientForm` calls `useRouter()` — real in the app's actual router
 // context, but RTL renders outside of one, so it needs a stub.
 vi.mock("next/navigation", async (importOriginal) => {
@@ -13,7 +18,7 @@ vi.mock("next/navigation", async (importOriginal) => {
 const getSiteContentMock = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/site-content/get-site-content", () => ({ getSiteContent: getSiteContentMock }));
 
-import NewClientPage from "@/app/admin/clients/new/page";
+import NewClientPage from "@/app/admin/(panel)/clients/new/page";
 import { PRICING_DEFAULT, type PricingContent } from "@/lib/site-content/pricing";
 
 beforeEach(() => {

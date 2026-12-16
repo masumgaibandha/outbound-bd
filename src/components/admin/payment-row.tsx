@@ -2,7 +2,7 @@
 
 import { useActionState, useId, useState } from "react";
 
-import { deletePaymentAction, updatePaymentAction } from "@/app/admin/payments/actions";
+import { deletePaymentAction, updatePaymentAction } from "@/app/admin/(panel)/payments/actions";
 import { adminButtonClass } from "@/components/admin/ui/button";
 import { Field, FormMessage, inputClass, selectClass } from "@/components/admin/ui/form";
 import { PAYMENT_METHOD_LABELS, PAYMENT_TYPE_LABELS } from "@/lib/agency-admin/clients-labels";

@@ -2,7 +2,7 @@
 
 import { useActionState, useRef } from "react";
 
-import { addClientNoteAction } from "@/app/admin/clients/actions";
+import { addClientNoteAction } from "@/app/admin/(panel)/clients/actions";
 import { adminButtonClass } from "@/components/admin/ui/button";
 import { FormMessage, textareaClass } from "@/components/admin/ui/form";
 

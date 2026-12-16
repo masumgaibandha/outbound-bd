@@ -22,7 +22,7 @@ import {
   saveInfrastructureAction,
   savePricingAction,
   saveTestimonialsAction,
-} from "@/app/admin/content/actions";
+} from "@/app/admin/(panel)/content/actions";
 import { NOT_AUTHORIZED_MESSAGE, ORIGIN_REJECTED_MESSAGE } from "@/lib/agency-admin/messages";
 import { RATE_LIMIT_COLLECTION } from "@/lib/masterclass/rate-limit";
 import { SiteContent } from "@/lib/models/site-content";

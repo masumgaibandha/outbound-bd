@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 const saveMock = vi.hoisted(() => vi.fn());
 const resetMock = vi.hoisted(() => vi.fn());
-vi.mock("@/app/admin/content/actions", () => ({
+vi.mock("@/app/admin/(panel)/content/actions", () => ({
   saveFounderStatsAction: saveMock,
   resetSiteContentAction: resetMock,
 }));

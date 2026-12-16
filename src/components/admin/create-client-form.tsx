@@ -7,7 +7,7 @@ import { useActionState, useEffect, useId, useRef, useState } from "react";
 import {
   createClientAction,
   type ClientActionResult,
-} from "@/app/admin/clients/actions";
+} from "@/app/admin/(panel)/clients/actions";
 import { adminButtonClass } from "@/components/admin/ui/button";
 import {
   Field,

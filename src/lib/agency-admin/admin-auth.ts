@@ -1,27 +1,29 @@
 import "server-only";
 import { headers } from "next/headers";
 
-import { getAgencyAdminAuthEnv, getAgencyAdminRateLimitSecret } from "@/lib/agency-admin/env";
-import { checkRateLimit } from "@/lib/masterclass/rate-limit";
-import { extractClientIp } from "@/lib/masterclass/request-context";
-import { timingSafeStringEqual } from "@/lib/masterclass/timing-safe-equal";
+import { verifyBasicAuth } from "@/lib/agency-admin/basic-auth";
+import { getAdminAuthMode, getAgencyAdminAuthEnv } from "@/lib/agency-admin/env";
+import { ADMIN_ACTOR_NAME, getCurrentAdminSession } from "@/lib/agency-admin/session";
 
 /**
- * The one centralized authorization check for every `/admin` (agency leads)
- * page, Server Action, and route handler — mirrors
- * `src/lib/masterclass/admin-auth.ts`'s `requireMasterclassAdmin()`
- * verbatim in structure, but reads `AGENCY_ADMIN_USER`/`AGENCY_ADMIN_PASSWORD`
- * and rate-limits under its own `"agency-admin-auth"` scope, keyed by its
- * own `AGENCY_ADMIN_RATE_LIMIT_SECRET` — entirely independent credentials
- * and rate-limit bucket from the masterclass admin, per the Round 4A
- * decision recorded in CLAUDE.md.
+ * The one authorization check for every `/admin` (agency admin) page,
+ * Server Action and route handler. Fully independent of the masterclass
+ * admin (`src/lib/masterclass/admin-auth.ts`): own credentials, own code.
  *
- * `src/proxy.ts` also checks Basic Auth, scoped to `/admin/**`, but that is
- * defense-in-depth, not the authorization boundary — a Server Action's POST
- * isn't guaranteed to route through the same path-matched middleware that
- * protects a normal page load, so this function re-derives and re-verifies
- * the Basic Auth credentials from scratch, every time, regardless of what
- * already ran before it.
+ * What counts as signed in follows `ADMIN_AUTH_MODE` (see `env.ts`):
+ * - `basic` (unset): the request's `Authorization: Basic` header must match
+ *   `AGENCY_ADMIN_USER`/`AGENCY_ADMIN_PASSWORD`, as before the sign-in page.
+ * - `both`: a valid sign-in session, or those Basic credentials.
+ * - `session`: a valid sign-in session only.
+ *
+ * `src/proxy.ts` checks first, but only as a cheap pre-filter: a Server
+ * Action's POST and a page's data must never depend on it, so this
+ * re-derives everything from the request every time.
+ *
+ * There is no per-request rate limit here any more: it used to count every
+ * page load, action and export against 20 per 15 minutes and could lock out
+ * normal heavy use. Only sign-in attempts are limited (`login-throttle.ts`);
+ * wrong Basic credentials never get past the proxy.
  */
 
 export class UnauthorizedAgencyAdminError extends Error {
@@ -31,80 +33,40 @@ export class UnauthorizedAgencyAdminError extends Error {
   }
 }
 
-function decodeBasicAuth(authHeader: string): { user: string; password: string } | null {
-  if (!authHeader.startsWith("Basic ")) return null;
+export interface AgencyAdminIdentity {
+  /** Recorded on timeline entries: "Masum" for a session, the Basic username otherwise. */
+  actor: string;
+  via: "session" | "basic";
+  /** The `adminsessions` id, for a session. */
+  sessionId?: string;
+}
 
-  let decoded: string;
-  try {
-    decoded = Buffer.from(authHeader.slice("Basic ".length), "base64").toString("utf-8");
-  } catch {
-    return null;
+/** Who is signed in for this request, or `null`. Never throws for bad credentials. */
+export async function getAgencyAdminIdentity(): Promise<AgencyAdminIdentity | null> {
+  const mode = getAdminAuthMode();
+
+  if (mode !== "basic") {
+    const session = await getCurrentAdminSession();
+    if (session) return { actor: ADMIN_ACTOR_NAME, via: "session", sessionId: session.id };
   }
 
-  const separatorIndex = decoded.indexOf(":");
-  if (separatorIndex === -1) return null;
+  if (mode !== "session") {
+    const headerList = await headers();
+    const user = verifyBasicAuth(headerList.get("authorization"), getAgencyAdminAuthEnv());
+    if (user) return { actor: user, via: "basic" };
+  }
 
-  return { user: decoded.slice(0, separatorIndex), password: decoded.slice(separatorIndex + 1) };
+  return null;
 }
 
 /**
- * Verifies the caller's `Authorization: Basic` header against
- * `AGENCY_ADMIN_USER`/`AGENCY_ADMIN_PASSWORD` and returns the verified
- * username — or throws `UnauthorizedAgencyAdminError`, never returns
- * `null`/`false`, so a caller can't accidentally skip the check by
- * forgetting to inspect a boolean.
- *
- * Rejects (throws) when: either env var is unset (fails closed); the
- * rate-limit secret is unset; the caller's IP can't be determined; the
- * caller has exceeded the rate limit; the header is missing, malformed, or
- * not `Basic`; or the supplied username/password don't both match, compared
- * with the same timing-safe function `proxy.ts` uses. The error message is
- * always the same generic string.
+ * The verified actor name, or throws `UnauthorizedAgencyAdminError` (never
+ * returns `null`/`false`, so a caller can't skip the check by forgetting to
+ * inspect a boolean). Fails closed when the credentials for the current mode
+ * aren't configured.
  */
 export async function requireAgencyAdmin(): Promise<string> {
-  const adminAuthEnv = getAgencyAdminAuthEnv();
-  if (!adminAuthEnv) {
-    throw new UnauthorizedAgencyAdminError();
-  }
-  const { username: expectedUser, password: expectedPassword } = adminAuthEnv;
-
-  const rateLimitSecret = getAgencyAdminRateLimitSecret();
-  if (!rateLimitSecret) {
-    throw new UnauthorizedAgencyAdminError();
-  }
-
-  const headerList = await headers();
-
-  const clientIp = extractClientIp(headerList);
-  if (!clientIp) {
-    throw new UnauthorizedAgencyAdminError();
-  }
-
-  const rateLimit = await checkRateLimit({
-    scope: "agency-admin-auth",
-    subject: clientIp,
-    secret: rateLimitSecret,
-  });
-  if (!rateLimit.allowed) {
-    throw new UnauthorizedAgencyAdminError();
-  }
-
-  const authHeader = headerList.get("authorization");
-  if (!authHeader) {
-    throw new UnauthorizedAgencyAdminError();
-  }
-
-  const credentials = decodeBasicAuth(authHeader);
-  if (!credentials) {
-    throw new UnauthorizedAgencyAdminError();
-  }
-
-  if (
-    !timingSafeStringEqual(credentials.user, expectedUser) ||
-    !timingSafeStringEqual(credentials.password, expectedPassword)
-  ) {
-    throw new UnauthorizedAgencyAdminError();
-  }
-
-  return credentials.user;
+  const identity = await getAgencyAdminIdentity();
+  if (!identity) throw new UnauthorizedAgencyAdminError();
+  return identity.actor;
 }

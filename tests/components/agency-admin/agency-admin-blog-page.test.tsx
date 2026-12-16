@@ -8,6 +8,11 @@ import mongoose from "mongoose";
 import type { ComponentProps } from "react";
 import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
 
+// Every admin page checks the session first (requireAdminPage); that check has its own tests.
+vi.mock("@/lib/agency-admin/page-guard", () => ({
+  requireAdminPage: async () => ({ actor: "qa-admin", via: "basic" }),
+}));
+
 vi.mock("next/image", () => ({
   default: ({ src, alt }: ComponentProps<"img"> & { src: unknown }) => (
     // eslint-disable-next-line @next/next/no-img-element
@@ -15,7 +20,7 @@ vi.mock("next/image", () => ({
   ),
 }));
 
-import AdminBlogPage from "@/app/admin/blog/page";
+import AdminBlogPage from "@/app/admin/(panel)/blog/page";
 import { BlogCategory } from "@/lib/models/blog-category";
 import { BlogPost } from "@/lib/models/blog-post";
 import { connectToDatabase } from "@/lib/mongoose";

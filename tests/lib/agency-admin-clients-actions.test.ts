@@ -15,7 +15,7 @@ import { connectToDatabase } from "@/lib/mongoose";
 import { Client } from "@/lib/models/client";
 import { Inquiry } from "@/lib/models/inquiry";
 import { RATE_LIMIT_COLLECTION } from "@/lib/masterclass/rate-limit";
-import { addClientNoteAction, createClientAction, updateClientAction } from "@/app/admin/clients/actions";
+import { addClientNoteAction, createClientAction, updateClientAction } from "@/app/admin/(panel)/clients/actions";
 import { NOT_AUTHORIZED_MESSAGE, ORIGIN_REJECTED_MESSAGE } from "@/lib/agency-admin/messages";
 
 const ADMIN_USER = "qa-agency-admin";

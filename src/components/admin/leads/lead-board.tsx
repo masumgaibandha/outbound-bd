@@ -21,7 +21,8 @@ import {
 import Link from "next/link";
 import { useOptimistic, useState, useTransition, type ReactNode } from "react";
 
-import { moveLeadAction } from "@/app/admin/leads/actions";
+import { isSessionExpiredMessage, openSignInDialog } from "@/components/admin/auth/session-expired-notice";
+import { moveLeadAction } from "@/app/admin/(panel)/leads/actions";
 import { FollowUpDate, STAGE_DOT_CLASSES } from "@/components/admin/leads/stage-badge";
 import { cx } from "@/components/admin/ui/cx";
 import { CHANNEL_LABELS, STATUS_LABELS, STATUS_VALUES, isClosedStatus } from "@/lib/agency-admin/labels";
@@ -95,7 +96,12 @@ export function LeadBoard({ leads }: { leads: BoardLead[] }) {
     startTransition(async () => {
       applyMove({ id, status });
       const result = await moveLeadAction(id, status);
-      if (!result.ok) setError(`Couldn't move ${lead.name}: ${result.message}`);
+      // A failed move needs no undo here: the optimistic state falls back to
+      // the server's leads when this transition ends.
+      if (!result.ok) {
+        setError(`Couldn't move ${lead.name}: ${result.message}`);
+        if (isSessionExpiredMessage(result.message)) openSignInDialog();
+      }
     });
   }
 

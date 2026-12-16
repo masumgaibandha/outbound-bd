@@ -2,7 +2,8 @@ import "server-only";
 import { headers } from "next/headers";
 
 import { UnauthorizedAgencyAdminError, requireAgencyAdmin } from "@/lib/agency-admin/admin-auth";
-import { NOT_AUTHORIZED_MESSAGE, ORIGIN_REJECTED_MESSAGE } from "@/lib/agency-admin/messages";
+import { getAdminAuthMode } from "@/lib/agency-admin/env";
+import { NOT_AUTHORIZED_MESSAGE, ORIGIN_REJECTED_MESSAGE, SESSION_EXPIRED_MESSAGE } from "@/lib/agency-admin/messages";
 import { expectedOriginFromRequestHeaders } from "@/lib/agency-admin/origin";
 import { isRequestSameOrigin } from "@/lib/masterclass/origin-validation";
 
@@ -27,8 +28,12 @@ import { isRequestSameOrigin } from "@/lib/masterclass/origin-validation";
  * directly instead — the origin check here is specifically CSRF
  * defense-in-depth for state-changing requests, not a general auth gate.
  *
- * On success it returns the verified Basic Auth username as `actor`, which
- * the CRM records on every lead activity it writes.
+ * On success it returns the verified actor (see `requireAgencyAdmin()`),
+ * which the CRM records on every lead activity it writes.
+ *
+ * With the sign-in page on (`ADMIN_AUTH_MODE` both or session), a failed
+ * auth check returns `SESSION_EXPIRED_MESSAGE` instead: the admin UI shows
+ * it with a "Sign in again" dialog in place, so nothing typed is lost.
  */
 export type AuthorizeActionResult = { ok: true; actor: string } | { ok: false; message: string };
 
@@ -38,7 +43,10 @@ export async function authorizeAgencyAdminAction(): Promise<AuthorizeActionResul
     actor = await requireAgencyAdmin();
   } catch (error) {
     if (error instanceof UnauthorizedAgencyAdminError) {
-      return { ok: false, message: NOT_AUTHORIZED_MESSAGE };
+      return {
+        ok: false,
+        message: getAdminAuthMode() === "basic" ? NOT_AUTHORIZED_MESSAGE : SESSION_EXPIRED_MESSAGE,
+      };
     }
     throw error;
   }

@@ -2,7 +2,7 @@
 
 import { type FormEvent, useState } from "react";
 
-import { saveFounderStatsAction } from "@/app/admin/content/actions";
+import { saveFounderStatsAction } from "@/app/admin/(panel)/content/actions";
 import {
   ContentEditorBar,
   ShownOnPaths,

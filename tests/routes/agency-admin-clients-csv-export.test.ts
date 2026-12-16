@@ -11,7 +11,7 @@ vi.mock("next/headers", () => ({ headers: headersMock }));
 import { connectToDatabase } from "@/lib/mongoose";
 import { Client } from "@/lib/models/client";
 import { RATE_LIMIT_COLLECTION } from "@/lib/masterclass/rate-limit";
-import { GET } from "@/app/admin/clients/export/route";
+import { GET } from "@/app/admin/(panel)/clients/export/route";
 
 const ADMIN_USER = "qa-agency-admin";
 const ADMIN_PASSWORD = "qa-correct-horse-battery-staple";

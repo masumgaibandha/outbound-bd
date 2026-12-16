@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 
-import { saveInfrastructureAction } from "@/app/admin/content/actions";
+import { saveInfrastructureAction } from "@/app/admin/(panel)/content/actions";
 import {
   ContentEditorBar,
   ShownOnPaths,

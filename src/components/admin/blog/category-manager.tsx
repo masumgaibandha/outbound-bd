@@ -2,7 +2,8 @@
 
 import { useActionState } from "react";
 
-import { createCategoryAction, deleteCategoryAction } from "@/app/admin/blog/actions";
+import { SessionExpiredNotice, isSessionExpiredMessage } from "@/components/admin/auth/session-expired-notice";
+import { createCategoryAction, deleteCategoryAction } from "@/app/admin/(panel)/blog/actions";
 import type { BlogCategoryRecord } from "@/lib/blog/posts-repository";
 import { MAX_CATEGORY_NAME_LENGTH } from "@/lib/blog/validation";
 
@@ -41,7 +42,9 @@ export function CategoryManager({ categories }: { categories: BlogCategoryRecord
         >
           {isAdding ? "Adding..." : "Add category"}
         </button>
-        {addState.message ? (
+        {isSessionExpiredMessage(addState.message) ? (
+          <SessionExpiredNotice />
+        ) : addState.message ? (
           <span className={`text-sm ${addState.ok ? "text-success" : "text-error"}`}>{addState.message}</span>
         ) : null}
       </form>
@@ -63,7 +66,11 @@ function CategoryRow({ category }: { category: BlogCategoryRecord }) {
         }}
         className="flex items-center gap-2"
       >
-        {!state.ok && state.message ? <span className="text-xs text-error">{state.message}</span> : null}
+        {isSessionExpiredMessage(state.message) ? (
+          <SessionExpiredNotice className="text-xs" />
+        ) : !state.ok && state.message ? (
+          <span className="text-xs text-error">{state.message}</span>
+        ) : null}
         <button
           type="submit"
           disabled={isDeleting}

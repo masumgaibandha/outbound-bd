@@ -3,9 +3,11 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 const moveLeadAction = vi.hoisted(() => vi.fn());
-vi.mock("@/app/admin/leads/actions", () => ({ moveLeadAction }));
+vi.mock("@/app/admin/(panel)/leads/actions", () => ({ moveLeadAction }));
 
+import { SESSION_EXPIRED_EVENT } from "@/components/admin/auth/session-expired-notice";
 import { LeadBoard } from "@/components/admin/leads/lead-board";
+import { SESSION_EXPIRED_MESSAGE } from "@/lib/agency-admin/messages";
 import type { BoardLead } from "@/lib/agency-admin/leads-repository";
 
 const LEADS: BoardLead[] = [
@@ -55,5 +57,22 @@ describe("LeadBoard", () => {
     });
 
     expect(screen.getByRole("alert")).toHaveTextContent("Couldn't move Bo Founder: Admin authorization failed.");
+  });
+
+  it("puts the lead back and opens the sign-in dialog when the session has ended", async () => {
+    moveLeadAction.mockResolvedValue({ ok: false, message: SESSION_EXPIRED_MESSAGE });
+    const opened = vi.fn();
+    window.addEventListener(SESSION_EXPIRED_EVENT, opened);
+    render(<LeadBoard leads={LEADS} />);
+
+    await act(async () => {
+      fireEvent.change(screen.getByLabelText("Move Ada Prospect to"), { target: { value: "WON" } });
+    });
+
+    expect(opened).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("alert")).toHaveTextContent(`Couldn't move Ada Prospect: ${SESSION_EXPIRED_MESSAGE}`);
+    expect(within(screen.getByRole("region", { name: "New: 1 lead" })).getByText("Ada Prospect")).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Won: 1 lead" })).toBeInTheDocument();
+    window.removeEventListener(SESSION_EXPIRED_EVENT, opened);
   });
 });

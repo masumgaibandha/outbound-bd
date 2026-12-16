@@ -25,7 +25,7 @@ describe("RevenueChart", () => {
 
 describe("dashboard breakdown titles", () => {
   it("names the lower stage card for the selected range, distinct from the pipeline card", () => {
-    const source = readFileSync(path.resolve(__dirname, "../../../src/app/admin/page.tsx"), "utf8");
+    const source = readFileSync(path.resolve(__dirname, "../../../src/app/admin/(panel)/page.tsx"), "utf8");
     expect(source).toContain('title="New leads in this range by stage"');
     expect(source.match(/title="Leads by stage"/g)).toHaveLength(1);
   });

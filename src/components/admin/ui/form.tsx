@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import { SessionExpiredNotice, isSessionExpiredMessage } from "@/components/admin/auth/session-expired-notice";
 import { cx } from "@/components/admin/ui/cx";
 
 /**
@@ -57,6 +58,7 @@ export function Field({
 /** The one-line result of a Server Action: green for success, crimson for failure. Announced to screen readers. */
 export function FormMessage({ ok, message, className }: { ok: boolean; message: string; className?: string }) {
   if (!message) return null;
+  if (isSessionExpiredMessage(message)) return <SessionExpiredNotice className={className} />;
   return (
     <p role="status" className={cx("text-sm font-medium", ok ? "text-success" : "text-error", className)}>
       {message}

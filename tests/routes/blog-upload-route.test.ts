@@ -18,7 +18,7 @@ const BLOG_STORE_ID = "store_blogPublic123";
 // The PRIVATE payments store's token. Blog uploads must never use it.
 const PAYMENTS_TOKEN = "vercel_blob_rw_paymentsPrivate_secret";
 
-import { POST } from "@/app/admin/blog/upload/route";
+import { POST } from "@/app/admin/(panel)/blog/upload/route";
 import { TARGET_IMAGE_BYTES } from "@/lib/blog/image-processing";
 import { detectImageType } from "@/lib/blog/image-upload";
 import { RATE_LIMIT_COLLECTION } from "@/lib/masterclass/rate-limit";

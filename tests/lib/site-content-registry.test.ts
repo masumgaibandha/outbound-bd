@@ -35,6 +35,6 @@ describe("admin coverage", () => {
   });
 
   it.each(SITE_CONTENT_KEYS)("%s has its own /admin/content editor page", (key) => {
-    expect(existsSync(path.join(process.cwd(), "src/app/admin/content", key, "page.tsx"))).toBe(true);
+    expect(existsSync(path.join(process.cwd(), "src/app/admin/(panel)/content", key, "page.tsx"))).toBe(true);
   });
 });

@@ -62,12 +62,15 @@ outside that group:
   enrollments (see Masterclass below)
 - `src/app/api/masterclass` — registration and payment-evidence submission
   routes
-- `src/app/admin` — the agency admin (Round 4A: leads; Round 4B: clients,
+- `src/app/admin/(panel)` — the agency admin (Round 4A: leads; Round 4B: clients,
   payments, revenue; CRM Phase 1: `leads/board`, `leads/new`,
   `leads/import`, see CRM below): dashboard, `leads`, `clients` (+ `clients/new` for a
   standalone "Add client" not linked to a lead), `payments`, each with a
-  list/detail/CSV-export shape (see the note at the end of this section)
-- `src/app/admin/content` — the site content editors: an index plus one
+  list/detail/CSV-export shape (see the note at the end of this section),
+  and `account` (signed-in browsers). The `(panel)` group holds the shell
+  layout; `src/app/admin/login` and `src/app/admin/browser-sign-in` sit
+  outside it (see Admin sign-in below). URLs have no `(panel)` in them.
+- `src/app/admin/(panel)/content` — the site content editors: an index plus one
   page per block (`founder-stats`, `testimonials`, `pricing`) and the
   shared Server Actions in `actions.ts` (see Site content below)
 - `src/app/sitemap.ts`, `src/app/robots.ts` — SEO metadata routes
@@ -95,8 +98,8 @@ outside that group:
   `verify-service.ts` (the atomic approve/reject transaction), `email.ts`,
   `meta-capi.ts`
 - `src/lib/agency-admin` — the `/admin` agency admin's own logic: `env.ts` /
-  `admin-auth.ts` (its own Basic Auth + rate limiting, entirely independent
-  of the masterclass admin's), `authorize.ts` (the shared Basic-Auth-plus-
+  `admin-auth.ts` (its own session-or-Basic check, entirely independent
+  of the masterclass admin's; see Admin sign-in), `authorize.ts` (the shared auth-plus-
   origin-check every mutating Server Action calls first — leads, clients,
   and payments actions all reuse this one implementation), `origin.ts`
   (derives the expected request origin from `x-forwarded-host`/`host` +
@@ -163,6 +166,47 @@ credentials, separate rate-limit scopes) rather than asserting only one may
 exist, while still asserting neither `(public)/admin` nor `src/app/api/admin`
 exists (see `tests/routes/removed-routes.test.ts`, unchanged).
 
+**Admin sign-in (`/admin/login`).** `/admin` has a real sign-in page for
+the one admin (Masum). Still no sign-up, no team logins, no client logins,
+and no password reset. `ADMIN_AUTH_MODE` picks what counts as signed in:
+unset (or unknown) is `basic`, the original Basic Auth exactly; `both`
+is a session or the Basic credentials (the sign-in page then shows a small
+"Use browser sign-in" link to `/admin/browser-sign-in`); `session` is a
+session only. Code in `src/lib/agency-admin/`:
+
+- **Password:** a scrypt hash in `ADMIN_PASSWORD_HASH`
+  (`scrypt:N:r:p:salt:hash`, colons because `.env` files expand `$`),
+  made by `npm run admin:hash-password` (`password.ts`, run directly by
+  Node, so no `server-only` or `@/` imports in it). Email in
+  `ADMIN_EMAIL`. A new hash signs every session out (each session stores
+  a fingerprint of it).
+- **Sessions** (`session.ts`, `adminsessions`): only the SHA-256 of the
+  id is stored. Cookie `__Host-obd_admin` (`obd_admin` outside
+  production), HttpOnly, Secure, SameSite=Lax, value signed with
+  `ADMIN_SESSION_SECRET` (`session-cookie.ts`). 12h idle / 7 days total,
+  ending with the browser; "Keep me signed in" is 7 days idle / 30 days
+  total. Timeline entries made in a session record "Masum".
+- **Checks:** `src/proxy.ts` only verifies the cookie signature (no DB),
+  redirects signed-out GETs to `/admin/login?next=`, and lets other
+  methods through. Every panel page starts with `requireAdminPage()`
+  (`page-guard.ts`; `tests/routes/agency-admin-page-guard.test.ts`
+  fails without it), and every action and route handler still calls
+  `authorizeAgencyAdminAction()`/`requireAgencyAdmin()`. `next` goes
+  through `safeAdminNext()`.
+- **Session ends mid-task:** actions answer `SESSION_EXPIRED_MESSAGE`;
+  `FormMessage` (and the board and blog editor) show it with "Sign in
+  again", which opens the in-place dialog (`session-expired.tsx`) so
+  nothing typed is lost.
+- **Limits** (`login-throttle.ts`): only failed sign-ins count. 5 per IP
+  per 15 min; 20 account-wide per hour locks sign-in for 30 min. There is
+  no per-request limit for a signed-in admin.
+- **Alerts** (`login-alert.ts`): new-device sign-in and lockout emails to
+  `ADMIN_ALERT_EMAIL` or `CONTACT_NOTIFICATION_EMAIL`.
+- **Account page** lists signed-in browsers with sign-out per browser and
+  everywhere. `next.config.ts` sends security headers on `/admin`
+  (`Referrer-Policy: same-origin`, never `no-referrer`, which makes
+  browsers send `Origin: null` and breaks every action's origin check).
+
 **Round 4B (clients, payments, revenue).** Extended `/admin` with `Client`
 and `Payment` records and real dashboard revenue figures, under the exact
 same auth model as 4A — no new policy exception, since these are still
@@ -197,7 +241,7 @@ for good; "Team" will only ever be a public section on `/about`).
   `nextFollowUpAt`.
 - **Timeline:** every change is a `LeadActivity` document (`status`,
   `note`, `follow-up`, `updated`, `form-resubmitted`, `converted`;
-  `actor` is the Basic Auth user, or `website` / `migration`). The old `statusHistory`/`notes` arrays on `Inquiry` are
+  `actor` is "Masum" in a sign-in session, the Basic Auth user otherwise, or `website` / `migration`). The old `statusHistory`/`notes` arrays on `Inquiry` are
   legacy, kept only so migration 0003 can copy them; new code never writes
   them.
 - **Pages:** `/admin/leads` (table, "More filters" disclosure),
@@ -320,7 +364,7 @@ meta, actions), `Card`/`CardHeader`/`CardBody`, `DetailList`/`DetailItem`,
 an optional "More filters" disclosure), `Pagination`, `EmptyState`,
 `StatCard`, `Badge`, `adminButtonClass()`, and in `form.tsx`
 `Field`/`inputClass`/`selectClass`/`textareaClass`/`FormMessage`. The shell
-(`src/app/admin/layout.tsx`) is a dark sidebar on desktop and a top bar
+(`src/app/admin/(panel)/layout.tsx`) is a dark sidebar on desktop and a top bar
 with a drawer on mobile (`admin-mobile-bar.tsx`); sticky bars inside a page
 sit at `top-16 lg:top-4` to clear it. A client form whose selects use
 `defaultValue` is keyed on its values, because React resets an uncontrolled
@@ -356,7 +400,7 @@ and `revalidatePath` for every path in the block's registry `paths`. If a
 new page shows a block, add its path there or it will show stale values.
 Saves carry the version the editor loaded, so a stale tab gets a conflict
 instead of overwriting someone else's save. Editors use the same agency
-admin Basic Auth, and every action calls `authorizeAgencyAdminAction()`
+admin sign-in, and every action calls `authorizeAgencyAdminAction()`
 first.
 
 - **Ids stay in code.** Which testimonials, plans and one-time services
@@ -380,7 +424,7 @@ first.
   (`src/lib/agency-admin/suggested-monthly-price.ts`) to the form.
 - **Adding a block:** a `site-content/<key>.ts` with schema and default, a
   registry entry, `getSiteContent` reads in the pages, a save action, and
-  an editor page at `src/app/admin/content/<key>/page.tsx` (a registry
+  an editor page at `src/app/admin/(panel)/content/<key>/page.tsx` (a registry
   test fails without it).
 
 ## Commands
@@ -392,6 +436,7 @@ npm run start        # run the production build
 npm run lint          # eslint
 npm run typecheck      # tsc --noEmit
 npm test                # vitest — schema/API/route tests, isolated mongodb-memory-server
+npm run admin:hash-password  # prints an ADMIN_PASSWORD_HASH value (hidden input)
 ```
 
 Tests never touch the real `MONGODB_URI` — `.env.local` in this checkout

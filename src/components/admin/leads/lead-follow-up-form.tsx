@@ -2,7 +2,7 @@
 
 import { useActionState } from "react";
 
-import { setFollowUpAction, type LeadActionResult } from "@/app/admin/leads/actions";
+import { setFollowUpAction, type LeadActionResult } from "@/app/admin/(panel)/leads/actions";
 import { adminButtonClass } from "@/components/admin/ui/button";
 import { FormMessage, inputClass } from "@/components/admin/ui/form";
 

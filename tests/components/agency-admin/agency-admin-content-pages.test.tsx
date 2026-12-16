@@ -7,14 +7,19 @@ import { render, screen, within } from "@testing-library/react";
 import mongoose from "mongoose";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
+// Every admin page checks the session first (requireAdminPage); that check has its own tests.
+vi.mock("@/lib/agency-admin/page-guard", () => ({
+  requireAdminPage: async () => ({ actor: "qa-admin", via: "basic" }),
+}));
+
 // The editor imports the Server Actions module, which imports next/cache.
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn(), updateTag: vi.fn(), unstable_cache: vi.fn() }));
 
-import FounderStatsContentPage from "@/app/admin/content/founder-stats/page";
-import InfrastructureContentPage from "@/app/admin/content/infrastructure/page";
-import AdminContentPage from "@/app/admin/content/page";
-import PricingContentPage from "@/app/admin/content/pricing/page";
-import TestimonialsContentPage from "@/app/admin/content/testimonials/page";
+import FounderStatsContentPage from "@/app/admin/(panel)/content/founder-stats/page";
+import InfrastructureContentPage from "@/app/admin/(panel)/content/infrastructure/page";
+import AdminContentPage from "@/app/admin/(panel)/content/page";
+import PricingContentPage from "@/app/admin/(panel)/content/pricing/page";
+import TestimonialsContentPage from "@/app/admin/(panel)/content/testimonials/page";
 import { SiteContent } from "@/lib/models/site-content";
 import { connectToDatabase } from "@/lib/mongoose";
 import { FOUNDER_STATS_DEFAULT } from "@/lib/site-content/founder-stats";

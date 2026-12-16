@@ -17,7 +17,7 @@ import { connectToDatabase } from "@/lib/mongoose";
 import { Inquiry } from "@/lib/models/inquiry";
 import { LeadActivity } from "@/lib/models/lead-activity";
 import { LeadImportBatch } from "@/lib/models/lead-import-batch";
-import { commitImportAction, previewImportAction, undoImportAction } from "@/app/admin/leads/import/actions";
+import { commitImportAction, previewImportAction, undoImportAction } from "@/app/admin/(panel)/leads/import/actions";
 import { RATE_LIMIT_COLLECTION } from "@/lib/masterclass/rate-limit";
 import {
   addNoteAction,
@@ -26,7 +26,7 @@ import {
   moveLeadAction,
   setFollowUpAction,
   updateLeadDetailsAction,
-} from "@/app/admin/leads/actions";
+} from "@/app/admin/(panel)/leads/actions";
 import { NOT_AUTHORIZED_MESSAGE, ORIGIN_REJECTED_MESSAGE } from "@/lib/agency-admin/messages";
 
 const ADMIN_USER = "qa-agency-admin";

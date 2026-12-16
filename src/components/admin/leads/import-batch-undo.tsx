@@ -5,7 +5,7 @@ import { useActionState, useState } from "react";
 import {
   undoImportAction,
   type UndoImportResult,
-} from "@/app/admin/leads/import/actions";
+} from "@/app/admin/(panel)/leads/import/actions";
 import { adminButtonClass } from "@/components/admin/ui/button";
 import { FormMessage } from "@/components/admin/ui/form";
 

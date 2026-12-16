@@ -1,6 +1,7 @@
 // Must be the first import — sets MONGODB_URI to an isolated in-memory
-// instance before env.ts / mongoose.ts / admin-auth.ts (which rate-limits
-// through Mongo) are imported.
+// instance before env.ts / mongoose.ts / admin-auth.ts are imported. These
+// are the basic-mode (ADMIN_AUTH_MODE unset) checks; the sign-in session
+// modes are in agency-admin-session-auth.test.ts.
 import { mongod } from "../helpers/mongodb-memory-server";
 
 import mongoose from "mongoose";
@@ -75,11 +76,6 @@ describe("requireAgencyAdmin", () => {
     await expect(requireAgencyAdmin()).rejects.toThrow(UnauthorizedAgencyAdminError);
   });
 
-  it("fails closed when the rate-limit secret is missing, even with correct credentials", async () => {
-    vi.stubEnv("AGENCY_ADMIN_RATE_LIMIT_SECRET", "");
-    mockRequestHeaders(basicAuthHeader("agency-admin", "correct-horse-battery-staple"));
-    await expect(requireAgencyAdmin()).rejects.toThrow(UnauthorizedAgencyAdminError);
-  });
 
   it("rejects masterclass admin credentials — the two admin surfaces never share credentials", async () => {
     vi.stubEnv("MASTERCLASS_ADMIN_USER", "masterclass-admin");
@@ -88,29 +84,21 @@ describe("requireAgencyAdmin", () => {
     await expect(requireAgencyAdmin()).rejects.toThrow(UnauthorizedAgencyAdminError);
   });
 
-  it("rate-limits repeated calls from the same IP (20/15min) — the 21st call is rejected even with correct credentials", async () => {
+  it("never rate-limits a signed-in admin's normal requests: only sign-in attempts are limited", async () => {
     const ip = "198.51.100.77";
-    let lastError: unknown;
-    for (let i = 0; i < 21; i++) {
+    for (let i = 0; i < 30; i++) {
       mockRequestHeaders(basicAuthHeader("agency-admin", "correct-horse-battery-staple"), ip);
-      try {
-        await requireAgencyAdmin();
-      } catch (error) {
-        lastError = error;
-      }
+      await expect(requireAgencyAdmin()).resolves.toBe("agency-admin");
     }
-    expect(lastError).toBeInstanceOf(UnauthorizedAgencyAdminError);
+    const connection = await connectToDatabase();
+    expect(await connection.connection.db?.collection(RATE_LIMIT_COLLECTION).countDocuments({})).toBe(0);
   }, 30_000);
 
-  it("does not rate-limit a different IP even after another IP is exhausted", async () => {
-    const exhaustedIp = "198.51.100.88";
-    for (let i = 0; i < 21; i++) {
-      mockRequestHeaders(basicAuthHeader("agency-admin", "correct-horse-battery-staple"), exhaustedIp);
-      await requireAgencyAdmin().catch(() => {});
-    }
-    mockRequestHeaders(basicAuthHeader("agency-admin", "correct-horse-battery-staple"), "198.51.100.99");
+  it("ignores ADMIN_AUTH_MODE values it doesn't know, staying on Basic Auth", async () => {
+    vi.stubEnv("ADMIN_AUTH_MODE", "sessions-please");
+    mockRequestHeaders(basicAuthHeader("agency-admin", "correct-horse-battery-staple"));
     await expect(requireAgencyAdmin()).resolves.toBe("agency-admin");
-  }, 30_000);
+  });
 
   it("does not share a rate-limit bucket with the masterclass admin auth (same IP, different scopes)", async () => {
     vi.stubEnv("MASTERCLASS_ADMIN_USER", "masterclass-admin");

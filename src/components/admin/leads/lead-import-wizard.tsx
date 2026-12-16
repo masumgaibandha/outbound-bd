@@ -14,7 +14,7 @@ import {
   commitImportAction,
   previewImportAction,
   type CommitImportResult,
-} from "@/app/admin/leads/import/actions";
+} from "@/app/admin/(panel)/leads/import/actions";
 import { Badge, type BadgeTone } from "@/components/admin/ui/badge";
 import { adminButtonClass } from "@/components/admin/ui/button";
 import {

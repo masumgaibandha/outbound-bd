@@ -2,7 +2,7 @@
 
 import { useActionState, useId } from "react";
 
-import { updateClientAction } from "@/app/admin/clients/actions";
+import { updateClientAction } from "@/app/admin/(panel)/clients/actions";
 import { adminButtonClass } from "@/components/admin/ui/button";
 import { Field, FormMessage, inputClass, selectClass } from "@/components/admin/ui/form";
 import { CLIENT_PLAN_LABELS, CLIENT_STATUS_LABELS } from "@/lib/agency-admin/clients-labels";
